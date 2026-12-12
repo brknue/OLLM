@@ -32,7 +32,7 @@ export function create(tab, app) {
   const composer = h('div.composer',
     attachBox, textarea,
     h('div.composer-row',
-      h('div.composer-tools', iconBtn('paperclip', 'Attach files', () => attach()), micBtn, iconBtn('monitor', 'Share a screenshot', () => shareScreen()),
+      h('div.composer-tools', iconBtn('paperclip', 'Attach files', () => attach()), micBtn, iconBtn('monitor', 'Share a screenshot', () => shareScreen()), iconBtn('grid', 'Compare models: ask several installed models the same question', () => compare()),
         modelSel, kbSel, personaSel, agentChip, researchChip, privateChip), sendBtn));
   const composerWrap = h('div.composer-wrap', composer);
   const home = h('div.home', h('h1', 'OLLM'), composerWrap, h('div.suggest', SUGGESTIONS.map((t) => h('button', { type: 'button', onclick: () => { textarea.value = t; autosize(); textarea.focus(); } }, t))),
@@ -142,9 +142,13 @@ export function create(tab, app) {
       if (file.size > 15e6) return toast(file.name + ' is larger than 15 MB', 'error');
       r.onload = () => addAttachment({ type: 'image', name: file.name || 'image.png', dataUrl: r.result });
       r.readAsDataURL(file);
+    } else if (/\.(pdf|docx|xlsx|pptx|odt|ods|odp)$/i.test(file.name)) {
+      if (file.size > 50e6) return toast(file.name + ' is larger than 50 MB', 'error');
+      r.onload = async () => { const a = await guard(() => api['files:extract'](file.name, new Uint8Array(r.result))); if (a) addAttachment(a); };
+      r.readAsArrayBuffer(file);
     } else {
       if (file.size > 8e6) return toast(file.name + ' is larger than 8 MB', 'error');
-      r.onload = () => { const t = String(r.result); if (t.includes('\u0000')) return toast(file.name + ' is not a text file (PDF and Office files are not supported yet)', 'error'); addAttachment({ type: 'file', name: file.name, text: t }); };
+      r.onload = () => { const t = String(r.result); if (t.includes('\u0000')) return toast(file.name + ' is not a text, PDF or Office file', 'error'); addAttachment({ type: 'file', name: file.name, text: t }); };
       r.readAsText(file);
     }
   }
@@ -166,6 +170,23 @@ export function create(tab, app) {
     if (!id) return;
     const url = await guard(() => api['screen:capture'](id));
     if (url) addAttachment({ type: 'image', name: 'screenshot.png', dataUrl: url });
+  }
+
+  async function compare() {
+    const text = textarea.value.trim();
+    if (!text) return toast('Type the question to compare first', 'error');
+    const models = (await api['models:installed']()).filter((m) => !m.missing && !(m.tasks || []).every((t) => t === 'embedding'));
+    if (models.length < 2) return toast('Install at least two chat models to compare them', 'error');
+    const boxes = models.map((m, i) => h('input', { type: 'checkbox', value: m.id, checked: i < 3 }));
+    const ok = await modal('Compare models', h('div', h('p.muted', 'Up to 4 models answer one after another on this computer.'), ...models.map((m, i) => h('label.toggle', boxes[i], h('span', m.name)))), [{ label: 'Cancel', value: null }, { label: 'Compare', value: true, primary: true }]);
+    if (!ok) return;
+    const ids = boxes.filter((b) => b.checked).map((b) => b.value).slice(0, 4);
+    if (!ids.length) return;
+    const grid = h('div.compare', ids.map(() => h('div.card', h('p.muted', 'Waiting…'))));
+    modal('Comparison', h('div', h('p', h('strong', 'Question: '), text), grid), [{ label: 'Close', value: true }]);
+    const res = await guard(() => api['chat:compare'](text, ids));
+    if (!res) return;
+    grid.replaceChildren(...res.map((r) => h('div.card', h('div.card-head', h('h3', r.model), r.tps ? h('span.badge', r.tps + ' tok/s') : null, r.ms ? h('span.badge', (r.ms / 1000).toFixed(1) + ' s') : null), r.error ? h('p', { style: { color: 'var(--danger)' } }, r.error) : markdown(r.content))));
   }
 
   async function voice() {

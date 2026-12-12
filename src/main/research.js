@@ -140,7 +140,13 @@ class Research {
       if ([301, 302, 303, 307, 308].includes(res.status)) { current = new URL(res.headers.get('location') || '', current).toString(); continue; }
       if (!res.ok) throw new Error('The page answered HTTP ' + res.status);
       const type = res.headers.get('content-type') || '';
-      if (/pdf/i.test(type)) throw new Error('This link is a PDF. Download it and attach it to the chat to read it.');
+      if (/pdf/i.test(type)) {
+        const chunks = []; let n = 0;
+        for await (const c of res.body) { n += c.length; if (n > 30 * 1024 * 1024) throw new Error('The PDF is larger than 30 MB'); chunks.push(c); }
+        const text = await require('./documents').extractText(Buffer.concat(chunks), 'page.pdf');
+        this.log.add('web', 'Read PDF ' + current);
+        return { url: current, title: decodeURIComponent(current.split('/').pop() || current), text };
+      }
       if (!/text|html|xml|json/i.test(type)) throw new Error('Not a text page (' + type.split(';')[0] + ')');
       const chunks = []; let n = 0;
       for await (const c of res.body) { n += c.length; if (n > maxBytes) break; chunks.push(c); }

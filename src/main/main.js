@@ -25,6 +25,8 @@ const { Media } = require('./media');
 const { MODES, undoRun } = require('./tools');
 const { Extensions, MCP_SUGGESTIONS } = require('./extensions');
 const links = require('../shared/links');
+const { extractText, DOC_EXT } = require('./documents');
+const { LocalApi } = require('./localapi');
 
 if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
 app.enableSandbox();
@@ -69,6 +71,16 @@ function confirm(req) {
 }
 
 const assistant = new Assistant({ extensions, settings, engine, models, router, keys, usage, memory, kb, research, chats, log, hwRef: () => hw, historyDir: P('history'), confirm });
+
+// Key for the local API: kept in the OS-encrypted key store when available, otherwise per session.
+let sessionApiKey = null;
+function localApiKey(regenerate) {
+  if (!regenerate) { const k = keys.available() ? keys.get('localapi') : sessionApiKey; if (k) return k; }
+  const k = 'ollm-' + crypto.randomBytes(24).toString('hex');
+  if (keys.available()) keys.set('localapi', k); else sessionApiKey = k;
+  return k;
+}
+const localApi = new LocalApi({ assistant, models, router, log, getKey: () => localApiKey(false) });
 
 downloads.on('update', (info) => send('downloads:update', info));
 engine.on('status', (s) => send('engine:status', s));
@@ -284,10 +296,17 @@ function registerIpc() {
     return s.thumbnail.toDataURL();
   });
 
+  // Dropped or pasted documents: the page sends the bytes (never a path); text comes back.
+  handle('files:extract', async (name, bytes) => {
+    name = str(name, 300);
+    if (!DOC_EXT.test(name)) throw new Error('Unsupported document type');
+    if (!(bytes instanceof Uint8Array) || bytes.length > 50 * 1024 * 1024) throw new Error('Document missing or larger than 50 MB');
+    return { type: 'file', name, text: await extractText(Buffer.from(bytes), name) };
+  });
   handle('files:pick', async () => {
     const r = await dialog.showOpenDialog(win, { title: 'Attach files', properties: ['openFile', 'multiSelections'] });
     if (r.canceled) return [];
-    return r.filePaths.slice(0, 10).map(readAttachment);
+    return Promise.all(r.filePaths.slice(0, 10).map(readAttachment));
   });
 
   handle('ext:mcpList', () => ({ servers: extensions.listMcp(), suggestions: MCP_SUGGESTIONS }));
@@ -300,6 +319,15 @@ function registerIpc() {
   handle('ext:skillSet', (id, on) => extensions.setSkill(str(id, 80), !!on));
   handle('ext:skillRemove', (id) => extensions.removeSkill(str(id, 80)));
   handle('ext:skillInstall', async () => { const r = await dialog.showOpenDialog(win, { title: 'Choose a skill folder (with SKILL.md)', properties: ['openDirectory'] }); if (r.canceled || !r.filePaths[0]) return null; return extensions.installSkill(r.filePaths[0]); });
+  handle('localapi:status', () => ({ ...localApi.status(), enabled: settings.get('localApiEnabled'), port: settings.get('localApiPort'), key: localApiKey(false) }));
+  handle('localapi:set', async (enabled, port) => {
+    port = Number(port) || settings.get('localApiPort');
+    settings.set({ localApiEnabled: !!enabled, localApiPort: port });
+    localApi.stop();
+    if (enabled) { if (settings.get('offline')) log.add('localapi', 'Local API runs on this PC only; offline mode does not block it'); await localApi.start(port); }
+    return localApi.status();
+  });
+  handle('localapi:regenerate', () => { const k = localApiKey(true); log.add('security', 'Local API key regenerated'); return k; });
   handle('log:recent', (n) => log.recent(Math.min(1000, Number(n) || 300)));
   handle('session:save', (state) => { const s = JSON.stringify(state || {}); if (s.length > 2e6) throw new Error('Session too large'); fs.writeFileSync(P('session.json'), s); return true; });
   handle('session:load', () => readJson(P('session.json'), null));
@@ -307,8 +335,8 @@ function registerIpc() {
   handle('update:install', () => { if (!updater) throw new Error('No update downloaded'); updater.quitAndInstall(); });
 }
 
-// Attachments: text files are read as text, images as data URLs. Size-limited.
-function readAttachment(file) {
+// Attachments: text files are read as text, PDF/Office files as extracted text, images as data URLs. Size-limited.
+async function readAttachment(file) {
   const st = fs.statSync(file);
   const name = path.basename(file);
   if (/\.(png|jpe?g|gif|webp|bmp)$/i.test(name)) {
@@ -316,9 +344,13 @@ function readAttachment(file) {
     const ext = name.split('.').pop().toLowerCase().replace('jpg', 'jpeg');
     return { type: 'image', name, dataUrl: `data:image/${ext};base64,` + fs.readFileSync(file).toString('base64') };
   }
+  if (DOC_EXT.test(name)) {
+    if (st.size > 50 * 1024 * 1024) throw new Error(name + ' is larger than 50 MB');
+    return { type: 'file', name, text: await extractText(fs.readFileSync(file), name) };
+  }
   if (st.size > 8 * 1024 * 1024) throw new Error(name + ' is larger than 8 MB');
   const buf = fs.readFileSync(file);
-  if (buf.subarray(0, 8000).includes(0)) throw new Error(name + ' is not a text file (PDF and Office files are not supported yet)');
+  if (buf.subarray(0, 8000).includes(0)) throw new Error(name + ' is not a text, PDF or Office file');
   return { type: 'file', name, text: buf.toString('utf8') };
 }
 
@@ -411,6 +443,7 @@ app.whenReady().then(async () => {
   createWindow();
   if (!hw) detectHardware().catch((e) => log.add('error', 'Hardware detection failed: ' + e.message));
   extensions.startEnabled();
+  if (settings.get('localApiEnabled')) localApi.start(settings.get('localApiPort')).catch((e) => log.add('error', 'Local API: ' + e.message));
   // End-to-end tests drive the real window (development builds only; never in the installed app).
   if (process.env.OLLM_E2E && !app.isPackaged) win.webContents.once('did-finish-load', () => require(path.resolve(process.env.OLLM_E2E))({ win, app, DATA, models, engine, settings }).then((code) => app.exit(code || 0), (e) => { console.error('E2E FAILED', e); app.exit(1); }));
   if (settings.get('checkUpdatesOnStart') && app.isPackaged) setTimeout(() => checkUpdates(false).then((r) => r.available && send('update:available', r)).catch(() => {}), 15000);
@@ -425,6 +458,7 @@ app.on('before-quit', (e) => {
   assistant.stopAll();
   terminals.closeAll();
   extensions.stopAll();
+  localApi.stop();
   engine.stopAll().finally(() => app.quit());
 });
 app.on('window-all-closed', () => app.quit());

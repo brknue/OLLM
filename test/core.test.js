@@ -462,3 +462,81 @@ test('skills: parse, list built-ins, load via tool, install copies text only', a
   ext.removeSkill('my-skill');
   assert.throws(() => ext.removeSkill('code-review'), /Only installed/);
 });
+
+// ---------- documents (PDF, Office) ----------
+const { extractText, unzip } = require('../src/main/documents');
+function zipOf(files, { deflate = true } = {}) {
+  const zl = require('zlib'); const locals = []; const central = []; let off = 0;
+  const crc = (b) => { let c, r = 0xffffffff; for (const x of b) { c = (r ^ x) & 0xff; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; r = (r >>> 8) ^ c; } return (r ^ 0xffffffff) >>> 0; };
+  for (const [name, text] of Object.entries(files)) {
+    const raw = Buffer.from(text); const data = deflate ? zl.deflateRawSync(raw) : raw; const n = Buffer.from(name);
+    const lh = Buffer.alloc(30); lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(deflate ? 8 : 0, 8); lh.writeUInt32LE(crc(raw), 14); lh.writeUInt32LE(data.length, 18); lh.writeUInt32LE(raw.length, 22); lh.writeUInt16LE(n.length, 26);
+    const ch = Buffer.alloc(46); ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(deflate ? 8 : 0, 10); ch.writeUInt32LE(crc(raw), 16); ch.writeUInt32LE(data.length, 20); ch.writeUInt32LE(raw.length, 24); ch.writeUInt16LE(n.length, 28); ch.writeUInt32LE(off, 42);
+    locals.push(lh, n, data); central.push(ch, n); off += 30 + n.length + data.length;
+  }
+  const cd = Buffer.concat(central); const e = Buffer.alloc(22); e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(central.length / 2, 8); e.writeUInt16LE(central.length / 2, 10); e.writeUInt32LE(cd.length, 12); e.writeUInt32LE(off, 16);
+  return Buffer.concat([...locals, cd, e]);
+}
+test('Word, Excel, PowerPoint and OpenDocument text extraction', async () => {
+  const docx = zipOf({ 'word/document.xml': '<w:document><w:body><w:p><w:r><w:t>Hello &amp; welcome</w:t></w:r></w:p><w:p><w:r><w:t>Second</w:t><w:tab/><w:t>para</w:t></w:r></w:p></w:body></w:document>' });
+  assert.equal(await extractText(docx, 'a.docx'), 'Hello & welcome\nSecond\tpara');
+  const xlsx = zipOf({ 'xl/workbook.xml': '<workbook><sheets><sheet name="Budget" sheetId="1"/></sheets></workbook>', 'xl/sharedStrings.xml': '<sst><si><t>Item</t></si><si><t>Rent</t></si></sst>',
+    'xl/worksheets/sheet1.xml': '<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="inlineStr"><is><t>Cost</t></is></c></row><row r="2"><c r="A2" t="s"><v>1</v></c><c r="B2"><v>950</v></c></row></sheetData></worksheet>' });
+  assert.equal(await extractText(xlsx, 'b.xlsx'), '## Sheet: Budget\nItem\tCost\nRent\t950');
+  const pptx = zipOf({ 'ppt/slides/slide2.xml': '<p:sld><a:t>Second slide</a:t></p:sld>', 'ppt/slides/slide1.xml': '<p:sld><a:t>Title</a:t><a:t>Point</a:t></p:sld>' }, { deflate: false });
+  assert.equal(await extractText(pptx, 'c.pptx'), '## Slide 1\nTitle\nPoint\n\n## Slide 2\nSecond slide');
+  const odt = zipOf({ 'content.xml': '<office:document-content><text:p>Odt text</text:p><text:h>Heading</text:h></office:document-content>' });
+  assert.equal(await extractText(odt, 'd.odt'), 'Odt text\nHeading');
+  assert.equal(await extractText(Buffer.from('x'), 'notes.txt'), null);
+  await assert.rejects(extractText(Buffer.from('not a zip at all, definitely not'), 'e.docx'), /Not a valid Office file/);
+});
+test('zip bombs are refused', () => {
+  const big = zipOf({ 'word/document.xml': 'a'.repeat(1000) });
+  // claim a huge uncompressed size in the central directory
+  const p = big.lastIndexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02])); big.writeUInt32LE(300 * 1024 * 1024, p + 24);
+  assert.throws(() => unzip(big), /more than 200 MB/);
+});
+test('PDF text extraction (text layer) and scanned PDFs are explained', async () => {
+  const objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>', '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    null, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+  const make = (stream) => {
+    objs[3] = `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`;
+    let out = '%PDF-1.4\n'; const offs = [];
+    objs.forEach((o, i) => { offs.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+    const x = out.length;
+    out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map((o) => String(o).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF`;
+    return Buffer.from(out, 'latin1');
+  };
+  const text = await extractText(make('BT /F1 18 Tf 20 100 Td (Hello from a PDF) Tj ET'), 'x.pdf');
+  assert.match(text, /page 1/); assert.match(text, /Hello from a PDF/);
+  await assert.rejects(extractText(make('0 0 m 10 10 l S'), 'scan.pdf'), /no text layer/);
+});
+
+// ---------- local API ----------
+const { LocalApi } = require('../src/main/localapi');
+test('local API: key required, web pages refused, models listed, chat proxied with auto routing', async () => {
+  const http = require('http');
+  let seen = null;
+  const upstream = http.createServer((req, res) => { let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => { seen = { auth: req.headers.authorization, body: JSON.parse(b) }; res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('{"choices":[{"message":{"content":"hi"}}]}'); }); });
+  await new Promise((r) => upstream.listen(0, '127.0.0.1', r));
+  const models = { installed: () => [{ id: 'chat', name: 'Chat', tasks: ['chat'], tier: 'small', size: 2e9 }, { id: 'coder', name: 'Coder', tasks: ['chat', 'code'], tier: 'small', size: 2e9 }] };
+  const assistant = { localServer: async () => ({ baseUrl: 'http://127.0.0.1:' + upstream.address().port, apiKey: 'inner-key' }), embedder: () => null };
+  const api = new LocalApi({ assistant, models, router: new Router(path.join(tmp(), 's.json')), log: fakeLog, getKey: () => 'ollm-secret' });
+  const port = 20000 + Math.floor(Math.random() * 20000);
+  await api.start(port);
+  const base = `http://127.0.0.1:${port}/v1`;
+  const H = { Authorization: 'Bearer ollm-secret', 'Content-Type': 'application/json' };
+  try {
+    assert.equal((await fetch(base + '/models')).status, 401);
+    assert.equal((await fetch(base + '/models', { headers: { Authorization: 'Bearer wrong' } })).status, 401);
+    assert.equal((await fetch(base + '/models', { headers: { ...H, Origin: 'https://evil.example' } })).status, 403);
+    const list = await (await fetch(base + '/models', { headers: H })).json();
+    assert.deepEqual(list.data.map((m) => m.id), ['auto', 'chat', 'coder']);
+    const r = await fetch(base + '/chat/completions', { method: 'POST', headers: H, body: JSON.stringify({ model: 'auto', messages: [{ role: 'user', content: 'Fix this python function bug' }] }) });
+    assert.equal(r.status, 200); assert.equal((await r.json()).choices[0].message.content, 'hi');
+    assert.equal(seen.body.model, 'coder', 'auto routed a code question to the code model');
+    assert.equal(seen.auth, 'Bearer inner-key', 'the engine key is used upstream, not the client key');
+    const bad = await fetch(base + '/chat/completions', { method: 'POST', headers: H, body: JSON.stringify({ model: 'nope', messages: [{ role: 'user', content: 'x' }] }) });
+    assert.equal(bad.status, 400); assert.match((await bad.json()).error.message, /Unknown model/);
+  } finally { api.stop(); upstream.close(); }
+});

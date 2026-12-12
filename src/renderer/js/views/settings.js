@@ -83,6 +83,16 @@ export function create(tab, app) {
     keysSec.append(btn('Reset to defaults', () => set({ shortcuts: {} }).then(render), { small: true }));
     inner.append(keysSec);
 
+    const la = await api['localapi:status']();
+    const keyBox = h('code', { style: { userSelect: 'all', wordBreak: 'break-all' } }, la.key);
+    const portIn = h('input.input', { type: 'number', min: 1024, max: 65535, value: la.port, style: { width: '120px' } });
+    inner.append(section('Local API',
+      h('p.muted.small', 'Lets other programs on this computer use OLLM\'s models through an OpenAI-compatible API (for example code editors and scripts). It listens on 127.0.0.1 only and every request needs the key. Web pages cannot use it.'),
+      toggle('Run the local API', la.enabled, async (v) => { const r = await guard(() => api['localapi:set'](v, Number(portIn.value))); if (r) toast(r.running ? 'Local API running at ' + r.url : 'Local API stopped'); render(); }),
+      h('div.row', h('span', 'Port'), portIn, la.running ? h('span.badge.ok', la.url) : h('span.badge', 'stopped')),
+      h('div.row', h('span', 'Key'), keyBox, btn('Copy', () => { navigator.clipboard.writeText(la.key); toast('Key copied'); }, { small: true }), btn('New key', async () => { if (await guard(() => api['localapi:regenerate']())) render(); }, { small: true })),
+      h('pre.preview', `curl ${la.url || 'http://127.0.0.1:' + la.port + '/v1'}/chat/completions -H "Authorization: Bearer <key>" -H "Content-Type: application/json" -d '{"model":"auto","messages":[{"role":"user","content":"Hello"}]}'`)));
+
     inner.append(section('Startup and updates',
       toggle('Start OLLM when Windows starts', s.launchAtStartup, (v) => set({ launchAtStartup: v }), info.packaged ? null : 'Only in the installed app.'),
       toggle('Check for updates when OLLM starts', s.checkUpdatesOnStart, (v) => set({ checkUpdatesOnStart: v }), 'Asks GitHub for the newest release. Nothing is downloaded without asking.'),

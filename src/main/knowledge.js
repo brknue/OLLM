@@ -119,6 +119,7 @@ class Memory {
   }
 }
 
+const { extractText, DOC_EXT } = require('./documents');
 const TEXT_EXT = /\.(txt|md|markdown|rst|csv|tsv|json|ya?ml|toml|ini|xml|html?|css|js|mjs|cjs|ts|tsx|jsx|py|rb|go|rs|java|kt|cs|c|h|cpp|hpp|php|sh|ps1|sql|lua|swift|vue|svelte)$/i;
 const SKIP_DIRS = /^(node_modules|\.git|dist|build|release|out|target|__pycache__|\.venv|venv|\.next|coverage)$/;
 
@@ -163,7 +164,7 @@ class KnowledgeBase {
       for (const e of entries) {
         const p = path.join(dir, e.name);
         if (e.isDirectory()) { if (!SKIP_DIRS.test(e.name) && !e.name.startsWith('.')) walk(p, depth + 1); }
-        else if (TEXT_EXT.test(e.name)) files.push(p);
+        else if (TEXT_EXT.test(e.name) || DOC_EXT.test(e.name)) files.push(p);
       }
     };
     for (const f of d.folders) walk(f, 0);
@@ -174,11 +175,13 @@ class KnowledgeBase {
     for (const f of files) {
       done++;
       let st; try { st = fs.statSync(f); } catch { continue; }
-      if (st.size > 2e6) continue;
+      const isDoc = DOC_EXT.test(f);
+      if (st.size > (isDoc ? 50e6 : 2e6)) continue;
       const sig = st.mtimeMs + ':' + st.size;
       if (d.files[f] === sig) continue;
-      let text; try { text = fs.readFileSync(f, 'utf8'); } catch { continue; }
-      if (text.includes('\0')) continue;
+      let text;
+      try { text = isDoc ? await extractText(fs.readFileSync(f), f) : fs.readFileSync(f, 'utf8'); } catch { continue; } // unreadable or scanned PDF: skip
+      if (!text || text.includes('\0')) continue;
       if (/\.html?$/i.test(f)) text = require('./research').htmlToText(text).text;
       d.chunks = d.chunks.filter((c) => c.file !== f);
       chunk(text).forEach((t, i) => d.chunks.push({ file: f, n: i, text: t }));

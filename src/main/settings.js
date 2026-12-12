@@ -31,11 +31,14 @@ const DEFAULTS = {
   shortcuts: {},
   personas: [],
   prompts: [],
+  localApiEnabled: false,
+  localApiPort: 11535,
 };
 
 const oneOf = (...v) => (x) => v.includes(x);
 const bool = (x) => typeof x === 'boolean';
 const VALID = {
+  localApiEnabled: bool, localApiPort: (x) => Number.isInteger(x) && x >= 1024 && x <= 65535,
   firstRunDone: bool, offline: bool, allowAutoCloud: bool, memoryEnabled: bool, encryptAtRest: bool, launchAtStartup: bool, checkUpdatesOnStart: bool, fullAccessConfirmed: bool,
   theme: oneOf('system', 'dark', 'light'),
   profile: oneOf('performance', 'balanced', 'quality', 'low', 'battery', 'custom'),
