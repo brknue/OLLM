@@ -746,7 +746,7 @@ test('a workflow runs end to end, passes results along and keeps the last run', 
   const fl = new flowsMod.Flows({ dir, assistant, research: {}, settings: { get: () => ({ offline: false, providers: {} }) }, keys: { get: () => null }, models: { installed: () => [{ id: 'm', name: 'Stub', tasks: ['chat'] }], catalog: () => [] }, log: { add() {} } });
   const f = fl.create('Test');
   const wf = flowsMod.repair({ nodes: [{ id: 'a', label: 'Researcher', role: 'Researcher' }, { id: 'b', label: 'Coder', role: 'Coder' }, { id: 'w', label: 'Writer', role: 'Writer' }], edges: [{ from: 'a', to: 'w' }, { from: 'b', to: 'w' }] });
-  fl.save({ ...f, prompt: 'Make a thing', nodes: wf.nodes, edges: wf.edges });
+  fl.save({ ...f, prompt: 'Make a thing', speed: 'rabbit', nodes: wf.nodes, edges: wf.edges });
   const events = [];
   const r = await fl.run(f.id, '', { onStep: (e) => events.push(e) });
   assert.equal(r.result, '[Writer done]');
@@ -841,13 +841,13 @@ test('independent agents run at the same time when the PC has parallel slots', a
   const f = fl.create('Parallel');
   const wf = flowsMod.repair({ nodes: [{ id: 'a', label: 'Researcher', role: 'A' }, { id: 'b', label: 'Analyst', role: 'B' }, { id: 'c', label: 'Planner', role: 'C' }, { id: 'w', label: 'Writer', role: 'Writer' }],
     edges: [{ from: 'a', to: 'w' }, { from: 'b', to: 'w' }, { from: 'c', to: 'w' }] });
-  fl.save({ ...f, prompt: 'x', nodes: wf.nodes, edges: wf.edges });
+  fl.save({ ...f, prompt: 'x', speed: 'rabbit', nodes: wf.nodes, edges: wf.edges });
   await fl.run(f.id);
   assert.equal(peak, 3, 'three branches ran together');
   assert.ok(calls.every((c) => c.target.parallel >= 3), 'the engine is asked for parallel slots');
   const small = stubFlows({ hw: { ram: { totalBytes: 8e9 }, gpus: [] }, reply: async () => { live++; peak = Math.max(peak, live); await new Promise((r) => setTimeout(r, 20)); live--; return 'ok'; } });
   peak = 0;
-  const f2 = small.fl.create('Serial'); small.fl.save({ ...f2, prompt: 'x', nodes: wf.nodes, edges: wf.edges });
+  const f2 = small.fl.create('Serial'); small.fl.save({ ...f2, prompt: 'x', speed: 'rabbit', nodes: wf.nodes, edges: wf.edges });
   await small.fl.run(f2.id);
   assert.equal(peak, 1, 'a small PC runs one at a time');
 });
@@ -856,7 +856,7 @@ test('speed levels pick faster models and estimate longer times as they get more
   const installed = [{ id: 'q2', name: 'Q2B', tasks: ['chat'], size: 1.3e9, minRamGB: 4 }, { id: 'q4', name: 'Q4B', tasks: ['chat'], size: 3e9, minRamGB: 8 }, { id: 'q9', name: 'Q9B', tasks: ['chat'], size: 5.6e9, minRamGB: 16 },
     { id: 'kimi', name: 'Kimi', params: '48B (3B active)', tasks: ['chat'], size: 22.7e9, minRamGB: 28 }, { id: 'fim', name: 'Coder FIM (autocomplete)', tasks: ['code'], size: 1.6e9 }];
   const ids = flowsMod.SPEEDS.map((s) => flowsMod.speedModel(s.id, installed, hw).id);
-  assert.deepEqual(ids, ['q2', 'q4', 'q4', 'q9', 'kimi', 'kimi', 'kimi']);
+  assert.deepEqual(ids, ['q2', 'q4', 'q4', 'q9', 'q9', 'kimi', 'kimi']);
   const secs = flowsMod.SPEEDS.map((s) => flowsMod.estimate(s.id, { model: installed.find((m) => m.id === flowsMod.speedModel(s.id, installed, hw).id), hw, stats: {}, slots: 2 }));
   for (let i = 1; i < secs.length; i++) assert.ok(secs[i] >= secs[i - 1], `${flowsMod.SPEEDS[i].id} ${secs[i]} >= ${secs[i - 1]}`);
   assert.ok(secs[0] < 120 && secs[6] > secs[0] * 5, JSON.stringify(secs));
@@ -974,4 +974,40 @@ test('steps that only run inside a loop are drawn under their If step', () => {
   const n = (id) => wf.nodes.find((x) => x.id === id);
   assert.ok(n('debugger').x > n('human').x + 100, 'not in the first column');
   assert.ok(n('debugger').y > n('check').y, 'below the If step');
+});
+
+test('speed levels span about a minute to about five hours and slower levels do deeper work', () => {
+  const hw = { ram: { totalBytes: 33.9e9 }, gpus: [{ name: 'RTX', vramBytes: 8.55e9 }], cpu: { physical: 8 } };
+  const cat = require('../catalog/models.json'); const pick = (id) => cat.find((m) => m.id === id);
+  for (const installed of [[pick('qwen3.5-2b'), pick('qwen3.5-9b')], [pick('qwen3.5-2b'), pick('qwen3.5-9b'), pick('kimi-linear-48b-a3b')], [pick('kimi-linear-48b-a3b')]]) {
+    const rows = flowsMod.SPEEDS.map((s) => { const m = flowsMod.chooseModel(s.id, installed, hw); const fit = flowsMod.fitSpeed(s.id, m, hw); return { s, m, fit, sec: flowsMod.estimate(fit, { model: m, hw, stats: {}, slots: require('../src/main/hardware').parallelSlots(hw, m.size) }) }; });
+    for (const r of rows) assert.ok(r.sec <= r.s.maxSeconds + 1, `${r.s.id} ${r.sec}s > cap ${r.s.maxSeconds}s with ${r.m.id}`);
+    for (let i = 1; i < rows.length; i++) assert.ok(rows[i].sec >= rows[i - 1].sec, `${rows[i].s.id} not slower than ${rows[i - 1].s.id}`);
+    assert.ok(rows[0].sec <= 90, 'rabbit about a minute');
+    if (installed.length > 1) assert.ok(rows[6].sec >= 3 * 3600, 'snail takes hours with a 9B model: ' + rows[6].sec);
+  }
+  const snail = flowsMod.SPEEDS[6], rabbit = flowsMod.SPEEDS[0];
+  assert.ok(snail.drafts > rabbit.drafts && snail.reflect > rabbit.reflect && snail.loops > rabbit.loops && snail.planReview > rabbit.planReview && snail.think && !rabbit.think);
+});
+test('slow levels draft, merge and self-review each agent; reviews stop when nothing is left', async () => {
+  const kinds = [];
+  let critiques = 0;
+  const { fl, calls } = stubFlows({ hw: { ram: { totalBytes: 64e9 }, gpus: [{ name: 'GPU', vramBytes: 24e9 }], cpu: { physical: 8 } }, reply: async (m) => {
+    const sys = m[0].content, user = m[m.length - 1].content;
+    if (/strict, expert reviewer/.test(sys)) { critiques++; kinds.push('critique'); return critiques === 1 ? 'Problem: the edge case n=1 is wrong.' : 'NO_ISSUES'; }
+    if (/independent drafts/.test(user)) { kinds.push('merge'); return 'merged best version'; }
+    if (/Review findings/.test(user)) { kinds.push('revise'); return 'revised version'; }
+    kinds.push('draft'); return 'draft ' + kinds.length;
+  } });
+  const f = fl.create('Deep');
+  const wf = flowsMod.repair({ nodes: [{ id: 'w', label: 'Writer', role: 'Technical writer' }] });
+  fl.save({ ...f, prompt: 'Explain primes', speed: 'snail', nodes: wf.nodes, edges: wf.edges });
+  const events = [];
+  const r = await fl.run(f.id, '', { onStep: (e) => events.push(e) });
+  assert.equal(kinds.filter((k) => k === 'draft').length, 3, 'three drafts');
+  assert.equal(kinds.filter((k) => k === 'merge').length, 1, 'merged once');
+  assert.deepEqual(kinds.slice(4), ['critique', 'revise', 'critique'], 'revised once, then the review found nothing more');
+  assert.equal(r.result, 'revised version');
+  assert.ok(events.some((e) => /self-review/.test(e.progress || '')) && events.some((e) => /drafts/.test(e.progress || '')));
+  assert.ok(calls.every((c) => !c.target.ctx || c.target.ctx >= 16384), 'snail asks for a long context');
 });

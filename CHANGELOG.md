@@ -2,6 +2,12 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [0.3.1] - 2026-12-12
+
+### Changed
+- **Speed levels are much further apart, because slower levels really do more.** From 🐇 Rabbit (about a minute) to 🐌 Snail (up to about 5 hours): more agents, longer answers, 2-3 independent drafts per agent merged into the best version, up to 3 self-review rounds per agent (a strict critique, then a revision, stopping early when nothing is left to fix), extra reviews for the final writer, more fix rounds per If step, a design review by the planner, hidden thinking for reasoning models and a longer context. Each level has a time cap (Rabbit 1.5 min … Snail 5 h): it uses the most capable model that fits the cap and, when only a slow model is installed, trims its extras until it fits. The setup dialog lists what each level does.
+- New workflows start at **Fast** (Mid now does drafts and reviews and takes longer).
+
 ## [0.3.0] - 2026-12-12
 
 ### Added

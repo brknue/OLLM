@@ -290,7 +290,7 @@ svg { flex: none; }
 .flow-choice.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .flow-choice.danger.on { border-color: #e5484d; box-shadow: 0 0 0 1px #e5484d inset; }
 .flow-speed-list { display: grid; gap: 5px; }
-.flow-speed { display: grid; grid-template-columns: 130px 80px 1fr; align-items: center; gap: 10px; text-align: left; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg2); color: var(--fg); font: inherit; cursor: pointer; }
+.flow-speed { display: grid; grid-template-columns: 120px 70px 1fr; align-items: center; gap: 10px; text-align: left; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg2); color: var(--fg); font: inherit; cursor: pointer; }
 .flow-speed.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .flow-speed-name { font-weight: 600; }
 .flow-speed-time { color: #ffb347; font-variant-numeric: tabular-nums; }

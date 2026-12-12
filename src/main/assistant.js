@@ -64,11 +64,12 @@ class Assistant {
   }
 
   // needVision: load the vision projector (which costs video memory) only when images are present.
-  async localServer(entry, role = 'chat', needVision = false, { parallel = 1 } = {}) {
+  async localServer(entry, role = 'chat', needVision = false, { parallel = 1, ctx: ctxWanted = 0 } = {}) {
     const s = this.settings.get();
     const hw = this.hwRef();
     let backend = s.backend || hardware.pickBackend(hw);
     const plan = hardware.plan(hw, s.profile, entry.size, s.custom);
+    if (ctxWanted > plan.ctx && role === 'chat') plan.ctx = Math.min(ctxWanted, 32768); // slow workflow levels need longer answers
     if (entry.context) plan.ctx = Math.min(plan.ctx, entry.context);
     const order = [backend, ...(backend === 'cpu' ? [] : backend === 'vulkan' ? ['cpu'] : ['vulkan', 'cpu'])];
     let lastErr;
@@ -126,7 +127,7 @@ class Assistant {
     if (think === false && target.provider === 'local') params.chat_template_kwargs = { enable_thinking: false };
     if (responseFormat && (target.provider === 'local' || !/anthropic/.test(target.provider))) params.response_format = responseFormat;
     if (target.provider === 'local') {
-      const inst = await this.localServer(target.entry, 'chat', !!target.needVision, { parallel: target.parallel || 1 });
+      const inst = await this.localServer(target.entry, 'chat', !!target.needVision, { parallel: target.parallel || 1, ctx: target.ctx || 0 });
       inst.busy = true;
       try {
         return await streamOpenAI({ base: inst.baseUrl + '/v1', key: inst.apiKey, model: target.model, messages, tools, params, signal, onDelta });

@@ -21,6 +21,9 @@ const CAP_COLOR = { chat: '#8b9cff', reasoning: '#c08bff', code: '#5fd0a0', math
 const TYPE_LABEL = { human_in: 'You (prompt)', human_out: 'Back to you', agent: 'AI agent', search: 'Web search', fetch: 'Read web pages', merge: 'Merge', decision: 'If step' };
 const CAPS = ['chat', 'reasoning', 'code', 'math', 'translation', 'vision', 'writing', 'research'];
 const SPEED_ICON = { rabbit: '🐇', snail: '🐌' };
+// What a speed level does, in plain words.
+const speedDetail = (s) => [s.model, s.agents ? `${s.agents[0]}-${s.agents[1]} agents` : null, s.drafts > 1 ? `${s.drafts} drafts each` : null, s.reflect ? `${s.reflect} self-review${s.reflect > 1 ? 's' : ''}` : null,
+  s.loops ? `up to ${s.loops} fix round${s.loops > 1 ? 's' : ''}` : 'no fix loops', s.planReview ? 'design review' : null, s.think ? 'deep thinking' : null, s.trimmed ? 'trimmed to fit its time' : null].filter(Boolean).join(' · ');
 const fmtTime = (s) => (s == null ? '?' : s < 60 ? `~${Math.max(5, Math.round(s / 5) * 5)} s` : s < 3600 ? `~${Math.round(s / 60)} min` : `~${(s / 3600).toFixed(1)} h`);
 
 function svgIcon(d, size = 24) {
@@ -169,7 +172,7 @@ export function create(tab, app) {
     const draw = () => {
       accBox.replaceChildren(...accessList.map((a) => h('button.flow-choice' + (a.id === access ? '.on' : '') + (a.id === 'full' ? '.danger' : ''), { type: 'button', 'aria-pressed': String(a.id === access), onclick: () => { access = a.id; draw(); } }, h('strong', a.label), h('span.muted.small', a.note))));
       spBox.replaceChildren(...speeds.map((s) => h('button.flow-speed' + (s.id === speed ? '.on' : ''), { type: 'button', 'aria-pressed': String(s.id === speed), onclick: () => { speed = s.id; draw(); } },
-        h('span.flow-speed-name', (SPEED_ICON[s.id] ? SPEED_ICON[s.id] + ' ' : '') + s.label), h('span.flow-speed-time', s.seconds == null ? 'no model' : fmtTime(s.seconds)), h('span.muted.small', s.model ? `${s.model}${s.loops ? ' · up to ' + s.loops + ' fix rounds' : ' · no fix loops'}` : 'install a model first'))));
+        h('span.flow-speed-name', (SPEED_ICON[s.id] ? SPEED_ICON[s.id] + ' ' : '') + s.label), h('span.flow-speed-time', s.seconds == null ? 'no model' : fmtTime(s.seconds)), h('span.muted.small', s.model ? speedDetail(s) : 'install a model first'))));
     };
     draw();
     const ok = await modal(forCreate ? 'Before the workflow is designed' : 'Workflow settings', h('div',

@@ -35,7 +35,7 @@ module.exports = async ({ win, DATA, models, settings }) => {
     console.log('    speeds:', setup.speeds.join(' | '));
     if (setup.access.length !== 4 || setup.speeds.length !== 7 || !setup.speeds.every((x) => /~\d/.test(x))) throw new Error('setup dialog incomplete');
     await shot('flows-00-setup');
-    await js(`[...document.querySelectorAll('dialog .flow-speed')].find((b) => b.innerText.startsWith(${JSON.stringify(process.env.OLLM_TEST_SPEED || 'Mid')})).click()`);
+    await js(`[...document.querySelectorAll('dialog .flow-speed')].find((b) => b.querySelector('.flow-speed-name').textContent.replace(/[^A-Za-z ]/g, '').trim() === ${JSON.stringify(process.env.OLLM_TEST_SPEED || 'Mid')}).click()`);
     await clickText('dialog.modal .btn', 'Continue');
     // 2. A code task on a PC without a code model shows the requirements dialog first.
     await sleep(2500);
