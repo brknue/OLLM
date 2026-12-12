@@ -10,6 +10,8 @@ Last full run: 2026-12-12, on Windows 11 (10.0.26300), AMD Ryzen 7 8700F (8 core
 | Unit tests | `npm test` | **41 / 41 pass** |
 | End-to-end (real app window) | `OLLM_E2E=test/e2e/smoke.e2e.js npx electron .` | **17 / 17 pass** |
 | Engine integration (real download + GPU inference) | `node test/integration/engine.int.js` | pass |
+| Voice input (Windows speech synthesizer → whisper.cpp) | `node test/integration/media.int.js <dir> stt` | pass: "The quick brown fox jumps over the lazy dog." transcribed exactly in 0.9 s (CPU) |
+| Image generation (stable-diffusion.cpp, Z-Image-Turbo Q4_K, Vulkan) | `node test/integration/media.int.js <dir> image` | pass: 512×512 image matching the prompt in 48.5 s including first model load; 6.7 GB download verified |
 | Packaged app self-test | `OLLM_SMOKE=1 release/win-unpacked/OLLM.exe` | pass: terminal, UI, 17 models, 4 engines, secure key storage |
 | Installer | silent install, run, uninstall (see below) | pass |
 | Dependency audit | `npm audit --omit=dev` | 0 vulnerabilities |
@@ -68,7 +70,7 @@ Downloads through OLLM's verified downloader on this connection: Qwen3.5 9B (6.6
 ## Not verified (no hardware or not run)
 - AMD and Intel GPUs (Vulkan path is chosen by rule; Vulkan engine itself was run on this NVIDIA card), CPU-only PCs with little RAM, Windows 10, ARM64 Windows.
 - Linux and macOS (code paths exist, no packaging, not run).
-- Image generation and voice input end to end (components and catalog entries are pinned and unit-checked; the multi-GB image model was not downloaded in this session). Check the Models page on first use.
+- FLUX.2 klein 4B image model (Z-Image-Turbo was tested), larger Whisper models (base was tested).
 - Online providers with real keys (no keys available; protocol code is unit-tested, connection test is in Settings).
 - Auto-update from one published version to the next (needs two releases).
 - Very large knowledge bases (tens of thousands of files) and multi-hour agent runs.

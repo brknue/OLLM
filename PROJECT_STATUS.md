@@ -19,7 +19,7 @@ Updated: 2026-12-12 · Version: 0.1.0 · Maintained so work can resume without l
 | MCP client + skills library | done | unit tests with a real stdio MCP server |
 | Online providers, encrypted keys, usage/cost, spending limit, offline mode | done (protocol) | unit tests; not tested with real keys |
 | Voice input (whisper.cpp) | done | integration test: perfect transcription in 0.9 s |
-| Image generation (stable-diffusion.cpp, Z-Image-Turbo / FLUX.2 klein) | done | see TESTING.md for the integration result |
+| Image generation (stable-diffusion.cpp, Z-Image-Turbo / FLUX.2 klein) | done | integration test: correct 512×512 image in 48.5 s (first load) |
 | Windows installer, uninstaller, updater config, packaged self-test | done | silent install/uninstall test, `OLLM_SMOKE` |
 | Docs, website (docs/), CI, release, CodeQL, Dependabot, templates | done | — |
 
