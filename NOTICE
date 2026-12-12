@@ -2,3 +2,6 @@ OLLM
 Copyright 2026 brknue and OLLM contributors
 
 This product includes software developed by third parties; see THIRD_PARTY_LICENSES.md.
+
+Portions of src/main/crbtools.js (browser privacy protections, DNS and website inspection) are
+adapted from CrbHub by the same author and are contributed to OLLM under the Apache License 2.0.

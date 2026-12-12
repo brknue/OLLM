@@ -17,12 +17,16 @@ An open-source, privacy-first AI workspace for Windows. OLLM runs language model
 | Research | Web search (DuckDuckGo, Wikipedia, your SearXNG or Brave Search) and a Deep Research mode that plans queries, reads sources and writes a cited report separating confirmed, single-source, conflicting and uncertain findings. |
 | Knowledge and memory | Index folders of documents and code for answers with citations (hybrid keyword + embedding search). Long-term memory you can view, edit, delete, export and import. Optional encryption at rest. |
 | Code and terminal | CodeMirror editor with explorer, git status, diff and commit, AI review and commit messages. Real terminal (ConPTY) with PowerShell, Command Prompt, Git Bash and WSL, plus "explain output" and "suggest command". |
-| Browser | Isolated browser tabs with bookmarks and "Ask about this page". |
+| Browser | Isolated browser tabs with tracker and ad blocking, HTTPS-only, third-party cookie stripping (from CrbHub), bookmarks and "Ask about this page". A Panic button stops everything and wipes browser data. |
 | Extensions | Model Context Protocol (MCP) servers over stdio with per-server permissions, and a Skills library (SKILL.md folders) with six built-in skills. |
 | Online providers | Optional: OpenAI, Anthropic, Google Gemini, OpenRouter, Mistral, Groq, Hugging Face and any OpenAI-compatible server. Keys encrypted with Windows data protection, usage and cost tracking, a monthly spending limit, and an offline mode that blocks all network use. |
-| Images and voice | Text-to-image with stable-diffusion.cpp (Z-Image-Turbo or FLUX.2 klein 4B, both Apache 2.0). Speech-to-text with whisper.cpp. |
+| Create | Images (Z-Image-Turbo, FLUX.2 klein), video (Wan 2.2 TI2V 5B), music (ACE-Step 1.5) and 3D models (TRELLIS.2), all generated on your PC. |
+| Voice | Speech to text (whisper.cpp), natural read-aloud voices (Kokoro), hands-free voice conversation, an opt-in wake word, and noise removal for recordings. |
+| Documents | Reads PDF, Word, Excel, PowerPoint and OpenDocument files in chats, knowledge folders and web research. |
+| Automations | Visual workflow builder, scheduled tasks and a multi-agent Team mode (planner, specialists, reviewer, writer). |
+| Model tools | LoRA adapters, conversion to other quantizations, fine-tuning of small models, side-by-side model comparison, and an opt-in local OpenAI-compatible API. |
 
-What it does not do yet is listed honestly in [PROJECT_STATUS.md](PROJECT_STATUS.md) and [ROADMAP.md](ROADMAP.md): for example video generation, local text-to-speech models, PDF/Office reading, and macOS/Linux installers.
+Linux (AppImage) and macOS (dmg) builds are published too. What it does not do yet is listed honestly in [PROJECT_STATUS.md](PROJECT_STATUS.md) and [ROADMAP.md](ROADMAP.md).
 
 ## Install
 

@@ -2,6 +2,27 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-12
+
+### Added
+- **Video generation** (Wan 2.2 TI2V 5B via stable-diffusion.cpp): text-to-video and image-to-video, saved as WebM.
+- **Music generation** (ACE-Step 1.5 via acestep.cpp, built from source by OLLM's CI): songs with vocals or instrumentals from a description and optional lyrics.
+- **3D model generation** (TRELLIS.2 via trellis.cpp): textured GLB models from one picture.
+- **Create studio** replaces Images: image, video, music and 3D in one place.
+- **Local text to speech** (Kokoro via sherpa-onnx), **hands-free voice conversation** (voice activity detection + whisper), an **opt-in wake word**, and **noise removal** for recordings.
+- **PDF, Word, Excel, PowerPoint and OpenDocument** reading for attachments, knowledge folders and PDFs found on the web.
+- **Automations:** a visual workflow builder (AI steps, web search, page reading, skills, agents; parallel steps), templates, and **scheduled tasks** whose results arrive as conversations.
+- **Multi-agent Team mode** in chat: planner, parallel specialists, reviewer and writer.
+- **LoRA adapters** (attach, scale, toggle), **model conversion** (llama-quantize) and **fine-tuning** of small models (llama-finetune).
+- **Local API:** an opt-in OpenAI-compatible endpoint on 127.0.0.1 with a key, including "auto" routing and embeddings.
+- **Model comparison** button in chat.
+- **From CrbHub:** tracker and ad blocking, HTTPS-only and third-party cookie stripping for browser tabs, cookie-banner hiding, a **Panic** button, and DNS and website-security tools for the agent.
+- **Better keyless search:** DuckDuckGo plus Wikipedia, Stack Overflow, arXiv and GitHub, merged and cached; DuckDuckGo pauses for 10 minutes after a bot check instead of failing.
+- **Linux (AppImage) and macOS (dmg) builds**, self-tested in CI.
+
+### Fixed
+- Chat events that arrived before the run id was known were dropped, so new chats could lose their conversation id and Team answers did not appear.
+
 ## [0.1.0] - 2026-12-12
 
 First public release.

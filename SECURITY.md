@@ -25,6 +25,11 @@ Supported versions: the latest release.
 | Skills | Text only. Installing a skill copies only text files (Markdown, JSON, YAML, CSV, TXT). |
 | Logs | The activity log records agent actions, commands, file writes, web and cloud requests, key changes and permission changes. Secret patterns (API keys, bearer tokens, passwords) are removed before writing. |
 | Storage | Atomic writes (no half-written files after a crash). Optional encryption at rest for conversations and memory. An encrypted file that cannot be decrypted is never silently replaced. |
+| Local API (opt-in) | Off by default. Listens on 127.0.0.1 only, requires a random key stored with OS encryption, compares it in constant time, and refuses any request carrying a browser `Origin` header, so websites cannot use it. |
+| Browser tabs (from CrbHub) | Known trackers and ad hosts are blocked, plain http is upgraded to https, third-party cookies are stripped in both directions, cross-site referrers are trimmed, Do-Not-Track and Global Privacy Control are sent. Cookie banners are only hidden, never accepted. |
+| Panic | One click stops every AI run and pending approval, the microphone, and image/video jobs; forgets private chats; wipes browser-tab storage, cache and auth; and unloads models. |
+| Microphone | Used only while voice input or voice conversation is active in a chat. The wake word is a separate opt-in and runs only while voice conversation is on; audio is processed on the PC and never saved or sent. |
+| Generated tools | acestep.cpp and llama-finetune are built from pinned upstream commits by OLLM's public CI and published with SHA-256 sums; nothing is downloaded from personal servers. |
 | Packaged app | Development test hooks are disabled in the installed app. |
 
 ## Threat model

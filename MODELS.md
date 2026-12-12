@@ -143,23 +143,28 @@ Binaries: latest release `master-1226-8dfbec8` (2026-12-11). Windows assets: `sd
 | MiniMax-H3-Image, Ideogram 4.x | Custom community licenses | Yes | Rejected: license |
 | SD-Turbo / SDXL-Turbo | Stability AI community license (not OSI) | Yes | Rejected: license |
 
-## Video generation
+## Video generation (shipped in 0.2)
 
-Honest assessment: video generation is **possible but not pleasant** on consumer PCs. It needs a 12–24 GB NVIDIA GPU and takes minutes per few-second clip at 480–720p. CPU-only is impractical.
-- Best open-source option: **Wan2.2-TI2V-5B** (Apache-2.0). stable-diffusion.cpp supports it, with GGUFs at `unsloth/Wan2.2-TI2V-5B-GGUF`. It is the only Apache video model sized for ~12 GB GPUs. Wan2.2 A14B is also Apache-2.0 but needs 24 GB+.
-- LTX-2.5 is supported by sd.cpp but uses the LTX-2.x community license (open weights with restrictions).
-- Recommendation: ship video as an "experimental, NVIDIA 12 GB+" feature or skip it. Cloud APIs remain the realistic option for most users.
+- **Chosen: Wan 2.2 TI2V 5B** (Apache-2.0) via stable-diffusion.cpp's `vid_gen` mode: `QuantStack/Wan2.2-TI2V-5B-GGUF` Q4_K_M (3.4 GB) + UMT5-XXL encoder `city96/umt5-xxl-encoder-gguf` Q4_K_M (3.7 GB) + Wan 2.2 VAE (`Comfy-Org/Wan-2.2`, 1.4 GB), all SHA-256 pinned. Text-to-video and image-to-video.
+- Measured on an RTX 5060 (8 GB): 25 frames at 512×320, 12 steps in 7.7 minutes (with `--offload-to-cpu --vae-tiling`). It works on 8 GB but is slow; expect minutes per second of video.
+- Rejected: Wan 2.2 A14B (needs 24 GB+), LTX-2.x (community license with restrictions).
 
-## Music generation
+## Music generation (shipped in 0.2)
 
-- **ACE-Step 1.5** (MIT, [ACE-Step/Ace-Step1.5](https://huggingface.co/ACE-Step/Ace-Step1.5)) is the realistic open-source option, and community GGUFs exist (`Serveurperso/ACE-Step-1.5-GGUF`). It has no first-party llama.cpp/sd.cpp support, so it needs its own runtime (PyTorch/ComfyUI). Not catalog-ready.
-- YuE2 GGUF is popular but CC-BY-NC-4.0 (non-commercial). Rejected.
+- **Chosen: ACE-Step 1.5** (MIT) via [acestep.cpp](https://github.com/ServeurpersoCom/acestep.cpp) (MIT, C++/GGML). acestep.cpp publishes no trustworthy Windows binaries, so OLLM's CI builds it from a pinned commit (Vulkan + portable CPU) and publishes it with SHA-256 sums.
+- Models from `Serveurperso/ACE-Step-1.5-GGUF`: LM 1.7B Q8_0, Qwen3-Embedding-0.6B text encoder, DiT turbo Q4_K_M, VAE (4.5 GB total).
+- Rejected: YuE2 (CC-BY-NC-4.0).
 
-## 3D generation
+## 3D generation (shipped in 0.2)
 
-- **TRELLIS.2-4B** (MIT, Microsoft) is the strongest permissive image-to-3D model, but it is PyTorch/CUDA only with no GGUF runtime. That means a Python sidecar and an NVIDIA GPU (16 GB+ recommended).
-- Hunyuan3D-2.1 (Tencent community license, region-restricted) and Stable Fast 3D (Stability community license) are open-weight with restrictions.
-- Recommendation: out of scope for a llama.cpp-based app today.
+- **Chosen: TRELLIS.2** via [trellis.cpp](https://github.com/pwilkin/trellis.cpp) (MIT, prebuilt Vulkan build with published digests) and `ilintar/trellis2-gguf` Q4 weights at 512 resolution (5.1 GB). Output: UV-textured GLB.
+- Licensing: TRELLIS.2 code and flow weights are MIT, BiRefNet (background removal) is MIT, but the **DINOv3** image encoder uses Meta's DINOv3 License with use restrictions, so OLLM labels this bundle "open weights with restrictions".
+- Measured: a textured GLB from a 512×512 picture in 109 s on an RTX 5060.
+
+## Speech (shipped in 0.2)
+
+- Text to speech: **Kokoro 82M** int8 multilingual (Apache-2.0) via sherpa-onnx (Apache-2.0, in-process), from sherpa-onnx's `tts-models` release (SHA-256 published). Verified: whisper transcribed Kokoro's output word for word.
+- Voice activity: Silero VAD (MIT). Wake word: sherpa-onnx zipformer keyword spotter (gigaspeech, 3.3M, Apache-2.0); hash from the release's `checksum.txt`. Denoising: GTCRN (MIT).
 
 ---
 
