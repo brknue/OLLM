@@ -2,6 +2,14 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [0.2.4] - 2026-12-12
+
+### Added
+- **Check for updates** button in the sidebar, visible everywhere. It shows "Update to x.y.z" when a newer release exists (also after the optional start-up check), then asks before downloading, shows download progress, and offers *Restart and install*. Models, chats and settings are kept.
+
+### Fixed
+- The start-up update message pointed to the wrong place in Settings, download progress was never shown, and each check added another progress listener.
+
 ## [0.2.3] - 2026-12-12
 
 ### Added

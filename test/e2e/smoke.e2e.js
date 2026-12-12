@@ -142,6 +142,12 @@ module.exports = async ({ win, DATA, models, settings }) => {
     await clickText('dialog .btn', 'Cancel');
     console.log('    quick setup sizes: ' + r.sizes.join(' / '));
   });
+  await check('sidebar Check for updates button answers', async () => {
+    await js(`document.querySelectorAll('#toasts .toast').forEach((t) => t.remove()); document.getElementById('update-btn').click()`);
+    await waitFor('[...document.querySelectorAll("#toasts .toast")].some((t) => /installed app only|newest version|Offline mode/.test(t.textContent))', 10000, 'update toast');
+    const label = await js(`return document.getElementById('update-btn').textContent`);
+    if (label !== 'Check for updates') throw new Error('button label: ' + label);
+  });
   await check('long pages scroll and render each section once', async () => {
     for (const name of ['Settings', 'Models']) {
       await clickText('.side-nav button', name); await sleep(1500);

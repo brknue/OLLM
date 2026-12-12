@@ -1,5 +1,6 @@
 // OLLM interface shell: sidebar, tabs, split view, shortcuts, session restore and global dialogs.
 import { api, h, icon, iconBtn, btn, toast, modal, guard, cleanErr, fmtTime, openLink, confirmBox } from './ui.js';
+import { checkForUpdates, markAvailable } from './updates.js';
 import * as chat from './views/chat.js';
 import * as browser from './views/browser.js';
 import * as code from './views/code.js';
@@ -309,11 +310,12 @@ async function boot() {
   $('side-search').addEventListener('click', globalSearch);
   $('websites').addEventListener('click', websitesMenu);
   $('github').addEventListener('click', () => openLink(app.info.links.github));
+  $('update-btn').addEventListener('click', () => checkForUpdates());
   for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => open(b.dataset.open));
   $('offline-badge').hidden = !app.settings.offline;
   setupConfirm();
   api.on('toast', (t) => toast(t.error || t.message, t.error ? 'error' : ''));
-  api.on('update:available', (r) => toast(`OLLM ${r.version} is available. Open Settings > About to install it.`));
+  api.on('update:available', (r) => { markAvailable(r.version); toast(`OLLM ${r.version} is available. Click "Update to ${r.version}" in the sidebar to install it.`); });
   window.addEventListener('ollm-settings', async () => { app.settings = await api['settings:get'](); $('offline-badge').hidden = !app.settings.offline; applyTheme(app.settings.theme); });
   startResourceMeter();
 

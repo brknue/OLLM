@@ -26,7 +26,7 @@ const channels = [
   'auto:workflows', 'auto:templates', 'auto:saveWorkflow', 'auto:removeWorkflow', 'auto:runWorkflow', 'auto:stop', 'auto:tasks', 'auto:saveTask', 'auto:removeTask', 'auto:runTask',
   'tune:status', 'tune:installFinetune', 'tune:stop', 'models:quantize', 'models:finetune', 'models:addAdapter', 'models:setAdapter', 'models:removeAdapter',
   'privacy:panic',
-  'log:recent', 'session:save', 'session:load', 'update:check', 'update:install',
+  'log:recent', 'session:save', 'session:load', 'update:check', 'update:download', 'update:install',
 ];
 
 const api = {};

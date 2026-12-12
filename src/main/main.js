@@ -430,9 +430,10 @@ function registerIpc() {
   handle('log:recent', (n) => log.recent(Math.min(1000, Number(n) || 300)));
   handle('session:save', (state) => { const s = JSON.stringify(state || {}); if (s.length > 2e6) throw new Error('Session too large'); fs.writeFileSync(P('session.json'), s); return true; });
   handle('session:load', () => readJson(P('session.json'), null));
-  handle('update:check', () => checkUpdates(true));
+  handle('update:check', () => checkUpdates());
+  handle('update:download', () => downloadUpdate());
   // Silent install, then start OLLM again (no setup wizard during updates).
-  handle('update:install', () => { if (!updater) throw new Error('No update downloaded'); updater.quitAndInstall(true, true); });
+  handle('update:install', () => { if (!updater || !updateReady) throw new Error('No update downloaded'); updater.quitAndInstall(true, true); });
 }
 
 // Attachments: text files are read as text, PDF/Office files as extracted text, images as data URLs. Size-limited.
@@ -468,26 +469,42 @@ function reencryptAll() {
 }
 
 // ---------- updates ----------
-let updater = null;
-async function checkUpdates(manual) {
-  if (!app.isPackaged) return { available: false, message: 'Updates are checked in the installed app only.' };
-  if (settings.get('offline')) return { available: false, message: 'Offline mode is on.' };
+// Asks GitHub Releases for a newer version (electron-updater). Nothing is downloaded until the user
+// clicks Download in the update dialog; the installer is checked (SHA-512) before it runs.
+let updater = null;     // configured electron-updater instance
+let updateReady = null; // version downloaded and ready to install
+let downloading = null;
+function getUpdater() {
+  if (updater) return updater;
   const { autoUpdater } = require('electron-updater');
   autoUpdater.autoDownload = false; // never download without asking
   autoUpdater.autoInstallOnAppQuit = false;
-  const r = await autoUpdater.checkForUpdates();
+  autoUpdater.on('download-progress', (p) => send('update:progress', { percent: Math.round(p.percent), transferred: p.transferred, total: p.total, speed: p.bytesPerSecond }));
+  return (updater = autoUpdater);
+}
+async function checkUpdates() {
+  const current = app.getVersion();
+  if (!app.isPackaged) return { available: false, current, message: 'Updates are checked in the installed app only.' };
+  if (settings.get('offline')) return { available: false, current, message: 'Offline mode is on. Turn it off in Settings to check for updates.' };
+  const r = await getUpdater().checkForUpdates();
   const latest = r && r.updateInfo && r.updateInfo.version;
-  if (!latest || latest === app.getVersion()) return { available: false, current: app.getVersion() };
-  if (manual) {
-    const ok = await dialog.showMessageBox(win, { type: 'info', buttons: ['Later', 'Download and install'], defaultId: 1, message: `OLLM ${latest} is available (you have ${app.getVersion()}).`, detail: 'The installer is verified (SHA-512) before it runs. Your models, chats and settings are kept.' });
-    if (ok.response === 1) {
-      autoUpdater.on('download-progress', (p) => send('update:progress', Math.round(p.percent)));
-      await autoUpdater.downloadUpdate();
-      updater = autoUpdater;
-      return { available: true, downloaded: true, version: latest };
-    }
-  }
-  return { available: true, version: latest };
+  if (!latest || latest === current) return { available: false, current };
+  return { available: true, current, version: latest, downloaded: updateReady === latest, date: r.updateInfo.releaseDate || null };
+}
+async function downloadUpdate() {
+  if (!app.isPackaged) throw new Error('Updates work in the installed app only.');
+  if (downloading) return downloading;
+  downloading = (async () => {
+    const u = getUpdater();
+    const r = await u.checkForUpdates();
+    const version = r && r.updateInfo && r.updateInfo.version;
+    if (!version || version === app.getVersion()) throw new Error('OLLM is already up to date.');
+    await u.downloadUpdate();
+    updateReady = version;
+    log.add('update', 'Downloaded OLLM ' + version);
+    return { downloaded: true, version };
+  })().finally(() => { downloading = null; });
+  return downloading;
 }
 
 // ---------- window ----------
@@ -553,7 +570,7 @@ app.whenReady().then(async () => {
   if (settings.get('localApiEnabled')) localApi.start(settings.get('localApiPort')).catch((e) => log.add('error', 'Local API: ' + e.message));
   // End-to-end tests drive the real window (development builds only; never in the installed app).
   if (process.env.OLLM_E2E && !app.isPackaged) win.webContents.once('did-finish-load', () => require(path.resolve(process.env.OLLM_E2E))({ win, app, DATA, models, engine, settings }).then((code) => app.exit(code || 0), (e) => { console.error('E2E FAILED', e); app.exit(1); }));
-  if (settings.get('checkUpdatesOnStart') && app.isPackaged) setTimeout(() => checkUpdates(false).then((r) => r.available && send('update:available', r)).catch(() => {}), 15000);
+  if (settings.get('checkUpdatesOnStart') && app.isPackaged) setTimeout(() => checkUpdates().then((r) => r.available && send('update:available', r)).catch(() => {}), 15000);
 });
 
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });

@@ -2,6 +2,7 @@
 // personas and prompts, shortcuts, startup and updates, about.
 import { api, h, btn, toast, guard, toggle, select, promptText, modal, openLink, fmtBytes, serial } from '../ui.js';
 import { shortcuts, SHORTCUT_LABELS, comboOf } from '../app.js';
+import { checkForUpdates } from '../updates.js';
 
 export function create(tab, app) {
   const el = h('section.page');
@@ -113,7 +114,7 @@ export function create(tab, app) {
     inner.append(section('Startup and updates',
       toggle('Start OLLM when Windows starts', s.launchAtStartup, (v) => set({ launchAtStartup: v }), info.packaged ? null : 'Only in the installed app.'),
       toggle('Check for updates when OLLM starts', s.checkUpdatesOnStart, (v) => set({ checkUpdatesOnStart: v }), 'Asks GitHub for the newest release. Nothing is downloaded without asking.'),
-      btn('Check for updates now', async () => { const r = await guard(() => api['update:check']()); if (r) toast(r.downloaded ? 'Update downloaded: restart to install' : r.available ? 'Version ' + r.version + ' is available' : r.message || 'OLLM is up to date'); if (r && r.downloaded && confirm('Restart now to install the update?')) api['update:install'](); }, { small: true }),
+      btn('Check for updates now', () => checkForUpdates(), { small: true }),
       toggle('Show setup again on next start', !s.firstRunDone, (v) => set({ firstRunDone: !v }))));
 
     inner.append(section('About',

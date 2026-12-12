@@ -52,6 +52,9 @@ Install *Image generation* in Models (about 5–7 GB), then describe the image i
 ## Online models (optional)
 **Settings → Online providers:** add your API key (stored encrypted), choose model ids (*Fetch list* asks the provider), and test. Set a monthly spending limit and model prices in **Spending**. **Offline mode** blocks everything that would leave your computer.
 
+## Updates
+Click **Check for updates** at the bottom of the sidebar (or Settings > Startup and updates). When a newer version exists, OLLM shows what version it is, downloads it only after you click *Download and install*, and restarts into the new version when you click *Restart and install*. Your models, chats and settings are kept. With *Check for updates when OLLM starts* on, the button changes to *Update to x.y.z* by itself when a new release is out.
+
 ## Tabs and shortcuts
 Right-click a tab to pin, duplicate, open in split view or close. Ctrl+click a tab to show it beside the current one. Drag tabs to reorder. Default shortcuts (change them in Settings): Ctrl+T new chat, Ctrl+W close, Ctrl+Shift+T reopen, Ctrl+Tab next, Ctrl+K search, Ctrl+B sidebar, Ctrl+, settings, Ctrl+` terminal, Ctrl+\ split, Ctrl+M models, Ctrl+Shift+X stop all.
 
