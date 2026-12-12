@@ -540,3 +540,69 @@ test('local API: key required, web pages refused, models listed, chat proxied wi
     assert.equal(bad.status, 400); assert.match((await bad.json()).error.message, /Unknown model/);
   } finally { api.stop(); upstream.close(); }
 });
+
+// ---------- automation (workflows, team, scheduler) ----------
+const { Automation, nextRun, order, fill, validate } = require('../src/main/automation');
+function fakeAutomation(dir, llm) {
+  const calls = [];
+  const assistant = { resolveTarget: () => ({ provider: 'local', model: 'm' }), complete: async (_t, msgs) => { calls.push(msgs[1].content); return llm(msgs[1].content); }, start: () => ({ runId: 'x' }), stop() {} };
+  const research = { search: async (q) => [{ title: 'Result for ' + q, url: 'https://example.org', snippet: 's' }], fetchPage: async () => ({ url: 'u', text: 't' }) };
+  configureVault(null, () => false);
+  const a = new Automation({ dir, assistant, research, extensions: { getSkill: () => 'SKILL' }, chats: new Chats(path.join(dir, 'conv')), log: fakeLog });
+  clearInterval(a.timer);
+  return { a, calls };
+}
+test('workflow validation, ordering and templates', () => {
+  const wf = { name: 'w', nodes: [{ id: 'a', type: 'input' }, { id: 'b', type: 'llm' }, { id: 'c', type: 'llm' }, { id: 'd', type: 'output' }], edges: [{ from: 'a', to: 'b' }, { from: 'a', to: 'c' }, { from: 'b', to: 'd' }, { from: 'c', to: 'd' }] };
+  assert.deepEqual(order(wf).levels, [['a'], ['b', 'c'], ['d']]);
+  assert.throws(() => validate({ ...wf, edges: [...wf.edges, { from: 'd', to: 'a' }] }), /loop/);
+  assert.throws(() => validate({ name: 'x', nodes: [{ id: 'Bad Id', type: 'llm' }] }), /unique, lowercase/);
+  assert.throws(() => validate({ name: 'x', nodes: [{ id: 'a', type: 'rm' }] }), /Unknown step type/);
+  assert.equal(fill('Hi {{a}} and {{ b }} and {{zz}}', { a: '1', b: '2' }), 'Hi 1 and 2 and {{zz}}');
+});
+test('workflow runs steps with results flowing between them', async () => {
+  const { a, calls } = fakeAutomation(tmp(), (p) => 'LLM(' + p.slice(0, 20) + ')');
+  const wf = a.saveWorkflow({ name: 'Test', nodes: [{ id: 'topic', type: 'input', config: {} }, { id: 'web', type: 'search', config: { text: '{{topic}}' } }, { id: 'sum', type: 'llm', config: { text: 'Summarise {{web}}' } }, { id: 'out', type: 'output', config: { text: '{{sum}}' } }],
+    edges: [{ from: 'topic', to: 'web' }, { from: 'web', to: 'sum' }, { from: 'sum', to: 'out' }] });
+  const steps = [];
+  const r = await a.runWorkflow(wf.id, 'solar power', { onStep: (e) => steps.push(e.node + ':' + e.state) });
+  assert.match(calls[0], /Result for solar power/);
+  assert.match(calls[0], /<untrusted source="web search">/);
+  assert.match(r.result, /^LLM\(Summarise <untrusted/);
+  assert.deepEqual(steps.filter((s) => s.endsWith(':done')), ['topic:done', 'web:done', 'sum:done', 'out:done']);
+});
+test('multi-agent team: plan, parallel workers, review, final', async () => {
+  const { a, calls } = fakeAutomation(tmp(), (p) => p.startsWith('Split') ? '[{"role":"Historian","task":"history"},{"role":"Engineer","task":"tech"}]' : p.startsWith('Review') ? 'REVIEW' : p.startsWith('Write the final') ? 'FINAL' : 'DRAFT');
+  const roles = [];
+  const r = await a.team('Explain the steam engine', { onStep: (e) => e.state === 'done' && roles.push(e.role) });
+  assert.equal(r.final, 'FINAL');
+  assert.deepEqual(r.parts.map((p) => p.role), ['Historian', 'Engineer']);
+  assert.ok(roles.includes('planner') && roles.includes('reviewer') && roles.includes('writer') && roles.filter((x) => /worker/.test(x)).length === 2);
+  assert.match(calls.find((c) => c.startsWith('Write the final')), /## Historian[\s\S]*## Engineer[\s\S]*REVIEW/);
+});
+test('schedules compute the next run', () => {
+  const from = new Date(2026, 11, 12, 9, 30); // Sat 12 Dec 2026 09:30 local
+  assert.equal(new Date(nextRun({ schedule: { type: 'daily', time: '08:00' } }, from)).getDate(), 13);
+  assert.equal(new Date(nextRun({ schedule: { type: 'daily', time: '10:00' } }, from)).getHours(), 10);
+  const w = new Date(nextRun({ schedule: { type: 'weekly', time: '08:00', day: 1 } }, from));
+  assert.equal(w.getDay(), 1); assert.equal(w.getDate(), 14);
+  assert.equal(new Date(nextRun({ schedule: { type: 'hourly', every: 3 } }, from)).getHours(), 12);
+  assert.equal(nextRun({ schedule: { type: 'once', time: '08:00', date: '2026-12-01' }, lastRun: '2026-12-01T08:00:00Z' }, from), null);
+});
+test('scheduler runs due tasks and stores the result as a conversation', async () => {
+  const dir = tmp();
+  const { a } = fakeAutomation(dir, () => 'Here is your digest');
+  const t = a.saveTask({ name: 'Digest', prompt: 'news please', schedule: { type: 'daily', time: '07:00' } });
+  assert.throws(() => a.saveTask({ name: 'x', schedule: { type: 'daily', time: '7am' }, prompt: 'p' }), /HH:MM/);
+  // pretend it was due a minute ago
+  const d = a._all(); d.tasks[0].nextRun = new Date(Date.now() - 60000).toISOString(); a._save(d);
+  await a.tick();
+  await new Promise((r) => setTimeout(r, 100));
+  const after = a.listTasks()[0];
+  assert.equal(after.history[0].ok, true);
+  assert.ok(new Date(after.nextRun) > new Date());
+  const convs = a.chats.list();
+  assert.equal(convs[0].title, 'Scheduled: Digest');
+  assert.match(a.chats.get(convs[0].id).thread ? '' : JSON.stringify(a.chats.get(convs[0].id).messages), /Here is your digest/);
+  void t;
+});

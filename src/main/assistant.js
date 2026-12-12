@@ -261,6 +261,15 @@ class Assistant {
     target.needVision = this.chats.thread(conv).some((m) => (m.attachments || []).some((a) => a.type === 'image'));
     if (target.provider === 'local') { emit({ runId, type: 'status', text: 'Loading ' + target.entry.name }); const inst = await this.localServer(target.entry, 'chat', target.needVision); target.ctxHint = inst.ctx; }
 
+    if (req.team && this.automation) {
+      const out = await this.automation.team(userMsg.content, { model: req.model || 'auto', web: !!req.web && !s.offline, signal, onStep: (e) => emit({ runId, type: 'status', text: `${e.role}: ${e.state === 'running' ? 'working' : 'done'}` }) });
+      const content = out.final + '\n\n<details><summary>Team: ' + out.parts.map((p) => p.role).join(', ') + ' + reviewer</summary>\n\n' + out.review + '\n\n</details>';
+      const m = this.chats.append(conv, { role: 'assistant', content, model: 'Team (' + (target.entry ? target.entry.name : target.model) + ')', provider: target.provider, kind: 'team' });
+      if (!req.isPrivate) this.chats.save(conv);
+      emit({ runId, type: 'done', message: m, conversation: conv.id });
+      return;
+    }
+
     if (req.research === 'deep') {
       const out = await this.research.deep(userMsg.content, { complete: (m, sg) => this.complete(target, m, sg), onStep: (t) => emit({ runId, type: 'status', text: t }), signal });
       const content = out.report + '\n\n' + out.sources.map((x) => `[${x.id}] [${x.title}](${x.url})`).join('\n');

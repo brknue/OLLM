@@ -10,6 +10,7 @@ import * as knowledge from './views/knowledge.js';
 import * as activity from './views/activity.js';
 import * as settingsView from './views/settings.js';
 import * as extensionsView from './views/extensions.js';
+import * as automationsView from './views/automations.js';
 import { firstRun } from './views/welcome.js';
 
 const VIEWS = {
@@ -22,6 +23,7 @@ const VIEWS = {
   knowledge: { mod: knowledge, icon: 'book', title: 'Knowledge & memory', single: true },
   activity: { mod: activity, icon: 'activity', title: 'Activity', single: true },
   settings: { mod: settingsView, icon: 'settings', title: 'Settings', single: true },
+  automations: { mod: automationsView, icon: 'refresh', title: 'Automations', single: true },
   extensions: { mod: extensionsView, icon: 'layers', title: 'Skills and tools', single: true },
 };
 

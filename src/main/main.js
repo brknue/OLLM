@@ -2,7 +2,7 @@
 // OLLM main process. Owns every privileged operation; the UI runs sandboxed with context
 // isolation and can only call the validated IPC handlers registered below (see preload.js).
 
-const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage, session, Menu, desktopCapturer, nativeTheme } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage, session, Menu, desktopCapturer, nativeTheme, Notification } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -28,6 +28,7 @@ const links = require('../shared/links');
 const { extractText, DOC_EXT } = require('./documents');
 const { LocalApi } = require('./localapi');
 const { Speech } = require('./speech');
+const { Automation, TEMPLATES } = require('./automation');
 
 if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
 app.enableSandbox();
@@ -73,6 +74,9 @@ function confirm(req) {
 }
 
 const assistant = new Assistant({ extensions, settings, engine, models, router, keys, usage, memory, kb, research, chats, log, hwRef: () => hw, historyDir: P('history'), confirm });
+
+const automation = new Automation({ dir: DATA, assistant, research, extensions, chats, log, notify: (title, body) => { if (Notification.isSupported()) new Notification({ title, body }).show(); send('models:changed'); } });
+assistant.automation = automation;
 
 // Key for the local API: kept in the OS-encrypted key store when available, otherwise per session.
 let sessionApiKey = null;
@@ -196,7 +200,7 @@ function registerIpc() {
     return assistant.start({
       convId: req.convId ? str(req.convId, 40) : null, text: str(req.text || '', 400000), attachments: Array.isArray(req.attachments) ? req.attachments : [], model: req.model ? str(req.model, 300) : null,
       agent: !!req.agent, isPrivate: !!req.isPrivate, privateId: req.privateId ? str(String(req.privateId), 40) : null, knowledgeId: req.knowledgeId ? str(req.knowledgeId, 20) : null, persona: req.persona ? str(req.persona, 200) : null,
-      research: req.research === 'deep' ? 'deep' : null, regenerateOf: req.regenerateOf ? str(req.regenerateOf, 40) : null, editOf: req.editOf ? str(req.editOf, 40) : null,
+      research: req.research === 'deep' ? 'deep' : null, team: !!req.team, web: !!req.web, regenerateOf: req.regenerateOf ? str(req.regenerateOf, 40) : null, editOf: req.editOf ? str(req.editOf, 40) : null,
     }, (ev) => send('chat:event', ev));
   });
   handle('chat:stop', (runId) => assistant.stop(str(runId, 40)));
@@ -370,6 +374,20 @@ function registerIpc() {
     shell.showItemInFolder(out);
     return out;
   });
+  let autoAbort = null;
+  handle('auto:workflows', () => automation.listWorkflows());
+  handle('auto:templates', () => TEMPLATES);
+  handle('auto:saveWorkflow', (wf) => automation.saveWorkflow(wf));
+  handle('auto:removeWorkflow', (id) => automation.removeWorkflow(str(id, 20)));
+  handle('auto:runWorkflow', async (id, input) => {
+    autoAbort = new AbortController();
+    try { return await automation.runWorkflow(str(id, 20), str(String(input || ''), 100000), { signal: autoAbort.signal, onStep: (e) => send('auto:event', e) }); } finally { autoAbort = null; }
+  });
+  handle('auto:stop', () => { if (autoAbort) autoAbort.abort(); return true; });
+  handle('auto:tasks', () => automation.listTasks());
+  handle('auto:saveTask', (t) => automation.saveTask(t));
+  handle('auto:removeTask', (id) => automation.removeTask(str(id, 20)));
+  handle('auto:runTask', (id) => automation.runTask(str(id, 20)));
   handle('log:recent', (n) => log.recent(Math.min(1000, Number(n) || 300)));
   handle('session:save', (state) => { const s = JSON.stringify(state || {}); if (s.length > 2e6) throw new Error('Session too large'); fs.writeFileSync(P('session.json'), s); return true; });
   handle('session:load', () => readJson(P('session.json'), null));

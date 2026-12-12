@@ -24,17 +24,18 @@ export function create(tab, app) {
   const modelSel = h('select', { 'aria-label': 'Model', title: 'Model: Auto picks the best installed model for each request' });
   const kbSel = h('select', { 'aria-label': 'Knowledge base', title: 'Answer from your documents' });
   const personaSel = h('select', { 'aria-label': 'Persona', title: 'Personality / system prompt' });
-  const chip = (label, key, title) => { const b = h('button.chip' + (s[key] ? '.on' : ''), { type: 'button', title, 'aria-pressed': String(!!s[key]), onclick: () => { s[key] = !s[key]; b.classList.toggle('on', s[key]); b.setAttribute('aria-pressed', String(s[key])); if (key === 'research' && s.research) { s.agent = false; agentChip.classList.remove('on'); } if (key === 'agent' && s.agent) { s.research = false; researchChip.classList.remove('on'); } if (key === 'isPrivate') onPrivate(); } }, label); return b; };
+  const chip = (label, key, title) => { const b = h('button.chip' + (s[key] ? '.on' : ''), { type: 'button', title, 'aria-pressed': String(!!s[key]), onclick: () => { s[key] = !s[key]; b.classList.toggle('on', s[key]); b.setAttribute('aria-pressed', String(s[key])); if (s[key] && ['agent', 'research', 'team'].includes(key)) for (const [k, c] of [['agent', agentChip], ['research', researchChip], ['team', teamChip]]) if (k !== key) { s[k] = false; c.classList.remove('on'); } if (key === 'isPrivate') onPrivate(); } }, label); return b; };
   const agentChip = chip('Agent', 'agent', 'Let the AI use tools: files, commands and the web, under your permission settings');
   const researchChip = chip('Deep research', 'research', 'Search the web in several steps and write a cited report');
   const privateChip = chip('Private', 'isPrivate', 'Nothing is saved to disk and memory is not used');
+  const teamChip = chip('Team', 'team', 'Multi-agent: a planner splits the task, specialists work in parallel, a reviewer checks, a writer combines');
   const micBtn = iconBtn('mic', 'Voice input', () => voice());
   const talkBtn = iconBtn('volume', 'Voice conversation: talk and listen hands-free', () => toggleTalk());
   const composer = h('div.composer',
     attachBox, textarea,
     h('div.composer-row',
       h('div.composer-tools', iconBtn('paperclip', 'Attach files', () => attach()), micBtn, talkBtn, iconBtn('monitor', 'Share a screenshot', () => shareScreen()), iconBtn('grid', 'Compare models: ask several installed models the same question', () => compare()),
-        modelSel, kbSel, personaSel, agentChip, researchChip, privateChip), sendBtn));
+        modelSel, kbSel, personaSel, agentChip, researchChip, teamChip, privateChip), sendBtn));
   const composerWrap = h('div.composer-wrap', composer);
   const home = h('div.home', h('h1', 'OLLM'), composerWrap, h('div.suggest', SUGGESTIONS.map((t) => h('button', { type: 'button', onclick: () => { textarea.value = t; autosize(); textarea.focus(); } }, t))),
     h('p.privacy-note', 'Runs on this computer. Online models are only used when you pick one.'));
@@ -309,7 +310,7 @@ export function create(tab, app) {
     if (!opts.text) { textarea.value = ''; autosize(); }
     if (!unsub) unsub = api.on('chat:event', onEvent);
     try {
-      const r = await api['chat:send']({ convId: s.isPrivate ? null : s.convId, text, attachments: atts, model: s.model, agent: s.agent, research: s.research ? 'deep' : null, isPrivate: s.isPrivate, privateId: s.privateId, knowledgeId: s.knowledgeId || null, persona: s.persona || null, regenerateOf: opts.regenerateOf, editOf: opts.editOf });
+      const r = await api['chat:send']({ convId: s.isPrivate ? null : s.convId, text, attachments: atts, model: s.model, agent: s.agent, research: s.research ? 'deep' : null, team: s.team, isPrivate: s.isPrivate, privateId: s.privateId, knowledgeId: s.knowledgeId || null, persona: s.persona || null, regenerateOf: opts.regenerateOf, editOf: opts.editOf });
       s.runId = r.runId;
       setRunning(tab.id, true);
       sendBtn.replaceChildren(icon('stop', 14)); sendBtn.title = 'Stop (Esc)';
