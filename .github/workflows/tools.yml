@@ -1,0 +1,80 @@
+name: Build tools
+
+# Builds third-party tools that publish no trustworthy Windows binaries, from pinned upstream
+# source, and attaches them (with SHA-256 sums) to a "tools-*" release that catalog/aux-models.json pins.
+#  - acestep.cpp (MIT): music generation (ACE-Step 1.5)
+#  - llama.cpp llama-finetune (MIT): fine-tuning small models
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to create (tools-YYYY.MM.N)
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  ACESTEP_REPO: ServeurpersoCom/acestep.cpp
+  ACESTEP_REF: 973517be024ff8b6bbd50e0adc9e308ab2ed71b3
+  LLAMA_REF: b13171
+  VULKAN_VERSION: 1.4.313.2
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ env.ACESTEP_REPO }}
+          ref: ${{ env.ACESTEP_REF }}
+          submodules: recursive
+          path: acestep
+      - uses: actions/checkout@v7
+        with:
+          repository: ggml-org/llama.cpp
+          ref: ${{ env.LLAMA_REF }}
+          path: llama
+      - name: Install Vulkan SDK (official LunarG installer, as in llama.cpp's CI)
+        shell: pwsh
+        run: |
+          curl.exe -o "$env:RUNNER_TEMP\VulkanSDK-Installer.exe" -L "https://sdk.lunarg.com/sdk/download/$env:VULKAN_VERSION/windows/vulkansdk-windows-X64-$env:VULKAN_VERSION.exe"
+          & "$env:RUNNER_TEMP\VulkanSDK-Installer.exe" --accept-licenses --default-answer --confirm-command install
+          Add-Content $env:GITHUB_ENV "VULKAN_SDK=C:\VulkanSDK\$env:VULKAN_VERSION"
+          Add-Content $env:GITHUB_PATH "C:\VulkanSDK\$env:VULKAN_VERSION\bin"
+      - name: Build acestep.cpp (Vulkan + CPU)
+        shell: pwsh
+        run: |
+          cmake -S acestep -B build-ace -DGGML_VULKAN=ON -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-ace --config Release -j 4
+      - name: Build llama-finetune (Vulkan + CPU)
+        shell: pwsh
+        run: |
+          cmake -S llama -B build-llama -DGGML_VULKAN=ON -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-llama --config Release -j 4 --target llama-finetune
+      - name: Package
+        shell: bash
+        run: |
+          mkdir -p out/acestep out/finetune
+          find build-ace -path '*Release*' \( -name '*.exe' -o -name '*.dll' \) -exec cp {} out/acestep/ \;
+          cp acestep/LICENSE out/acestep/LICENSE.txt
+          find build-llama -path '*Release*' \( -name 'llama-finetune.exe' -o -name '*.dll' \) -exec cp {} out/finetune/ \;
+          cp llama/LICENSE out/finetune/LICENSE.txt
+          ls -la out/acestep out/finetune
+          test -f out/acestep/ace-lm.exe && test -f out/acestep/ace-synth.exe && test -f out/finetune/llama-finetune.exe
+          (cd out/acestep && 7z a ../acestep-${ACESTEP_REF:0:7}-win-vulkan-x64.zip .)
+          (cd out/finetune && 7z a ../llama-finetune-${LLAMA_REF}-win-vulkan-x64.zip .)
+          cd out && sha256sum *.zip > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Smoke test
+        shell: bash
+        run: |
+          out/acestep/ace-lm.exe --help | head -5 || true
+          out/finetune/llama-finetune.exe --help | head -5
+      - name: Publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ inputs.tag }}" --prerelease --title "Tools ${{ inputs.tag }}" \
+            --notes "Built from source by .github/workflows/tools.yml: acestep.cpp ${ACESTEP_REF} and llama.cpp ${LLAMA_REF} (llama-finetune), Vulkan + CPU, Windows x64. MIT licensed upstream projects; licenses included in each zip." \
+            out/*.zip out/SHA256SUMS.txt
