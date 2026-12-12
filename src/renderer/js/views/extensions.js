@@ -1,12 +1,13 @@
 // Extensions: Skills (instruction packs for the agent) and MCP servers (external tools).
-import { api, h, btn, toast, guard, modal, select, openLink, toggle, confirmBox } from '../ui.js';
+import { api, h, btn, toast, guard, modal, select, openLink, toggle, confirmBox, serial } from '../ui.js';
 
 export function create(tab, app) {
   const el = h('section.page');
   const inner = h('div.page-inner');
   el.append(inner);
 
-  async function render() {
+  const render = serial(renderNow);
+  async function renderNow() {
     const [skills, mcp] = await Promise.all([api['ext:skills'](), api['ext:mcpList']()]);
     inner.replaceChildren(h('h2', 'Skills and tools'));
     const sk = h('div.card', h('div.card-head', h('h3', 'Skills'), btn('Install skill folder', async () => { const r = await guard(() => api['ext:skillInstall']()); if (r) { toast(`Installed ${r.id}` + (r.skipped ? ` (${r.skipped} non-text files skipped)` : '')); render(); } }, { small: true })),

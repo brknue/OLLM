@@ -115,4 +115,6 @@ export function toggle(label, checked, onchange, note) {
   const input = h('input', { type: 'checkbox', checked, onchange: () => onchange(input.checked) });
   return h('label.toggle', input, h('span.toggle-text', h('span', label), note ? h('small', note) : null));
 }
+// Runs calls one after another, so an async render can't interleave with another and duplicate content.
+export function serial(fn) { let p = Promise.resolve(); return (...a) => (p = p.then(() => fn(...a)).catch((e) => console.error(e))); }
 export function openLink(url) { return guard(() => api['link:open'](url)); }

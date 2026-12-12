@@ -2,6 +2,16 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [0.2.1] - 2026-12-12
+
+### Fixed
+- Long pages (Settings, Models, Knowledge, Activity, Create, Automations) could not scroll.
+- Opening a page twice quickly could show its sections twice.
+- Updates now install silently and restart OLLM, instead of opening the setup wizard.
+
+### Verified
+- Updating an installed 0.1.0 to 0.2.0 through Settings > Check for updates works (download verified, installed in place, app restarted).
+
 ## [0.2.0] - 2026-12-12
 
 ### Added

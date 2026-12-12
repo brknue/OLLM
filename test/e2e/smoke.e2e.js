@@ -130,6 +130,16 @@ module.exports = async ({ win, DATA, models, settings }) => {
     await waitFor('["Image","Video","Music","3D model"].every((l) => [...document.querySelectorAll(".page .btn")].some((b) => b.textContent === l))', 10000, 'mode buttons');
     await clickText('.page .btn', 'Music'); await sleep(500); await shot('10-create-music');
   });
+  await check('long pages scroll and render each section once', async () => {
+    for (const name of ['Settings', 'Models']) {
+      await clickText('.side-nav button', name); await sleep(1500);
+      const r = await js(`const v = document.querySelector('#panes > .view.page'); v.scrollTop = 0; const before = v.scrollTop; v.scrollTop = 600; return { scrollable: v.scrollHeight > v.clientHeight + 50, moved: v.scrollTop > before }`);
+      if (!r.scrollable || !r.moved) throw new Error(name + ' does not scroll: ' + JSON.stringify(r));
+    }
+    await clickText('.side-nav button', 'Activity'); await clickText('.side-nav button', 'Settings'); await clickText('.side-nav button', 'Activity'); await clickText('.side-nav button', 'Settings'); await sleep(2000);
+    const n = await js(`return [...document.querySelectorAll('#panes > .view.page h3')].filter((h) => h.textContent === 'Agent permissions').length`);
+    if (n !== 1) throw new Error('Settings sections rendered ' + n + ' times');
+  });
   await check('dark and light themes render', async () => {
     await js(`document.documentElement.dataset.theme = 'light';`);
     await clickText('.side-nav button', 'Settings'); await sleep(600); await shot('07-settings-light');

@@ -429,7 +429,8 @@ function registerIpc() {
   handle('session:save', (state) => { const s = JSON.stringify(state || {}); if (s.length > 2e6) throw new Error('Session too large'); fs.writeFileSync(P('session.json'), s); return true; });
   handle('session:load', () => readJson(P('session.json'), null));
   handle('update:check', () => checkUpdates(true));
-  handle('update:install', () => { if (!updater) throw new Error('No update downloaded'); updater.quitAndInstall(); });
+  // Silent install, then start OLLM again (no setup wizard during updates).
+  handle('update:install', () => { if (!updater) throw new Error('No update downloaded'); updater.quitAndInstall(true, true); });
 }
 
 // Attachments: text files are read as text, PDF/Office files as extracted text, images as data URLs. Size-limited.

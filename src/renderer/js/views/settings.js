@@ -1,6 +1,6 @@
 // Settings: appearance, privacy and network, agent permissions, online providers and spending,
 // personas and prompts, shortcuts, startup and updates, about.
-import { api, h, btn, toast, guard, toggle, select, promptText, modal, openLink, fmtBytes } from '../ui.js';
+import { api, h, btn, toast, guard, toggle, select, promptText, modal, openLink, fmtBytes, serial } from '../ui.js';
 import { shortcuts, SHORTCUT_LABELS, comboOf } from '../app.js';
 
 export function create(tab, app) {
@@ -9,7 +9,8 @@ export function create(tab, app) {
   el.append(inner);
   const set = async (patch, msg) => { const r = await guard(() => api['settings:set'](patch), msg); window.dispatchEvent(new Event('ollm-settings')); return r; };
 
-  async function render() {
+  const render = serial(renderNow);
+  async function renderNow() {
     const [s, presets, keys, usage, info] = await Promise.all([api['settings:get'](), api['providers:presets'](), api['providers:keys'](), api['usage:report'](), api['app:info']()]);
     inner.replaceChildren(h('h2', 'Settings'));
 

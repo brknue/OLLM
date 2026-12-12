@@ -1,5 +1,5 @@
 // Knowledge & memory: document folders for retrieval (RAG) and everything OLLM remembers about you.
-import { api, h, btn, toast, guard, promptText, confirmBox, fmtTime, toggle } from '../ui.js';
+import { api, h, btn, toast, guard, promptText, confirmBox, fmtTime, toggle, serial } from '../ui.js';
 
 export function create(tab, app) {
   const el = h('section.page');
@@ -8,7 +8,8 @@ export function create(tab, app) {
   const progress = new Map();
   const off = api.on('kb:progress', (p) => { progress.set(p.id, p); if (p.result) { toast(`Indexed ${p.result.files} files`); render(); } else { const n = el.querySelector(`[data-kb="${p.id}"]`); if (n) n.textContent = `Indexing ${p.done} / ${p.total} files…`; } });
 
-  async function render() {
+  const render = serial(renderNow);
+  async function renderNow() {
     const [kbs, mem, settings] = await Promise.all([api['kb:list'](), api['memory:list'](), api['settings:get']()]);
     inner.replaceChildren(h('h2', 'Knowledge & memory'));
 

@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 2026-12-12 · Version: 0.2.0 · Maintained so work can resume without losing context.
+Updated: 2026-12-12 · Version: 0.2.1 · Maintained so work can resume without losing context.
 
 ## Done and verified
 
@@ -22,6 +22,7 @@ Updated: 2026-12-12 · Version: 0.2.0 · Maintained so work can resume without l
 | Linux AppImage and macOS dmg | CI builds with packaged self-test |
 | CI tool builds (acestep.cpp, llama-finetune) from pinned source | `tools-2026.12.1` release with SHA-256 sums |
 | Provider protocols (OpenAI + Anthropic) | 8/8 checks against llama-server |
+| Auto-update | 0.1.0 updated itself to 0.2.0 in place on this PC |
 
 ## Decisions
 - New native capabilities run as separate, pinned, checksummed programs (sd.cpp, trellis.cpp, acestep.cpp, whisper.cpp, llama.cpp tools) or one in-process Apache library (sherpa-onnx). Tools without trustworthy binaries are built by OLLM's own CI from pinned commits.

@@ -1,6 +1,6 @@
 // Activity: loaded models (resource monitor), downloads manager, online usage and costs, and the
 // security-relevant activity log (every agent action, command, file write, web request and key change).
-import { api, h, btn, fmtBytes } from '../ui.js';
+import { api, h, btn, fmtBytes, serial } from '../ui.js';
 import { stat } from './models.js';
 
 export function create(tab, app) {
@@ -26,7 +26,8 @@ export function create(tab, app) {
       ['running', 'paused', 'error', 'queued'].includes(d.state) ? btn('Cancel', () => api['downloads:cancel'](d.id), { small: true }) : null)) : [h('p.empty-note', 'No downloads in this session.')]));
   }
 
-  async function render() {
+  const render = serial(renderNow);
+  async function renderNow() {
     const [engine, usage] = await Promise.all([api['engine:status'](), api['usage:report']()]);
     entries = await api['log:recent'](500);
     inner.replaceChildren(h('h2', 'Activity'));

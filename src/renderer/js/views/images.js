@@ -1,5 +1,5 @@
 // Create: images, video, music and 3D models, all generated on this computer.
-import { api, h, btn, toast, guard, cleanErr } from '../ui.js';
+import { api, h, btn, toast, guard, cleanErr, serial } from '../ui.js';
 import { setRunning } from '../app.js';
 
 const MODES = [
@@ -22,7 +22,8 @@ export function create(tab, app) {
   const blobUrl = (bytes, type) => URL.createObjectURL(new Blob([bytes], { type }));
   const readImage = (file) => new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = reject; r.readAsDataURL(file); });
 
-  async function render() {
+  const render = serial(renderNow);
+  async function renderNow() {
     const [img, bundles] = await Promise.all([api['media:status'](), api['media:bundles']()]);
     const installed = { image: img.image.installed, video: bundles.video.some((b) => b.installed), music: bundles.music.some((b) => b.installed), model3d: bundles.model3d.some((b) => b.installed) };
     inner.replaceChildren(h('h2', 'Create'),

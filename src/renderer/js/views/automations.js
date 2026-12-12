@@ -1,6 +1,6 @@
 // Automations: scheduled tasks and a visual workflow builder (steps on a canvas, connected by
 // dragging from a step's output dot to another step's input dot).
-import { api, h, btn, toast, guard, modal, select, confirmBox, fmtTime, markdown, cleanErr } from '../ui.js';
+import { api, h, btn, toast, guard, modal, select, confirmBox, fmtTime, markdown, cleanErr, serial } from '../ui.js';
 import { setRunning } from '../app.js';
 
 const TYPE_INFO = {
@@ -22,7 +22,8 @@ export function create(tab, app) {
   const nodeState = {};
   const offEv = api.on('auto:event', (e) => { nodeState[e.node] = e; if (wf) drawCanvas(); });
 
-  async function render() {
+  const render = serial(renderNow);
+  async function renderNow() {
     const [tasks, workflows] = await Promise.all([api['auto:tasks'](), api['auto:workflows']()]);
     inner.replaceChildren(h('h2', 'Automations'));
     inner.append(tasksCard(tasks, workflows), workflowsCard(workflows));

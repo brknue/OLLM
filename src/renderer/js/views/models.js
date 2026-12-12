@@ -1,6 +1,6 @@
 // Models tab: this PC's hardware and performance profile, the inference engine, installed models,
 // the catalog (with licenses and hardware fit), imports, discovery, and voice/image components.
-import { api, h, btn, toast, guard, fmtBytes, confirmBox, modal, select, openLink } from '../ui.js';
+import { api, h, btn, toast, guard, fmtBytes, confirmBox, modal, select, openLink, serial } from '../ui.js';
 
 const LICENSE = { 'apache-2.0': 'Apache 2.0', mit: 'MIT' };
 
@@ -32,7 +32,8 @@ export function create(tab, app) {
       btn('Cancel', () => api['downloads:cancel'](d.id), { small: true })), h('div.progress', h('div', { style: { width: (d.size ? (d.received / d.size) * 100 : 0) + '%' } }))));
   }
 
-  async function render() {
+  const render = serial(renderNow);
+  async function renderNow() {
     const [hw, settings, engine, installed, catalog, mediaSt, stats] = await Promise.all([
       api['hw:get'](), api['settings:get'](), api['engine:status'](), api['models:installed'](), api['models:catalog'](), api['media:status'](), api['models:stats']()]);
     for (const d of await api['downloads:list']()) dl.set(d.id, d);

@@ -22,6 +22,7 @@ Last full run: 2026-12-12, on Windows 11 (10.0.26300), AMD Ryzen 7 8700F (8 core
 | Conversion and fine-tuning | `node test/integration/tune.int.js <dir> <model> finetune` | Q4_0 → Q8_0 in 3 s; fine-tune of Qwen3 0.6B (1 epoch, CPU) in 69 s, loss 0.36 → 0.28, output measurably shifted toward the training text |
 | LoRA | adapter test | scale 0 reproduces the base model exactly, scale 1 changes the output |
 | Installer | silent install, run, uninstall (see below) | pass |
+| Update 0.1.0 → 0.2.0 | installed 0.1.0, Settings > Check for updates > Download and install | pass: verified download, installed in place (uninstall entry 0.2.0), app restarted; found that pages could not scroll and that the update opened the setup wizard (both fixed in 0.2.1) |
 | Dependency audit | `npm audit --omit=dev` | 0 vulnerabilities |
 
 ### Unit tests cover
