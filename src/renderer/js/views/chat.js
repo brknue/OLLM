@@ -309,12 +309,14 @@ export function create(tab, app) {
     const atts = s.attachments; s.attachments = []; renderAttachments();
     if (!opts.text) { textarea.value = ''; autosize(); }
     if (!unsub) unsub = api.on('chat:event', onEvent);
+    // The page picks the run id, so events that arrive before the reply are not dropped.
+    s.runId = [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, '0')).join('');
     try {
-      const r = await api['chat:send']({ convId: s.isPrivate ? null : s.convId, text, attachments: atts, model: s.model, agent: s.agent, research: s.research ? 'deep' : null, team: s.team, isPrivate: s.isPrivate, privateId: s.privateId, knowledgeId: s.knowledgeId || null, persona: s.persona || null, regenerateOf: opts.regenerateOf, editOf: opts.editOf });
-      s.runId = r.runId;
+      const r = await api['chat:send']({ runId: s.runId, convId: s.isPrivate ? null : s.convId, text, attachments: atts, model: s.model, agent: s.agent, research: s.research ? 'deep' : null, team: s.team, isPrivate: s.isPrivate, privateId: s.privateId, knowledgeId: s.knowledgeId || null, persona: s.persona || null, regenerateOf: opts.regenerateOf, editOf: opts.editOf });
+      if (r.runId !== s.runId) s.runId = r.runId;
       setRunning(tab.id, true);
       sendBtn.replaceChildren(icon('stop', 14)); sendBtn.title = 'Stop (Esc)';
-    } catch (e) { toast(cleanErr(e), 'error'); }
+    } catch (e) { s.runId = null; toast(cleanErr(e), 'error'); }
   }
   function stop() { if (s.runId) api['chat:stop'](s.runId); }
   el.addEventListener('keydown', (e) => { if (e.key === 'Escape' && s.runId) stop(); });

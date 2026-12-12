@@ -201,6 +201,7 @@ function registerIpc() {
   handle('chat:send', (req) => {
     if (!req || typeof req !== 'object') throw new Error('Invalid request');
     return assistant.start({
+      runId: /^[a-f0-9]{12}$/.test(String(req.runId || '')) && !assistant.runs.has(req.runId) ? req.runId : null,
       convId: req.convId ? str(req.convId, 40) : null, text: str(req.text || '', 400000), attachments: Array.isArray(req.attachments) ? req.attachments : [], model: req.model ? str(req.model, 300) : null,
       agent: !!req.agent, isPrivate: !!req.isPrivate, privateId: req.privateId ? str(String(req.privateId), 40) : null, knowledgeId: req.knowledgeId ? str(req.knowledgeId, 20) : null, persona: req.persona ? str(req.persona, 200) : null,
       research: req.research === 'deep' ? 'deep' : null, team: !!req.team, web: !!req.web, regenerateOf: req.regenerateOf ? str(req.regenerateOf, 40) : null, editOf: req.editOf ? str(req.editOf, 40) : null,

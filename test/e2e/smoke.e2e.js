@@ -21,7 +21,7 @@ module.exports = async ({ win, DATA, models, settings }) => {
     await waitFor('document.querySelector(".home h1") && document.querySelector(".composer textarea")');
     await shot('02-home');
   });
-  for (const section of ['Models', 'Images', 'Code', 'Terminal', 'Browser', 'Knowledge & memory', 'Skills and tools', 'Activity', 'Settings']) {
+  for (const section of ['Models', 'Create', 'Code', 'Terminal', 'Browser', 'Knowledge & memory', 'Skills and tools', 'Automations', 'Activity', 'Settings']) {
     await check('opens ' + section, async () => {
       await clickText('.side-nav button', section);
       await waitFor(`[...document.querySelectorAll('.tab.active .tab-title, .tab.active')].some((n) => n.textContent.length > 0)`);
@@ -87,6 +87,49 @@ module.exports = async ({ win, DATA, models, settings }) => {
       if (st.length !== new Set(st).size && st.length > 1 && st.every((x) => x === st[0])) { /* repeated calls are allowed */ }
     });
   }
+  if (process.env.OLLM_TEST_MODEL) {
+    await check('Team mode (multi-agent) answers in chat', async () => {
+      await click('#new-chat');
+      await waitFor('document.querySelector(".view .home textarea")');
+      await js(`const v = document.querySelector('#panes .view'); [...v.querySelectorAll('.chip')].find((c) => c.textContent === 'Team').click(); const ta = v.querySelector('textarea'); ta.value = 'Give two tips for learning to cook. /no_think'; ta.dispatchEvent(new Event('input')); v.querySelector('.send').click();`);
+      await waitFor('[...document.querySelectorAll("#panes .view .msg-ai .route")].some((r) => /Team/.test(r.textContent))', 240000, 'team answer');
+      await shot('08-team');
+    });
+    await check('workflow template runs from the Automations view', async () => {
+      await clickText('.side-nav button', 'Automations');
+      await waitFor('document.body.innerText.includes("Workflows")');
+      await clickText('.btn', 'From template');
+      await waitFor('document.querySelector("dialog.modal .list-item")');
+      await js(`[...document.querySelectorAll('dialog.modal .list-item')].find((x) => /Review panel/.test(x.textContent)).querySelector('.btn').click();`);
+      await waitFor('[...document.querySelectorAll(".page textarea")].some((t) => /Input for this run/.test(t.placeholder))');
+      await js(`const t = [...document.querySelectorAll('.page textarea')].find((x) => /Input for this run/.test(x.placeholder)); t.value = 'A plan to learn guitar in 30 days by practising 10 minutes a day.'; [...document.querySelectorAll('.btn')].find((b) => b.textContent === 'Run').click();`);
+      await waitFor('[...document.querySelectorAll(".page h3")].some((h) => h.textContent === "Result")', 300000, 'workflow result');
+      await shot('09-workflow');
+    });
+    await check('local API answers with the key and refuses without it', async () => {
+      const st = await js(`return await window.ollm['localapi:set'](true, 11599)`);
+      if (!st.running) throw new Error('not running');
+      const key = (await js(`return await window.ollm['localapi:status']()`)).key;
+      const no = await fetch('http://127.0.0.1:11599/v1/models');
+      const yes = await (await fetch('http://127.0.0.1:11599/v1/models', { headers: { Authorization: 'Bearer ' + key } })).json();
+      const chat = await (await fetch('http://127.0.0.1:11599/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'auto', messages: [{ role: 'user', content: 'Say hi /no_think' }], max_tokens: 20 }) })).json();
+      await js(`return await window.ollm['localapi:set'](false)`);
+      if (no.status !== 401 || !yes.data.some((m) => m.id === 'auto') || !chat.choices) throw new Error('unexpected: ' + no.status + ' ' + JSON.stringify(yes).slice(0, 100));
+    });
+  }
+  await check('compare, voice conversation and panic controls are present and work', async () => {
+    await click('#new-chat');
+    await waitFor('document.querySelector(".view .home textarea")');
+    const titles = await js(`return [...document.querySelectorAll('#panes .view .composer .iconbtn')].map((b) => b.title)`);
+    if (!titles.some((t) => /Compare models/.test(t)) || !titles.some((t) => /Voice conversation/.test(t))) throw new Error('missing buttons: ' + titles.join('|'));
+    await click('#panic');
+    await waitFor('[...document.querySelectorAll(".toast")].some((t) => /Panic/.test(t.textContent))', 15000, 'panic toast');
+  });
+  await check('Create view offers image, video, music and 3D', async () => {
+    await clickText('.side-nav button', 'Create');
+    await waitFor('["Image","Video","Music","3D model"].every((l) => [...document.querySelectorAll(".page .btn")].some((b) => b.textContent === l))', 10000, 'mode buttons');
+    await clickText('.page .btn', 'Music'); await sleep(500); await shot('10-create-music');
+  });
   await check('dark and light themes render', async () => {
     await js(`document.documentElement.dataset.theme = 'light';`);
     await clickText('.side-nav button', 'Settings'); await sleep(600); await shot('07-settings-light');

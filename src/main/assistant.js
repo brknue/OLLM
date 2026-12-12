@@ -211,7 +211,7 @@ class Assistant {
   // req: { convId, text, attachments, model, agent, isPrivate, knowledgeId, persona, regenerateOf, editOf }
   // emit(event) streams progress to the UI. Returns { runId }.
   start(req, emit) {
-    const runId = crypto.randomBytes(6).toString('hex');
+    const runId = req.runId || crypto.randomBytes(6).toString('hex');
     const controller = new AbortController();
     const run = { controller, tools: null };
     this.runs.set(runId, run);

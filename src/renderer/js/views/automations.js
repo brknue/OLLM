@@ -112,7 +112,7 @@ export function create(tab, app) {
     panel = h('div.card', { style: { marginTop: '10px' } });
     runOut = h('div');
     const addBar = h('div.row', h('span.muted.small', 'Add step:'), ...Object.entries(TYPE_INFO).filter(([k]) => k !== 'input').map(([type, info]) => btn(info.label, () => addNode(type), { small: true })));
-    const card = h('div.card', h('div.card-head', name, h('span.spacer'), btn('Save', async () => { if (await save()) toast('Saved'); }, { small: true }), btn('Stop', () => api['auto:stop'](), { small: true, danger: true }), btn('Close', () => { wf = null; render(); }, { small: true })),
+    const card = h('div.card', h('div.card-head', name, h('span.spacer'), btn('Save', async () => { if (await save()) { toast('Saved'); render(); } }, { small: true }), btn('Stop', () => api['auto:stop'](), { small: true, danger: true }), btn('Close', () => { wf = null; render(); }, { small: true })),
       addBar, h('p.muted.small', 'Drag steps by their title. Drag from a step\'s right dot to another step\'s left dot to connect them. Click a connection to remove it.'), canvas, panel, h('div.row', { style: { marginTop: '10px' } }, input, runBtn), runOut);
     drawCanvas(); drawPanel();
     return card;
