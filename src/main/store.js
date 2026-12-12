@@ -77,4 +77,33 @@ class ActivityLog {
   onEntry(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
 }
 
-module.exports = { ensureDir, readJson, writeJson, redact, ActivityLog };
+// Optional encryption at rest for conversations and memory, using the OS key store (DPAPI on
+// Windows). Encrypted files start with a marker, so reading works whether or not the setting is on.
+const ENC = 'OLLMENC1:';
+const vault = { safe: null, enabled: () => false };
+function configureVault(safeStorage, enabledFn) { vault.safe = safeStorage; vault.enabled = enabledFn; }
+function readSecure(file, fallback) {
+  let raw;
+  try { raw = fs.readFileSync(file, 'utf8'); } catch { return typeof fallback === 'function' ? fallback() : fallback; }
+  if (raw.startsWith(ENC)) {
+    // Never fall back to empty data here: a later save would overwrite the encrypted file.
+    if (!vault.safe) throw new Error('Encrypted data cannot be opened yet');
+    try { raw = vault.safe.decryptString(Buffer.from(raw.slice(ENC.length), 'base64')); } catch { throw new Error('Could not decrypt ' + path.basename(file) + ' (was it encrypted under another Windows account?)'); }
+  }
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    if (e.code !== 'ENOENT' && fs.existsSync(file)) { try { fs.renameSync(file, file + '.unreadable-' + Date.now()); } catch { /* ignore */ } }
+    return typeof fallback === 'function' ? fallback() : fallback;
+  }
+}
+function writeSecure(file, data) {
+  const json = JSON.stringify(data);
+  const useEnc = vault.enabled() && vault.safe && vault.safe.isEncryptionAvailable();
+  ensureDir(path.dirname(file));
+  const tmp = file + '.' + crypto.randomBytes(4).toString('hex') + '.tmp';
+  fs.writeFileSync(tmp, useEnc ? ENC + vault.safe.encryptString(json).toString('base64') : json);
+  fs.renameSync(tmp, file);
+}
+
+module.exports = { ensureDir, readJson, writeJson, redact, ActivityLog, configureVault, readSecure, writeSecure };

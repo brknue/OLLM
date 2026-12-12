@@ -1,0 +1,379 @@
+{
+  "generatedAt": "2026-12-12",
+  "whisperModels": [
+    {
+      "id": "whisper-tiny",
+      "name": "Whisper tiny (multilingual, q8_0)",
+      "tier": "tiny",
+      "languages": "multilingual",
+      "notes": "Fastest; fine for short voice commands, weak on accents/noise.",
+      "repo": "ggerganov/whisper.cpp",
+      "file": "ggml-tiny-q8_0.bin",
+      "size": 43537433,
+      "sha256": "c2085835d3f50733e2ff6e4b41ae8a2b8d8110461e18821b09a15c40c42d1cca",
+      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny-q8_0.bin",
+      "license": "mit",
+      "licenseUrl": "https://github.com/openai/whisper/blob/main/LICENSE",
+      "openSource": true
+    },
+    {
+      "id": "whisper-base",
+      "name": "Whisper base (multilingual)",
+      "tier": "tiny",
+      "languages": "multilingual",
+      "notes": "Default for low-end PCs: real-time on most CPUs.",
+      "starter": true,
+      "repo": "ggerganov/whisper.cpp",
+      "file": "ggml-base.bin",
+      "size": 147951465,
+      "sha256": "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",
+      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin",
+      "license": "mit",
+      "licenseUrl": "https://github.com/openai/whisper/blob/main/LICENSE",
+      "openSource": true
+    },
+    {
+      "id": "whisper-base-en",
+      "name": "Whisper base.en (English)",
+      "tier": "tiny",
+      "languages": "en",
+      "notes": "English-only variant, slightly more accurate than base for English.",
+      "repo": "ggerganov/whisper.cpp",
+      "file": "ggml-base.en.bin",
+      "size": 147964211,
+      "sha256": "a03779c86df3323075f5e796cb2ce5029f00ec8869eee3fdfb897afe36c6d002",
+      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin",
+      "license": "mit",
+      "licenseUrl": "https://github.com/openai/whisper/blob/main/LICENSE",
+      "openSource": true
+    },
+    {
+      "id": "whisper-small",
+      "name": "Whisper small (multilingual)",
+      "tier": "small",
+      "languages": "multilingual",
+      "notes": "Good accuracy/speed balance on 8 GB PCs.",
+      "repo": "ggerganov/whisper.cpp",
+      "file": "ggml-small.bin",
+      "size": 487601967,
+      "sha256": "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b",
+      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin",
+      "license": "mit",
+      "licenseUrl": "https://github.com/openai/whisper/blob/main/LICENSE",
+      "openSource": true
+    },
+    {
+      "id": "whisper-small-q8",
+      "name": "Whisper small (multilingual, q8_0)",
+      "tier": "small",
+      "languages": "multilingual",
+      "notes": "Half the size of ggml-small.bin with near-identical accuracy.",
+      "repo": "ggerganov/whisper.cpp",
+      "file": "ggml-small-q8_0.bin",
+      "size": 264464607,
+      "sha256": "49c8fb02b65e6049d5fa6c04f81f53b867b5ec9540406812c643f177317f779f",
+      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q8_0.bin",
+      "license": "mit",
+      "licenseUrl": "https://github.com/openai/whisper/blob/main/LICENSE",
+      "openSource": true
+    },
+    {
+      "id": "whisper-large-v3-turbo-q5",
+      "name": "Whisper large-v3-turbo (q5_0)",
+      "tier": "medium",
+      "languages": "multilingual",
+      "notes": "Best accuracy per byte; near large-v3 quality, ~8x faster decoder; recommended with a GPU.",
+      "repo": "ggerganov/whisper.cpp",
+      "file": "ggml-large-v3-turbo-q5_0.bin",
+      "size": 574041195,
+      "sha256": "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
+      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin",
+      "license": "mit",
+      "licenseUrl": "https://github.com/openai/whisper/blob/main/LICENSE",
+      "openSource": true
+    },
+    {
+      "id": "whisper-large-v3-turbo-q8",
+      "name": "Whisper large-v3-turbo (q8_0)",
+      "tier": "large",
+      "languages": "multilingual",
+      "notes": "Higher-precision turbo for GPUs with 4 GB+ VRAM.",
+      "repo": "ggerganov/whisper.cpp",
+      "file": "ggml-large-v3-turbo-q8_0.bin",
+      "size": 874188075,
+      "sha256": "317eb69c11673c9de1e1f0d459b253999804ec71ac4c23c17ecf5fbe24e259a1",
+      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q8_0.bin",
+      "license": "mit",
+      "licenseUrl": "https://github.com/openai/whisper/blob/main/LICENSE",
+      "openSource": true
+    }
+  ],
+  "whisperCppRelease": {
+    "repo": "ggml-org/whisper.cpp",
+    "tag": "b5907",
+    "publishedAt": "2026-11-20T15:48:53Z",
+    "prerelease": true,
+    "assets": [
+      {
+        "name": "whisper-bin-win-cpu-arm64.zip",
+        "size": 4379517,
+        "sha256": "4e522946827dcbc517d3cd7ee8d6cfe760e8143076924ac8513622694aa3ccfd",
+        "url": "https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-win-cpu-arm64.zip"
+      },
+      {
+        "name": "whisper-bin-win-cuda-11.8.0-x64.zip",
+        "size": 766166703,
+        "sha256": "0ac127220f4f2f97b93a183327a67d177cdbd8c755f0d5c91b56fda7196eff77",
+        "url": "https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-win-cuda-11.8.0-x64.zip"
+      },
+      {
+        "name": "whisper-bin-win-cuda-12.4.0-x64.zip",
+        "size": 735571214,
+        "sha256": "34f872ce724ca1ff0a4afca481853e5ee74250f8cb22153e499f953562846039",
+        "url": "https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-win-cuda-12.4.0-x64.zip"
+      },
+      {
+        "name": "whisper-bin-win-cuda-13.5-arm64.zip",
+        "size": 437734473,
+        "sha256": "4414eb6fc3e6b15fa1035bf4d51283b09c42f2e1db0243dd812edee1cfc0426a",
+        "url": "https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-win-cuda-13.5-arm64.zip"
+      },
+      {
+        "name": "whisper-bin-win-opencl-adreno-arm64.zip",
+        "size": 5142074,
+        "sha256": "570835f6b58fec40b8199f38c26362264c676a4cf7e291d3910d266fdcf3619c",
+        "url": "https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-win-opencl-adreno-arm64.zip"
+      },
+      {
+        "name": "whisper-bin-Win32.zip",
+        "size": 5742070,
+        "sha256": "6758a64559eaf8a83e74b50040a234fb9a690c6e97190c1576216c90bbd8f7ec",
+        "url": "https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-Win32.zip"
+      },
+      {
+        "name": "whisper-bin-x64.zip",
+        "size": 9168428,
+        "sha256": "ecca07b277d943e9b9f4712856a144b857271a6b333104e511e1988e80db582b",
+        "url": "https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-x64.zip"
+      },
+      {
+        "name": "whisper-blas-bin-Win32.zip",
+        "size": 12773696,
+        "sha256": "218b546b6b5fd7dbca50e9c06c66c77876dd229a5c7631f0e561126b245e2537",
+        "url": "https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-blas-bin-Win32.zip"
+      },
+      {
+        "name": "whisper-blas-bin-x64.zip",
+        "size": 21955392,
+        "sha256": "98a4691eb23a3a2afe91b0773bea5b2b4bcd5e7432a49e588724e84268711f11",
+        "url": "https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-blas-bin-x64.zip"
+      }
+    ],
+    "note": "The 'latest' release (v1.9.6, 2026-11-23) has NO binary assets; Windows binaries are published on the nightly build tag it points to (b5907). Recommended: whisper-bin-x64.zip (CPU), whisper-blas-bin-x64.zip (OpenBLAS CPU), whisper-bin-win-cuda-12.4.0-x64.zip (NVIDIA). No Vulkan Windows build is published."
+  },
+  "stableDiffusionCppRelease": {
+    "repo": "leejet/stable-diffusion.cpp",
+    "tag": "master-1226-8dfbec8",
+    "publishedAt": "2026-12-11T20:23:09Z",
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "cudart-sd-bin-win-cu12-x64.zip",
+        "size": 563452046,
+        "sha256": "fe20366827d357c00797eebb58244dddab7fd9a348d70090c3871004c320f38d",
+        "url": "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1226-8dfbec8/cudart-sd-bin-win-cu12-x64.zip"
+      },
+      {
+        "name": "sd-master-8dfbec8-bin-Darwin-macOS-26.7.3-arm64.zip",
+        "size": 48520692,
+        "sha256": "1239dde77a5a1d26df0d2fd43ca47e2b4b318444e8227a74236b900cc6d05076",
+        "url": "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1226-8dfbec8/sd-master-8dfbec8-bin-Darwin-macOS-26.7.3-arm64.zip"
+      },
+      {
+        "name": "sd-master-8dfbec8-bin-win-cpu-x64.zip",
+        "size": 20621722,
+        "sha256": "10b2fd96f97f7206dc4d42d6ce77a9861f96f1513c3141d258418ac63caf4c04",
+        "url": "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1226-8dfbec8/sd-master-8dfbec8-bin-win-cpu-x64.zip"
+      },
+      {
+        "name": "sd-master-8dfbec8-bin-win-cuda12-x64.zip",
+        "size": 441768465,
+        "sha256": "60d7f3be0ecf7d7c38c59cb97b091315e94ddb6ae464af77c76b367225c84b2e",
+        "url": "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1226-8dfbec8/sd-master-8dfbec8-bin-win-cuda12-x64.zip"
+      },
+      {
+        "name": "sd-master-8dfbec8-bin-win-rocm-10.1.0-x64.zip",
+        "size": 295607735,
+        "sha256": "e68fc14157ca8b0f22cc858ecfc3d807b29fa5a57078d4eb38c88e60b73a8d1c",
+        "url": "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1226-8dfbec8/sd-master-8dfbec8-bin-win-rocm-10.1.0-x64.zip"
+      },
+      {
+        "name": "sd-master-8dfbec8-bin-win-vulkan-x64.zip",
+        "size": 32653990,
+        "sha256": "38932aa5a44f4bd5a5fe13f0193ee32e3e95e2bf90b7f817dbba83a19d73796a",
+        "url": "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1226-8dfbec8/sd-master-8dfbec8-bin-win-vulkan-x64.zip"
+      }
+    ],
+    "note": "Rolling 'master-<n>-<sha>' tags, published as latest non-prerelease. cudart-sd-bin-win-cu12-x64.zip holds the CUDA runtime DLLs needed by the cuda12 build. Vulkan build is the best default for AMD/Intel/NVIDIA without CUDA."
+  },
+  "imageModels": [
+    {
+      "id": "z-image-turbo",
+      "name": "Z-Image-Turbo (Q4_K)",
+      "license": "apache-2.0",
+      "licenseUrl": "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo",
+      "openSource": true,
+      "minRamGB": 16,
+      "recVramGB": 6,
+      "sdcppDocs": "https://github.com/leejet/stable-diffusion.cpp/blob/master/docs/models/z_image.md",
+      "notes": "6B distilled text-to-image (8 steps) from Alibaba Tongyi; sd.cpp docs say it runs on 4 GB VRAM; strong photorealism and bilingual text rendering.",
+      "components": {
+        "diffusion_model": {
+          "repo": "leejet/Z-Image-Turbo-GGUF",
+          "file": "z_image_turbo-Q4_K.gguf",
+          "size": 3864250304,
+          "sha256": "14b375ab4f226bc5378f68f37e899ef3c2242b8541e61e2bc1aff40976086fbd",
+          "url": "https://huggingface.co/leejet/Z-Image-Turbo-GGUF/resolve/main/z_image_turbo-Q4_K.gguf"
+        },
+        "vae": {
+          "repo": "Comfy-Org/z_image_turbo",
+          "file": "split_files/vae/ae.safetensors",
+          "size": 335304388,
+          "sha256": "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38",
+          "url": "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/vae/ae.safetensors"
+        },
+        "llm": {
+          "repo": "unsloth/Qwen3-4B-Instruct-2507-GGUF",
+          "file": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+          "size": 2497281120,
+          "sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+          "url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf"
+        }
+      },
+      "cli": "sd-cli --diffusion-model <diffusion_model> --vae <vae> --llm <llm> -p \"...\" --cfg-scale 1.0 --steps 8"
+    },
+    {
+      "id": "flux2-klein-4b",
+      "name": "FLUX.2 [klein] 4B (Q4_0)",
+      "license": "apache-2.0",
+      "licenseUrl": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B/blob/main/LICENSE.md",
+      "openSource": true,
+      "minRamGB": 12,
+      "recVramGB": 6,
+      "sdcppDocs": "https://github.com/leejet/stable-diffusion.cpp/blob/master/docs/models/flux2.md",
+      "notes": "4B distilled FLUX.2 model (text-to-image and reference editing), Apache-2.0 (the 9B klein and FLUX.2-dev are NOT: non-commercial license).",
+      "components": {
+        "diffusion_model": {
+          "repo": "leejet/FLUX.2-klein-4B-GGUF",
+          "file": "flux-2-klein-4b-Q4_0.gguf",
+          "size": 2460378560,
+          "sha256": "d1023499ef3f2f82ff7c50e6778495195c1b6cc34835741778868428111f9ff4",
+          "url": "https://huggingface.co/leejet/FLUX.2-klein-4B-GGUF/resolve/main/flux-2-klein-4b-Q4_0.gguf"
+        },
+        "vae": {
+          "repo": "Comfy-Org/flux2-klein-4B",
+          "file": "split_files/vae/flux2-vae.safetensors",
+          "size": 336211292,
+          "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3",
+          "url": "https://huggingface.co/Comfy-Org/flux2-klein-4B/resolve/main/split_files/vae/flux2-vae.safetensors"
+        },
+        "llm": {
+          "repo": "unsloth/Qwen3-4B-GGUF",
+          "file": "Qwen3-4B-Q4_K_M.gguf",
+          "size": 2497281312,
+          "sha256": "f6f851777709861056efcdad3af01da38b31223a3ba26e61a4f8bf3a2195813a",
+          "url": "https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf"
+        }
+      },
+      "cli": "sd-cli --diffusion-model <diffusion_model> --vae <vae> --llm <llm> -p \"...\" --cfg-scale 1.0 --steps 4"
+    }
+  ],
+  "tts": [
+    {
+      "id": "kokoro-82m-int8",
+      "engine": "kokoro (ONNX Runtime)",
+      "license": "apache-2.0",
+      "licenseUrl": "https://huggingface.co/hexgrad/Kokoro-82M",
+      "openSource": true,
+      "notes": "Best quality/size local TTS; ~92 MB int8 ONNX, real-time on CPU; English best, also es/fr/hi/it/ja/pt/zh. Needs espeak-ng (GPL-3.0) or misaki G2P for phonemes - ship espeak-ng as a separate executable/DLL and note its license.",
+      "files": [
+        {
+          "repo": "onnx-community/Kokoro-82M-v1.0-ONNX",
+          "file": "onnx/model_quantized.onnx",
+          "size": 92361116,
+          "sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
+          "url": "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/onnx/model_quantized.onnx"
+        },
+        {
+          "repo": "onnx-community/Kokoro-82M-v1.0-ONNX",
+          "file": "voices/af_heart.bin",
+          "size": 522240,
+          "sha256": "d583ccff3cdca2f7fae535cb998ac07e9fcb90f09737b9a41fa2734ec44a8f0b",
+          "url": "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/voices/af_heart.bin"
+        },
+        {
+          "repo": "onnx-community/Kokoro-82M-v1.0-ONNX",
+          "file": "voices/am_michael.bin",
+          "size": 522240,
+          "sha256": "1d1f21dd8da39c30705cd4c75d039d265e9bc4a2a93ed09bc9e1b1225eb95ba1",
+          "url": "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/voices/am_michael.bin"
+        }
+      ],
+      "githubAlt": {
+        "repo": "thewh1teagle/kokoro-onnx",
+        "tag": "model-files-v1.0",
+        "publishedAt": "2025-01-28T21:39:16Z",
+        "prerelease": false,
+        "assets": [
+          {
+            "name": "kokoro-v1.0.int8.onnx",
+            "size": 92361271,
+            "sha256": null,
+            "url": "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.int8.onnx"
+          },
+          {
+            "name": "voices-v1.0.bin",
+            "size": 28214398,
+            "sha256": null,
+            "url": "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin"
+          }
+        ]
+      }
+    },
+    {
+      "id": "piper-lessac-medium",
+      "engine": "piper",
+      "license": "mit (engine 2023.11.14-2, archived); voice dataset license varies per voice",
+      "licenseUrl": "https://github.com/rhasspy/piper",
+      "openSource": true,
+      "notes": "Very fast, tiny CPU TTS with 40+ languages of voices. The original MIT rhasspy/piper is archived; development moved to OHF-Voice/piper1-gpl (GPL-3.0). Check each voice MODEL_CARD: lessac uses the Blizzard 2013 dataset license (research/non-commercial terms), so pick voices with permissive datasets for redistribution.",
+      "files": [
+        {
+          "repo": "rhasspy/piper-voices",
+          "file": "en/en_US/lessac/medium/en_US-lessac-medium.onnx",
+          "size": 63201294,
+          "sha256": "5efe09e69902187827af646e1a6e9d269dee769f9877d17b16b1b46eeaaf019f",
+          "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx"
+        }
+      ],
+      "engineRelease": {
+        "repo": "rhasspy/piper",
+        "tag": "2023.11.14-2",
+        "publishedAt": "2023-11-14T19:05:55Z",
+        "prerelease": false,
+        "assets": [
+          {
+            "name": "piper_windows_amd64.zip",
+            "size": 22477236,
+            "sha256": null,
+            "url": "https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_windows_amd64.zip"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [
+    "All HF sizes/sha256 come from the HF API (lfs.sha256). GitHub sha256 come from the release asset 'digest' field; null means GitHub did not publish a digest (older assets) and the app must pin a hash after first download or skip verification.",
+    "Whisper .bin files are LFS objects; the HF API sha256 is the sha256 of the file content."
+  ]
+}

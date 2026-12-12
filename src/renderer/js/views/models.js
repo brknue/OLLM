@@ -1,0 +1,134 @@
+// Models tab: this PC's hardware and performance profile, the inference engine, installed models,
+// the catalog (with licenses and hardware fit), imports, discovery, and voice/image components.
+import { api, h, btn, toast, guard, fmtBytes, confirmBox, modal, select, openLink } from '../ui.js';
+
+const LICENSE = { 'apache-2.0': 'Apache 2.0', mit: 'MIT' };
+
+export function create(tab, app) {
+  const el = h('section.page');
+  const inner = h('div.page-inner');
+  el.append(inner);
+  const dl = new Map(); // download id -> info
+  let renderQueued = false;
+
+  const offDl = api.on('downloads:update', (info) => { dl.set(info.id, info); updateProgress(info); });
+  const offChanged = api.on('models:changed', () => { render(); window.dispatchEvent(new Event('ollm-models')); });
+  const offEngine = api.on('engine:status', () => queue());
+  function queue() { if (renderQueued) return; renderQueued = true; setTimeout(() => { renderQueued = false; if (el.isConnected) render(); }, 300); }
+
+  function updateProgress(info) {
+    for (const bar of el.querySelectorAll(`[data-dl="${CSS.escape(info.id)}"]`)) {
+      const pct = info.size ? Math.round((info.received / info.size) * 100) : 0;
+      bar.querySelector('.progress > div').style.width = pct + '%';
+      bar.querySelector('.dl-text').textContent = `${info.state === 'verifying' ? 'Verifying checksum' : info.state} · ${fmtBytes(info.received)} of ${fmtBytes(info.size)}${info.speed && info.state === 'running' ? ' · ' + fmtBytes(info.speed) + '/s' : ''}${info.error ? ' · ' + info.error : ''}`;
+    }
+    if (['done', 'error', 'cancelled'].includes(info.state)) queue();
+  }
+  function dlBar(prefix) {
+    const items = [...dl.values()].filter((d) => d.id.startsWith(prefix) && !['done', 'cancelled'].includes(d.state));
+    return items.map((d) => h('div', { dataset: { dl: d.id } }, h('div.row', h('span.dl-text.muted.small', d.state), h('span.spacer'),
+      d.state === 'running' ? btn('Pause', () => api['downloads:pause'](d.id), { small: true }) : null,
+      ['paused', 'error'].includes(d.state) ? btn('Resume', () => api['downloads:resume'](d.id), { small: true }) : null,
+      btn('Cancel', () => api['downloads:cancel'](d.id), { small: true })), h('div.progress', h('div', { style: { width: (d.size ? (d.received / d.size) * 100 : 0) + '%' } }))));
+  }
+
+  async function render() {
+    const [hw, settings, engine, installed, catalog, mediaSt, stats] = await Promise.all([
+      api['hw:get'](), api['settings:get'](), api['engine:status'](), api['models:installed'](), api['models:catalog'](), api['media:status'](), api['models:stats']()]);
+    for (const d of await api['downloads:list']()) dl.set(d.id, d);
+    inner.replaceChildren(h('h2', 'Models'));
+
+    // Hardware
+    const hwCard = h('div.card');
+    if (!hw) hwCard.append(h('p.muted', 'Detecting hardware…'));
+    else {
+      const g = hw.gpus.filter((x) => !x.integrated).sort((a, b) => b.vramBytes - a.vramBytes)[0];
+      hwCard.append(h('div.card-head', h('h3', 'This computer'), btn('Detect again', async () => { await guard(() => api['hw:detect']()); render(); }, { small: true })),
+        h('div.stats',
+          stat(hw.cpu.model.trim(), `${hw.cpu.physical} cores / ${hw.cpu.logical} threads`),
+          stat(fmtBytes(hw.ram.totalBytes) + ' RAM', fmtBytes(hw.ram.freeBytes) + ' free at detection'),
+          stat(g ? g.name : hw.gpus[0] ? hw.gpus[0].name : 'No GPU', g ? fmtBytes(g.vramBytes) + ' video memory' : 'models run on the CPU'),
+          stat(fmtBytes(hw.disk.freeBytes) + ' free', 'on the data drive'),
+          stat('Tier: ' + hw.tier, 'engine: ' + hw.backend + (settings.backend ? ' (manual)' : ' (automatic)'))),
+        h('div.row', { style: { marginTop: '10px' } }, h('span', 'Performance profile'),
+          select(Object.entries(hw.profiles).map(([value, label]) => ({ value, label })), settings.profile, async (v) => { await guard(() => api['settings:set']({ profile: v })); await api['engine:stop'](); toast('Profile changed; models reload with the new settings'); render(); }, 'Performance profile'),
+          h('span.muted.small', `${hw.plan.threads} threads · context up to ${hw.plan.ctx} tokens · GPU layers ${hw.plan.gpuLayers} · keeps ${hw.plan.fitTargetMiB} MB video memory free · unloads after ${hw.plan.idleMinutes} idle min`)));
+      if (settings.profile === 'custom') hwCard.append(customProfile(settings));
+    }
+    inner.append(hwCard);
+
+    // Engine
+    const eng = h('div.card', h('div.card-head', h('h3', 'Inference engine'), h('span.muted.small', `llama.cpp ${engine.tag}`)));
+    for (const b of engine.available) {
+      const inst = engine.installed.includes(b);
+      eng.append(h('div.list-item', h('div.list-main', h('strong', b), ' ', b === (hw && hw.autoBackend) ? h('span.badge.ok', 'best for this PC') : null, h('div.muted', inst ? 'Installed' : 'Download ' + fmtBytes(engine.sizes[b])), ...dlBar('engine:')),
+        inst ? btn('Remove', () => guard(async () => { await api['engine:remove'](b); render(); }), { small: true }) : btn('Install', () => { guard(() => api['engine:install'](b).then(render)); setTimeout(render, 500); }, { small: true }),
+        h('select.input', { 'aria-label': 'Use engine', onchange: async (e) => { await guard(() => api['settings:set']({ backend: e.target.value === 'auto' ? null : e.target.value })); await api['engine:stop'](); render(); }, style: { display: b === engine.available[0] ? '' : 'none' } },
+          h('option', { value: 'auto', selected: !settings.backend }, 'Use: automatic'), engine.available.map((x) => h('option', { value: x, selected: settings.backend === x }, 'Use: ' + x)))));
+    }
+    if (engine.running.length) eng.append(h('div.row', h('span.muted.small', 'Loaded: ' + engine.running.map((r) => `${r.model} (${r.role}, ${r.state})`).join(', ')), btn('Unload all', async () => { await api['engine:stop'](); render(); }, { small: true })));
+    inner.append(eng);
+
+    // Installed
+    const ins = h('div.card', h('div.card-head', h('h3', 'Installed models'), btn('Import GGUF file', async () => { const m = await guard(() => api['models:import']()); if (m) { toast('Imported ' + m.name); render(); window.dispatchEvent(new Event('ollm-models')); } }, { small: true }),
+      btn('Find models from other apps', () => discover(), { small: true }), btn('Open folder', () => api['app:reveal']('models'), { small: true })));
+    if (!installed.length) ins.append(h('p.empty-note', 'No models yet. Install the recommended model below.'));
+    for (const m of installed) {
+      const st = stats[m.id];
+      ins.append(h('div.list-item', h('div.list-main', h('strong', m.name), ' ', m.missing ? h('span.badge.bad', 'file missing') : null, ' ', (m.tasks || []).map((t) => h('span.badge', t)),
+        h('div.muted', [m.params, m.quant, fmtBytes(m.size), m.source === 'import' ? 'imported: ' + m.path : null, st && st.tps ? Math.round(st.tps) + ' tok/s measured' : null, st && (st.up || st.down) ? `${st.up} up / ${st.down} down` : null].filter(Boolean).join(' · '))),
+      btn('Verify', async () => { const r = await guard(() => api['models:verify'](m.id)); if (r) toast(r.reason, r.ok ? '' : 'error'); }, { small: true, title: 'Check the file against its published checksum' }),
+      (m.tasks || []).includes('embedding') ? null : btn('Benchmark', async (e) => { e.currentTarget.disabled = true; toast('Benchmarking ' + m.name + '…'); const r = await guard(() => api['models:benchmark'](m.id)); if (r) modal('Benchmark: ' + r.model, h('div.stats', stat(r.genTps + ' tok/s', 'generation'), stat(r.promptTps + ' tok/s', 'prompt processing'), stat((r.loadMs / 1000).toFixed(1) + ' s', 'load time'), stat(r.backend, 'engine'))); render(); }, { small: true }),
+      btn('Remove', async () => { if (await confirmBox('Remove model', m.source === 'catalog' ? `Delete ${m.name} (${fmtBytes(m.size)}) from this computer?` : `Remove ${m.name} from OLLM? The file itself stays where it is.`, 'Remove', true)) { await guard(() => api['models:remove'](m.id)); render(); window.dispatchEvent(new Event('ollm-models')); } }, { small: true })));
+    }
+    inner.append(ins);
+
+    // Catalog
+    const have = new Set(installed.map((m) => m.id));
+    const cat = h('div.card', h('div.card-head', h('h3', 'Model library')), h('p.muted.small', 'Every model here is openly licensed (Apache 2.0 or MIT), downloaded from Hugging Face and checked against its SHA-256 before use. "Fits" compares its needs with this computer.'));
+    for (const m of catalog) {
+      const busy = [...dl.values()].some((d) => d.id.startsWith('model:' + m.id + ':') && ['running', 'queued', 'verifying', 'paused'].includes(d.state));
+      cat.append(h('div.list-item', h('div.list-main', h('strong', m.name), ' ', m.recommended ? h('span.badge.ok', 'recommended') : null, ' ', m.fits === false ? h('span.badge.warn', 'too large for this PC') : null, ' ', (m.tasks || []).map((t) => h('span.badge', t)),
+        h('div.muted', `${m.params} · ${fmtBytes((m.size || 0) + (m.mmprojSize || 0))} · needs ~${m.minRamGB} GB RAM · `, h('button.linkbtn', { type: 'button', onclick: () => openLink(m.licenseUrl) }, LICENSE[m.license] || m.license), m.openSource ? ' (open source)' : ' (open weights, restrictions)'),
+        h('div.muted.small', m.notes), ...dlBar('model:' + m.id + ':')),
+      have.has(m.id) ? h('span.badge.ok', 'installed') : btn(busy ? 'Downloading' : 'Install', async () => {
+        if (m.fits === false && !(await confirmBox('Model may be too large', `${m.name} needs about ${m.minRamGB} GB of memory. It may run very slowly or fail on this computer. Install anyway?`, 'Install anyway'))) return;
+        await guard(() => api['models:install'](m.id)); setTimeout(render, 400);
+      }, { small: true, primary: m.recommended, disabled: busy })));
+    }
+    inner.append(cat);
+
+    // Voice and images
+    const med = h('div.card', h('div.card-head', h('h3', 'Voice and images')));
+    med.append(h('div.list-item', h('div.list-main', h('strong', 'Voice input (whisper.cpp)'), ' ', mediaSt.stt.installed ? h('span.badge.ok', 'installed') : null,
+      h('div.muted', 'Speech to text on this computer. Read-aloud uses your system voices.'), ...dlBar('media:whisper'), ...dlBar('media:ggml')),
+      mediaSt.stt.installed ? null : select(mediaSt.stt.catalog.map((c) => ({ value: c.id, label: `${c.name} (${fmtBytes(c.size)})` })), 'whisper-base', (v) => { med.dataset.stt = v; }, 'Speech model'),
+      mediaSt.stt.installed ? null : btn('Install', async () => { toast('Installing voice input…'); setTimeout(render, 600); await guard(() => api['media:installStt'](med.dataset.stt || 'whisper-base'), 'Voice input installed'); render(); }, { small: true })));
+    med.append(h('div.list-item', h('div.list-main', h('strong', 'Image generation (stable-diffusion.cpp)'), ' ', mediaSt.image.installed ? h('span.badge.ok', 'installed') : null,
+      h('div.muted', mediaSt.image.catalog.map((c) => `${c.name}: ${fmtBytes(c.size)}, ${LICENSE[c.license] || c.license}, ~${c.recVramGB} GB video memory recommended`).join(' · ')), ...dlBar('media:sd'), ...dlBar('media:cudart'), ...dlBar('media:z-image'), ...dlBar('media:flux')),
+      mediaSt.image.installed ? btn('Open image studio', () => app.open('images'), { small: true }) : select(mediaSt.image.catalog.map((c) => ({ value: c.id, label: c.name })), 'z-image-turbo', (v) => { med.dataset.img = v; }, 'Image model'),
+      mediaSt.image.installed ? null : btn('Install', async () => { toast('Installing image generation…'); setTimeout(render, 600); await guard(() => api['media:installImage'](med.dataset.img || 'z-image-turbo'), 'Image generation installed'); render(); }, { small: true })));
+    inner.append(med);
+  }
+
+  function customProfile(settings) {
+    const c = settings.custom || {};
+    const num = (k, label, min, max) => h('label.field', h('span', label), h('input.input', { type: 'number', min, max, value: c[k] ?? '', placeholder: 'automatic', onchange: (e) => { const v = e.target.value === '' ? undefined : parseInt(e.target.value, 10); guard(() => api['settings:set']({ custom: { ...c, [k]: v } })); c[k] = v; } }));
+    return h('div.row', num('threads', 'CPU threads', 1, 256), num('ctx', 'Context length', 512, 1048576), num('batch', 'Batch size', 32, 8192), num('idleMinutes', 'Unload after idle minutes', 0, 1440),
+      h('label.field', h('span', 'GPU layers'), h('input.input', { value: c.gpuLayers || '', placeholder: 'auto', onchange: (e) => guard(() => api['settings:set']({ custom: { ...c, gpuLayers: e.target.value || undefined } })) })));
+  }
+
+  async function discover() {
+    const found = await guard(() => api['models:discover']());
+    if (!found) return;
+    await modal('Models found on this computer', (close) => h('div', found.length ? found.map((f) => h('div.list-item', h('div.list-main', h('strong', f.name), h('div.muted.small', `${f.source} · ${fmtBytes(f.size)} · ${f.path}`)),
+      btn('Add', async (e) => { const m = await guard(() => api['models:addDiscovered'](f.path)); if (m) { e.currentTarget.disabled = true; toast('Added ' + m.name + ' (file stays where it is)'); render(); window.dispatchEvent(new Event('ollm-models')); } }, { small: true })))
+      : h('p.muted', 'No GGUF models from LM Studio, Ollama, Jan, GPT4All or the Hugging Face cache were found.')), [{ label: 'Close', value: true }]);
+  }
+
+  render();
+  return { el, onShow: render, dispose: () => { offDl(); offChanged(); offEngine(); } };
+}
+
+function stat(big, small) { return h('div.stat', h('b', big), h('span', small)); }
+export { stat };

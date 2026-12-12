@@ -1,0 +1,35 @@
+'use strict';
+// The only bridge between the UI and the main process: named functions, never raw ipcRenderer.
+const { contextBridge, ipcRenderer } = require('electron');
+
+const call = (ch) => (...a) => ipcRenderer.invoke(ch, ...a);
+const EVENTS = new Set(['downloads:update', 'engine:status', 'chat:event', 'agent:confirm', 'log:entry', 'terminal:data', 'terminal:exit', 'models:changed', 'kb:progress', 'media:progress', 'toast', 'update:available', 'update:progress']);
+
+const channels = [
+  'app:info', 'link:open', 'app:reveal', 'hw:get', 'hw:detect', 'settings:get', 'settings:set',
+  'engine:status', 'engine:install', 'engine:remove', 'engine:stop',
+  'models:catalog', 'models:installed', 'models:install', 'models:remove', 'models:import', 'models:addDiscovered', 'models:verify', 'models:discover', 'models:benchmark', 'models:stats', 'models:feedback', 'models:starter',
+  'downloads:list', 'downloads:pause', 'downloads:resume', 'downloads:cancel', 'downloads:clear',
+  'chat:list', 'chat:get', 'chat:delete', 'chat:update', 'chat:search', 'chat:export', 'chat:switch', 'chat:siblings', 'chat:send', 'chat:stop', 'chat:stopAll', 'chat:compare', 'chat:forgetPrivate',
+  'agent:confirm-reply', 'agent:undo',
+  'memory:list', 'memory:add', 'memory:update', 'memory:remove', 'memory:clear', 'memory:export', 'memory:import',
+  'kb:list', 'kb:create', 'kb:index', 'kb:remove',
+  'providers:presets', 'providers:keys', 'providers:setKey', 'providers:removeKey', 'providers:test', 'providers:models', 'usage:report', 'usage:setPrice',
+  'research:search',
+  'terminal:available', 'terminal:open', 'terminal:write', 'terminal:resize', 'terminal:close',
+  'ws:roots', 'ws:add', 'ws:remove', 'ws:list', 'ws:read', 'ws:write', 'ws:create', 'ws:gitStatus', 'ws:gitDiff', 'ws:gitLog', 'ws:gitCommit', 'ws:openExternal',
+  'media:status', 'media:installStt', 'media:transcribe', 'media:installImage', 'media:generate', 'media:stop',
+  'screen:sources', 'screen:capture', 'files:pick',
+  'log:recent', 'session:save', 'session:load', 'update:check', 'update:install',
+];
+
+const api = {};
+for (const ch of channels) api[ch] = call(ch);
+api.on = (ch, fn) => {
+  if (!EVENTS.has(ch)) throw new Error('Unknown event ' + ch);
+  const h = (_e, payload) => fn(payload);
+  ipcRenderer.on(ch, h);
+  return () => ipcRenderer.removeListener(ch, h);
+};
+
+contextBridge.exposeInMainWorld('ollm', api);

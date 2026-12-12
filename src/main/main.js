@@ -1,0 +1,411 @@
+'use strict';
+// OLLM main process. Owns every privileged operation; the UI runs sandboxed with context
+// isolation and can only call the validated IPC handlers registered below (see preload.js).
+
+const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage, session, Menu, desktopCapturer, nativeTheme } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const crypto = require('crypto');
+
+const { ensureDir, readJson, writeJson, ActivityLog, configureVault } = require('./store');
+const hardware = require('./hardware');
+const { Engine } = require('./engine');
+const { DownloadManager } = require('./downloader');
+const { Models } = require('./models');
+const { Router } = require('./router');
+const { KeyStore, Usage, PRESETS, streamOpenAI, streamAnthropic } = require('./providers');
+const { Memory, KnowledgeBase } = require('./knowledge');
+const { Research } = require('./research');
+const { Chats } = require('./chats');
+const { Assistant } = require('./assistant');
+const { Terminals } = require('./terminal');
+const { Workspace } = require('./workspace');
+const { Settings } = require('./settings');
+const { Media } = require('./media');
+const { MODES, undoRun } = require('./tools');
+const links = require('../shared/links');
+
+if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
+app.enableSandbox();
+app.setAppUserModelId('io.github.brknue.ollm');
+
+const DATA = process.env.OLLM_DATA_DIR || app.getPath('userData');
+const P = (...x) => path.join(DATA, ...x);
+ensureDir(DATA);
+
+const log = new ActivityLog(P('activity.jsonl'));
+const settings = new Settings(P('settings.json'));
+configureVault(safeStorage, () => settings.get('encryptAtRest'));
+const downloads = new DownloadManager();
+const engine = new Engine({ dir: P('engines'), downloads, log });
+const models = new Models({ dir: P('models'), downloads, log });
+const router = new Router(P('model-stats.json'));
+const keys = new KeyStore(P('keys.json'), safeStorage);
+const usage = new Usage(P('usage.json'));
+const memory = new Memory(P('memory.json'));
+const kb = new KnowledgeBase(P('knowledge'));
+const research = new Research({ settings: () => settings.get(), keys, log });
+const chats = new Chats(P('conversations'));
+const terminals = new Terminals(log);
+const workspace = new Workspace({ get: () => settings.get('workspaces'), set: (list) => settings.set({ workspaces: list }) });
+let hw = readJson(P('hardware.json'), null);
+const media = new Media({ dir: P('media'), downloads, log, hwRef: () => hw });
+
+let win = null;
+const pendingConfirms = new Map();
+
+function send(channel, payload) { if (win && !win.isDestroyed()) win.webContents.send(channel, payload); }
+
+// Agent actions that need approval are shown in the UI; the run waits for the answer.
+function confirm(req) {
+  return new Promise((resolve) => {
+    const id = crypto.randomBytes(6).toString('hex');
+    pendingConfirms.set(id, { resolve, runId: req.runId });
+    send('agent:confirm', { id, ...req });
+    if (win && !win.isFocused()) win.flashFrame(true);
+  });
+}
+
+const assistant = new Assistant({ settings, engine, models, router, keys, usage, memory, kb, research, chats, log, hwRef: () => hw, historyDir: P('history'), confirm });
+
+downloads.on('update', (info) => send('downloads:update', info));
+engine.on('status', (s) => send('engine:status', s));
+log.onEntry((e) => send('log:entry', e));
+terminals.on('data', (id, data) => send('terminal:data', { id, data }));
+terminals.on('exit', (id, code) => send('terminal:exit', { id, code }));
+
+function trusted(event) {
+  const url = event.senderFrame && event.senderFrame.url;
+  return win && event.sender === win.webContents && typeof url === 'string' && url.startsWith('file://');
+}
+function handle(channel, fn) {
+  ipcMain.handle(channel, async (event, ...args) => {
+    if (!trusted(event)) throw new Error('Blocked IPC from an untrusted page');
+    try { return await fn(...args); } catch (e) { throw new Error(String((e && e.message) || e).slice(0, 2000)); }
+  });
+}
+const str = (v, max = 100000) => { if (typeof v !== 'string' || v.length > max) throw new Error('Invalid argument'); return v; };
+
+async function detectHardware() {
+  hw = await hardware.detect(DATA);
+  writeJson(P('hardware.json'), hw);
+  log.add('hardware', `${hw.cpu.model.trim()}, ${(hw.ram.totalBytes / 2 ** 30).toFixed(1)} GB RAM, ${hw.gpus.map((g) => g.name).join(', ') || 'no GPU'}`);
+  return hw;
+}
+
+function hwSummary() {
+  if (!hw) return null;
+  const s = settings.get();
+  return { ...hw, tier: hardware.tier(hw), backend: s.backend || hardware.pickBackend(hw), autoBackend: hardware.pickBackend(hw), profiles: Object.fromEntries(Object.entries(hardware.PROFILES).map(([k, v]) => [k, v.label])), plan: hardware.plan(hw, s.profile, 5e9, s.custom) };
+}
+
+function registerIpc() {
+  handle('app:info', () => ({ version: app.getVersion(), platform: process.platform, arch: process.arch, dataDir: DATA, packaged: app.isPackaged, electron: process.versions.electron, links: links.LINKS, sites: links.SITES }));
+  handle('link:open', (url) => { if (!links.isExternalAllowed(str(url, 4000))) throw new Error('Only http and https links can be opened'); return shell.openExternal(url); });
+  handle('app:reveal', (what) => { const map = { data: DATA, models: P('models'), images: P('images'), logs: DATA }; if (!map[what]) throw new Error('Unknown folder'); ensureDir(map[what]); return shell.openPath(map[what]); });
+
+  handle('hw:get', () => hwSummary());
+  handle('hw:detect', async () => { await detectHardware(); return hwSummary(); });
+
+  handle('settings:get', () => ({ ...settings.get(), keysAvailable: keys.available(), modes: Object.fromEntries(Object.entries(MODES).map(([k, v]) => [k, v.label])) }));
+  handle('settings:set', async (patch) => {
+    if (!patch || typeof patch !== 'object') throw new Error('Invalid settings');
+    // Full Computer Access is confirmed in a native dialog the web page cannot fake or skip.
+    if (patch.permissionMode === 'full' && settings.get('permissionMode') !== 'full') {
+      const r = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Cancel', 'Allow full access'], defaultId: 0, cancelId: 0, title: 'Full Computer Access',
+        message: 'Let the agent read and change files anywhere and run commands without asking?',
+        detail: 'Destructive commands and writes outside your workspace still ask first, and the Stop button ends every action. You can turn this off at any time in Settings.' });
+      if (r.response !== 1) { delete patch.permissionMode; } else { patch.fullAccessConfirmed = true; log.add('security', 'Full Computer Access turned on'); }
+    }
+    if (patch.permissionMode && patch.permissionMode !== 'full' && settings.get('permissionMode') === 'full') log.add('security', 'Full Computer Access turned off');
+    const out = settings.set(patch);
+    if ('launchAtStartup' in patch && app.isPackaged) app.setLoginItemSettings({ openAtLogin: !!patch.launchAtStartup });
+    if ('theme' in patch) nativeTheme.themeSource = out.theme;
+    if ('encryptAtRest' in patch) reencryptAll();
+    return out;
+  });
+
+  handle('engine:status', () => engine.status());
+  handle('engine:install', (backend) => engine.install(str(backend, 20)));
+  handle('engine:remove', (backend) => engine.remove(str(backend, 20)));
+  handle('engine:stop', () => engine.stopAll());
+
+  handle('models:catalog', () => (hw ? models.recommend(hw) : models.catalog()));
+  handle('models:installed', () => models.installed());
+  handle('models:install', (id) => { models.install(str(id, 100)).then(() => send('models:changed'), (e) => { send('models:changed'); send('toast', { error: 'Model install failed: ' + e.message }); }); return true; });
+  handle('models:remove', async (id) => { await engine.stopAll(); return models.remove(str(id, 100)); });
+  handle('models:import', async () => {
+    const r = await dialog.showOpenDialog(win, { title: 'Import a GGUF model', properties: ['openFile'], filters: [{ name: 'GGUF models', extensions: ['gguf'] }] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    let mmproj = null;
+    const ask = await dialog.showMessageBox(win, { type: 'question', buttons: ['No', 'Yes, pick it'], defaultId: 0, message: 'Does this model have a vision projector (mmproj) file?' });
+    if (ask.response === 1) { const p = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'GGUF', extensions: ['gguf'] }] }); if (!p.canceled) mmproj = p.filePaths[0]; }
+    return models.import(r.filePaths[0], { mmproj });
+  });
+  handle('models:addDiscovered', (file) => {
+    const found = models.discover().find((f) => f.path === file);
+    if (!found) throw new Error('That file was not found by discovery');
+    return models.import(found.path, { name: found.name.replace(/\.gguf$/i, '') });
+  });
+  handle('models:verify', (id) => models.verify(str(id, 100)));
+  handle('models:discover', () => models.discover());
+  handle('models:benchmark', (id) => assistant.benchmark(str(id, 100)));
+  handle('models:stats', () => router.stats);
+  handle('models:feedback', (id, f) => { router.record(str(id, 100), { feedback: f === 'up' ? 'up' : 'down' }); return true; });
+  handle('models:starter', () => (hw ? models.starterSet(hw) : []));
+
+  handle('downloads:list', () => downloads.list());
+  handle('downloads:pause', (id) => downloads.pause(str(id, 300)));
+  handle('downloads:resume', (id) => downloads.resume(str(id, 300)));
+  handle('downloads:cancel', (id) => downloads.cancel(str(id, 300)));
+  handle('downloads:clear', () => downloads.clearFinished());
+
+  handle('chat:list', () => chats.list());
+  handle('chat:get', (id) => { const c = chats.get(str(id, 40)); return { ...c, thread: chats.thread(c) }; });
+  handle('chat:delete', (id) => chats.remove(str(id, 40)));
+  handle('chat:update', (id, patch) => chats.update(str(id, 40), patch || {}));
+  handle('chat:search', (q) => chats.search(str(q, 500)));
+  handle('chat:export', async (id) => {
+    const md = chats.exportMarkdown(str(id, 40));
+    const r = await dialog.showSaveDialog(win, { defaultPath: 'conversation.md', filters: [{ name: 'Markdown', extensions: ['md'] }] });
+    if (r.canceled) return false;
+    fs.writeFileSync(r.filePath, md);
+    return true;
+  });
+  handle('chat:switch', (id, msgId) => { const c = chats.switchTo(chats.get(str(id, 40)), str(msgId, 40)); chats.save(c); return { ...c, thread: chats.thread(c) }; });
+  handle('chat:siblings', (id, msgId) => chats.siblings(chats.get(str(id, 40)), str(msgId, 40)));
+  handle('chat:send', (req) => {
+    if (!req || typeof req !== 'object') throw new Error('Invalid request');
+    return assistant.start({
+      convId: req.convId ? str(req.convId, 40) : null, text: str(req.text || '', 400000), attachments: Array.isArray(req.attachments) ? req.attachments : [], model: req.model ? str(req.model, 300) : null,
+      agent: !!req.agent, isPrivate: !!req.isPrivate, privateId: req.privateId ? str(String(req.privateId), 40) : null, knowledgeId: req.knowledgeId ? str(req.knowledgeId, 20) : null, persona: req.persona ? str(req.persona, 200) : null,
+      research: req.research === 'deep' ? 'deep' : null, regenerateOf: req.regenerateOf ? str(req.regenerateOf, 40) : null, editOf: req.editOf ? str(req.editOf, 40) : null,
+    }, (ev) => send('chat:event', ev));
+  });
+  handle('chat:stop', (runId) => assistant.stop(str(runId, 40)));
+  handle('chat:stopAll', () => { assistant.stopAll(); for (const [id, p] of pendingConfirms) { p.resolve(false); pendingConfirms.delete(id); } return true; });
+  handle('chat:forgetPrivate', (id) => assistant.privateConvs.delete(str(String(id), 40)));
+  handle('chat:compare', (text, ids) => assistant.compare(str(text, 100000), Array.isArray(ids) ? ids.map((x) => str(x, 100)) : [], (ev) => send('chat:event', { runId: 'compare', ...ev })));
+  handle('agent:confirm-reply', (id, ok) => { const p = pendingConfirms.get(str(id, 40)); if (!p) return false; pendingConfirms.delete(id); p.resolve(ok === true); log.add('agent', 'User ' + (ok === true ? 'approved' : 'declined') + ' an action'); return true; });
+  handle('agent:undo', (runId) => { const n = undoRun(P('history'), str(runId, 60)); log.add('agent', `Undid ${n} file changes (run ${runId})`); return n; });
+
+  handle('memory:list', () => memory.list().map(({ vec, ...m }) => m));
+  handle('memory:add', (text, scope) => memory.add({ text: str(text, 2000), scope: scope ? str(scope, 100) : 'global' }));
+  handle('memory:update', (id, text) => memory.update(str(id, 20), str(text, 2000)));
+  handle('memory:remove', (id) => memory.remove(str(id, 20)));
+  handle('memory:clear', async () => { const r = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Cancel', 'Delete all memory'], defaultId: 0, cancelId: 0, message: 'Delete everything OLLM remembers? This cannot be undone.' }); if (r.response !== 1) return false; memory.clear(); log.add('memory', 'All memory deleted'); return true; });
+  handle('memory:export', async () => { const r = await dialog.showSaveDialog(win, { defaultPath: 'ollm-memory.json' }); if (r.canceled) return false; fs.writeFileSync(r.filePath, memory.exportJson()); return true; });
+  handle('memory:import', async () => { const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] }); if (r.canceled) return 0; return memory.importJson(fs.readFileSync(r.filePaths[0], 'utf8')); });
+
+  handle('kb:list', () => kb.list());
+  handle('kb:create', async (name) => {
+    const r = await dialog.showOpenDialog(win, { title: 'Choose folders to index', properties: ['openDirectory', 'multiSelections'] });
+    if (r.canceled || !r.filePaths.length) return null;
+    const id = kb.create(str(name || path.basename(r.filePaths[0]), 100), r.filePaths);
+    indexKb(id);
+    return id;
+  });
+  handle('kb:index', (id) => { indexKb(str(id, 20)); return true; });
+  handle('kb:remove', (id) => kb.remove(str(id, 20)));
+
+  handle('providers:presets', () => Object.fromEntries(Object.entries(PRESETS).map(([k, v]) => [k, { name: v.name, base: v.base, keyUrl: v.keyUrl }])));
+  handle('providers:keys', () => keys.summary());
+  handle('providers:setKey', (id, key) => { if (!PRESETS[id] && id !== 'brave') throw new Error('Unknown provider'); keys.set(id, str(key, 600)); log.add('security', 'Saved API key for ' + id); return keys.summary(); });
+  handle('providers:removeKey', (id) => { keys.remove(str(id, 40)); log.add('security', 'Removed API key for ' + id); return keys.summary(); });
+  handle('providers:test', async (id, model) => {
+    if (settings.get('offline')) throw new Error('Offline mode is on');
+    const preset = PRESETS[str(id, 40)];
+    if (!preset) throw new Error('Unknown provider');
+    const conf = settings.get('providers')[id] || {};
+    const base = conf.base || preset.base;
+    const key = keys.get(id);
+    const fn = preset.kind === 'anthropic' ? streamAnthropic : streamOpenAI;
+    const t0 = Date.now();
+    const r = await fn({ base, key, model: str(model, 200), messages: [{ role: 'user', content: 'Reply with the single word: ok' }], params: { max_tokens: 16 }, signal: AbortSignal.timeout(30000), onDelta: () => {} });
+    usage.add(id, model, r.usage, usage.estimate(id, model, r.usage, r.cost));
+    return { ok: true, reply: r.content.slice(0, 100), ms: Date.now() - t0 };
+  });
+  handle('providers:models', async (id) => {
+    if (settings.get('offline')) throw new Error('Offline mode is on');
+    const preset = PRESETS[str(id, 40)];
+    const conf = settings.get('providers')[id] || {};
+    const base = (conf.base || preset.base).replace(/\/$/, '');
+    const key = keys.get(id);
+    const headers = preset.kind === 'anthropic' ? { 'x-api-key': key, 'anthropic-version': '2023-06-01' } : key ? { Authorization: 'Bearer ' + key } : {};
+    const r = await fetch(base + '/models', { headers, signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error('HTTP ' + r.status + (r.status === 401 ? ' (check the API key)' : ''));
+    const j = await r.json();
+    return (j.data || j.models || []).map((m) => m.id || m.name).filter(Boolean).slice(0, 500);
+  });
+  handle('usage:report', () => usage.report());
+  handle('usage:setPrice', (p, m, i, o) => usage.setPrice(str(p, 40), str(m, 200), Number(i), Number(o)));
+
+  handle('research:search', (q) => research.search(str(q, 500)));
+
+  handle('terminal:available', () => terminals.available());
+  handle('terminal:open', (shellId, cwd, cols, rows) => terminals.open(shellId ? str(shellId, 20) : null, cwd ? str(cwd, 1000) : null, cols, rows));
+  handle('terminal:write', (id, data) => terminals.write(Number(id), str(data, 1e6)));
+  handle('terminal:resize', (id, c, r) => terminals.resize(Number(id), c, r));
+  handle('terminal:close', (id) => terminals.close(Number(id)));
+
+  handle('ws:roots', () => workspace.roots());
+  handle('ws:add', async () => { const r = await dialog.showOpenDialog(win, { title: 'Open a workspace folder', properties: ['openDirectory', 'createDirectory'] }); if (r.canceled || !r.filePaths[0]) return null; const root = workspace.addRoot(r.filePaths[0]); log.add('workspace', 'Opened ' + root); return root; });
+  handle('ws:remove', (dir) => workspace.removeRoot(str(dir, 1000)));
+  handle('ws:list', (dir) => workspace.list(str(dir, 2000)));
+  handle('ws:read', (f) => workspace.read(str(f, 2000)));
+  handle('ws:write', (f, text, mtime) => workspace.write(str(f, 2000), str(text, 20 * 1024 * 1024), Number(mtime) || 0));
+  handle('ws:create', (f, isDir) => workspace.create(str(f, 2000), !!isDir));
+  handle('ws:gitStatus', (root) => workspace.gitStatus(str(root, 2000)));
+  handle('ws:gitDiff', (root, file) => workspace.gitDiff(str(root, 2000), file ? str(file, 2000) : null));
+  handle('ws:gitLog', (root) => workspace.gitLog(str(root, 2000)));
+  handle('ws:gitCommit', (root, msg, files) => workspace.gitCommit(str(root, 2000), str(msg, 5000), Array.isArray(files) ? files.map((f) => str(f, 2000)) : null));
+  handle('ws:openExternal', (f) => shell.openPath(workspace.check(str(f, 2000))));
+
+  handle('media:status', () => media.status());
+  handle('media:installStt', (id) => media.installStt(id ? str(id, 50) : undefined));
+  handle('media:transcribe', (bytes, lang) => media.transcribe(Buffer.from(bytes), { language: lang ? str(lang, 5) : 'auto' }));
+  handle('media:installImage', (id) => media.installImage(id ? str(id, 50) : undefined));
+  let imageAbort = null;
+  handle('media:generate', async (opts) => {
+    imageAbort = new AbortController();
+    try { return await media.generateImage({ ...(opts || {}), outDir: P('images') }, { signal: imageAbort.signal, onProgress: (t) => send('media:progress', t) }); } finally { imageAbort = null; }
+  });
+  handle('media:stop', () => { if (imageAbort) imageAbort.abort(); return true; });
+
+  // Screen sharing: the UI lists screens/windows; capture happens only after the user picks one.
+  handle('screen:sources', async () => (await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 320, height: 180 } })).map((s) => ({ id: s.id, name: s.name, thumb: s.thumbnail.toDataURL() })));
+  handle('screen:capture', async (id) => {
+    const sources = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 1920, height: 1080 } });
+    const s = sources.find((x) => x.id === str(id, 200));
+    if (!s) throw new Error('That screen or window is no longer available');
+    log.add('security', 'Captured a screenshot of "' + s.name + '" for the chat');
+    return s.thumbnail.toDataURL();
+  });
+
+  handle('files:pick', async () => {
+    const r = await dialog.showOpenDialog(win, { title: 'Attach files', properties: ['openFile', 'multiSelections'] });
+    if (r.canceled) return [];
+    return r.filePaths.slice(0, 10).map(readAttachment);
+  });
+
+  handle('log:recent', (n) => log.recent(Math.min(1000, Number(n) || 300)));
+  handle('session:save', (state) => { const s = JSON.stringify(state || {}); if (s.length > 2e6) throw new Error('Session too large'); fs.writeFileSync(P('session.json'), s); return true; });
+  handle('session:load', () => readJson(P('session.json'), null));
+  handle('update:check', () => checkUpdates(true));
+  handle('update:install', () => { if (!updater) throw new Error('No update downloaded'); updater.quitAndInstall(); });
+}
+
+// Attachments: text files are read as text, images as data URLs. Size-limited.
+function readAttachment(file) {
+  const st = fs.statSync(file);
+  const name = path.basename(file);
+  if (/\.(png|jpe?g|gif|webp|bmp)$/i.test(name)) {
+    if (st.size > 15 * 1024 * 1024) throw new Error(name + ' is larger than 15 MB');
+    const ext = name.split('.').pop().toLowerCase().replace('jpg', 'jpeg');
+    return { type: 'image', name, dataUrl: `data:image/${ext};base64,` + fs.readFileSync(file).toString('base64') };
+  }
+  if (st.size > 8 * 1024 * 1024) throw new Error(name + ' is larger than 8 MB');
+  const buf = fs.readFileSync(file);
+  if (buf.subarray(0, 8000).includes(0)) throw new Error(name + ' is not a text file (PDF and Office files are not supported yet)');
+  return { type: 'file', name, text: buf.toString('utf8') };
+}
+
+function indexKb(id) {
+  kb.index(id, { embed: assistant.embedder(), onProgress: (done, total) => send('kb:progress', { id, done, total }) })
+    .then((r) => { send('kb:progress', { id, done: 1, total: 1, result: r }); log.add('knowledge', `Indexed ${r.files} files, ${r.chunks} chunks (${r.embedded} with embeddings)`); })
+    .catch((e) => send('toast', { error: 'Indexing failed: ' + e.message }));
+}
+
+function reencryptAll() {
+  // Rewrite conversations and memory so they match the encryption setting.
+  for (const c of chats.list()) { try { chats.save(chats.get(c.id)); } catch { /* skip unreadable */ } }
+  try { const m = memory._all(); memory._save(m); } catch { /* ignore */ }
+  log.add('security', 'Encryption at rest ' + (settings.get('encryptAtRest') ? 'enabled' : 'disabled'));
+}
+
+// ---------- updates ----------
+let updater = null;
+async function checkUpdates(manual) {
+  if (!app.isPackaged) return { available: false, message: 'Updates are checked in the installed app only.' };
+  if (settings.get('offline')) return { available: false, message: 'Offline mode is on.' };
+  const { autoUpdater } = require('electron-updater');
+  autoUpdater.autoDownload = false; // never download without asking
+  autoUpdater.autoInstallOnAppQuit = false;
+  const r = await autoUpdater.checkForUpdates();
+  const latest = r && r.updateInfo && r.updateInfo.version;
+  if (!latest || latest === app.getVersion()) return { available: false, current: app.getVersion() };
+  if (manual) {
+    const ok = await dialog.showMessageBox(win, { type: 'info', buttons: ['Later', 'Download and install'], defaultId: 1, message: `OLLM ${latest} is available (you have ${app.getVersion()}).`, detail: 'The installer is verified (SHA-512) before it runs. Your models, chats and settings are kept.' });
+    if (ok.response === 1) {
+      autoUpdater.on('download-progress', (p) => send('update:progress', Math.round(p.percent)));
+      await autoUpdater.downloadUpdate();
+      updater = autoUpdater;
+      return { available: true, downloaded: true, version: latest };
+    }
+  }
+  return { available: true, version: latest };
+}
+
+// ---------- window ----------
+function createWindow() {
+  const state = readJson(P('window.json'), { width: 1280, height: 820 });
+  win = new BrowserWindow({
+    width: state.width, height: state.height, x: state.x, y: state.y, minWidth: 760, minHeight: 520,
+    title: 'OLLM', backgroundColor: nativeTheme.shouldUseDarkColors ? '#111214' : '#ffffff', show: false,
+    icon: path.join(__dirname, '..', '..', 'build', 'icon.png'), autoHideMenuBar: true,
+    webPreferences: { preload: path.join(__dirname, '..', 'preload', 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: true, spellcheck: true },
+  });
+  if (state.maximized) win.maximize();
+  win.once('ready-to-show', () => win.show());
+  win.loadFile(path.join(__dirname, '..', '..', 'dist', 'index.html'));
+  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file://')) { e.preventDefault(); if (links.isExternalAllowed(url)) shell.openExternal(url); } });
+  win.webContents.setWindowOpenHandler(({ url }) => { if (links.isExternalAllowed(url)) shell.openExternal(url); return { action: 'deny' }; });
+  // Browser tabs (<webview>): no preload, no Node, own session, sandboxed, http(s) only.
+  win.webContents.on('will-attach-webview', (e, prefs, params) => {
+    delete prefs.preload; delete prefs.preloadURL;
+    Object.assign(prefs, { nodeIntegration: false, contextIsolation: true, sandbox: true, webSecurity: true, allowRunningInsecureContent: false, partition: 'persist:browser' });
+    if (!/^https?:\/\//.test(params.src || '') && params.src !== 'about:blank') e.preventDefault();
+  });
+  const saveState = () => { if (!win || win.isDestroyed()) return; const b = win.getNormalBounds(); writeJson(P('window.json'), { ...b, maximized: win.isMaximized() }); };
+  win.on('close', saveState);
+  win.webContents.on('render-process-gone', (_e, d) => { log.add('error', 'Interface crashed (' + d.reason + '), reloading'); if (d.reason !== 'clean-exit') setTimeout(() => win && !win.isDestroyed() && win.reload(), 500); });
+}
+
+function hardenSessions() {
+  const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self'; font-src 'self' data:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'";
+  session.defaultSession.webRequest.onHeadersReceived((d, cb) => {
+    if (d.url.startsWith('file://')) return cb({ responseHeaders: { ...d.responseHeaders, 'Content-Security-Policy': [csp] } });
+    cb({ responseHeaders: d.responseHeaders });
+  });
+  // Only the microphone (voice input) may be granted to the app page; browser tabs get nothing by default.
+  session.defaultSession.setPermissionRequestHandler((wc, perm, cb, details) => cb(perm === 'media' && wc === (win && win.webContents) && (details.mediaTypes || []).every((t) => t === 'audio')));
+  const browser = session.fromPartition('persist:browser');
+  browser.setPermissionRequestHandler((_wc, perm, cb) => cb(['fullscreen', 'clipboard-sanitized-write'].includes(perm)));
+  browser.on('will-download', (_e, item) => { log.add('browser', 'Download: ' + item.getFilename()); });
+}
+
+app.whenReady().then(async () => {
+  Menu.setApplicationMenu(null);
+  nativeTheme.themeSource = settings.get('theme');
+  hardenSessions();
+  registerIpc();
+  createWindow();
+  if (!hw) detectHardware().catch((e) => log.add('error', 'Hardware detection failed: ' + e.message));
+  // End-to-end tests drive the real window (development builds only; never in the installed app).
+  if (process.env.OLLM_E2E && !app.isPackaged) win.webContents.once('did-finish-load', () => require(path.resolve(process.env.OLLM_E2E))({ win, app, DATA, models, engine, settings }).then((code) => app.exit(code || 0), (e) => { console.error('E2E FAILED', e); app.exit(1); }));
+  if (settings.get('checkUpdatesOnStart') && app.isPackaged) setTimeout(() => checkUpdates(false).then((r) => r.available && send('update:available', r)).catch(() => {}), 15000);
+});
+
+app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+let quitting = false;
+app.on('before-quit', (e) => {
+  if (quitting) return;
+  e.preventDefault();
+  quitting = true;
+  assistant.stopAll();
+  terminals.closeAll();
+  engine.stopAll().finally(() => app.quit());
+});
+app.on('window-all-closed', () => app.quit());
+
+module.exports = { readAttachment };
