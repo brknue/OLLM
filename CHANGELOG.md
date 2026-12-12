@@ -2,7 +2,7 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.3] - 2026-12-12
 
 ### Added
 - **Quick setup** in Models: one button that downloads the recommended models for this computer. Pick a level (Ultra low, Low, Mid, High, Ultra high, Maximum usage); OLLM chooses the chat model, file-search model, voice, image, music, video and 3D components that fit your RAM, GPU and disk, and shows every item and the total size before downloading.
