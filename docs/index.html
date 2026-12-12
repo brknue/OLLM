@@ -11,7 +11,7 @@
 <link rel="icon" href="img/icon.png" type="image/png">
 <script>
 (function () { var t = null; try { t = localStorage.getItem('plain.theme'); } catch (e) {}
-  if (t !== 'dark' && t !== 'light') t = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+  if (t !== 'dark' && t !== 'light') t = 'dark';
   document.documentElement.setAttribute('data-theme', t); })();
 </script>
 <style>
@@ -56,7 +56,7 @@ footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap
 @media (max-width:480px){header{gap:8px}.right{gap:6px}.navbtn{padding:0 10px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<link rel="stylesheet" href="/apps/crb.css?v=1">
+<link rel="stylesheet" href="/apps/crb.css?v=2">
 </head>
 <body>
 <div class="wrap">
