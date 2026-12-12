@@ -62,6 +62,11 @@ Install *Image generation* in Models (about 5–7 GB), then describe the image i
 
 Edit anything: click a step to change its role, instructions, skills, ability, model, *Repeat for each item* or *Uses the computer*; click an If step to change its question and maximum rounds. Drag from a step's right dot to connect it (from an If step you choose yes or no; a branch back to an earlier step makes a loop). Right-click a step to delete or duplicate it or add an If check after it; select a step or connection and press Delete. The Access and Speed buttons above the canvas change those choices later. Tick **Online** to allow web search, web pages and online models through your API keys.
 
+## Sleep mode
+**😴 Sleep** (a chip under the chat box) makes the AI work without you: it never asks questions, looks things up on the web itself, decides on your behalf and lists its assumptions at the end. Anything that would need your permission is skipped instead of asking.
+
+**😴 Sleep mode** (button above the workflow canvas, or the last card under *Computer access*) runs a workflow fully on its own: agents may create, change and delete files and repositories anywhere, run commands, install software, use git and GitHub and search the web, all without asking. You confirm it once in a Windows dialog. The PC stays awake until the workflow is finished. Even in Sleep mode OLLM refuses commands that would wipe a disk, break Windows or shut the PC down, and never touches credentials files. Everything the agents did is listed in **Activity**; file changes can be undone there; **Stop** or **Panic** ends everything. Web pages the agents read could try to mislead them, so use Sleep mode for tasks you trust.
+
 ## Second brain
 **Second brain** (sidebar) is a map of everything OLLM has learned from your work. After each chat answer and workflow run it notes the project and the concepts, tools, people and facts involved, connects them with what it already knew and groups related knowledge into coloured communities. Private chats are never added. When you ask something later, the relevant part of the map is given to the model, so answers build on earlier work.
 

@@ -7,7 +7,7 @@ Last full run: 2026-12-12, on Windows 11 (10.0.26300), AMD Ryzen 7 8700F (8 core
 | Suite | Command | Result |
 |---|---|---|
 | Syntax and catalog checks | `npm run lint` | ok (all main, preload, script and test files; all catalogs parse) |
-| Unit tests | `npm test` | **78 / 78 pass** |
+| Unit tests | `npm test` | **81 / 81 pass** |
 | End-to-end (real app window) | `OLLM_E2E=test/e2e/smoke.e2e.js npx electron .` | **23 / 23 pass** (includes Workflows, Second brain with notes, Quick setup, updates) |
 | Model quality | `node test/integration/models.int.js <dataDir> cuda13 --delete-after` | all 14 catalog chat models that fit this PC; see below |
 | Workflows end-to-end (real model) | `OLLM_DATA_DIR=<dir with a model> OLLM_E2E=test/e2e/flows.e2e.js npx electron .` | **5 / 5 pass** with Qwen3.5 9B on CUDA (RTX 5060): planner designed 10 steps in 83 s, all ran in 242 s, the answer came back with working Python code and tests. Online agents with API keys were not tested live (no keys); web search, loops and the offline guard are covered by unit tests with a stub search |
@@ -67,6 +67,12 @@ Boot and welcome dialog; home screen; opening Models, Images, Code, Terminal, Br
 8. The vision projector was always loaded, wasting video memory → load it only when the conversation has images (see benchmarks: +67% generation speed for Qwen3.5 9B).
 9. An inline `onclick` in the interface would have been blocked by the app's own CSP → moved to script.
 10. A renderer IPC call could read any file path for dropped files → removed; dropped files are read in the page with FileReader.
+
+## Sleep mode (0.4.0, `test/e2e/sleep.e2e.js`, Qwen3.5 9B on CUDA)
+
+- **Chat:** "Make me a packing list for my trip." with 😴 Sleep on: no question back; the AI searched the web and answered in 4 steps with a 3,200-character list and an "Assumptions" section. Earlier attempts found and fixed three problems: Auto picked the 2B model, which asked five questions (Sleep mode now routes to a stronger model and repeats the instruction after the user's message, and an answer that still asks gets one automatic "I am away" reply); the AI wasted steps on file tools it may not use (chat Sleep mode now offers only allowed tools); the keyless web search returned mostly Wikipedia hits (unchanged; SearXNG or Brave Search in Settings gives better results).
+- **Workflow:** in a temporary folder the agents created `hello.py` and `README.md` and deleted `draft.txt`, with no questions or confirmations (22-28 s at Rabbit). The Windows confirmation is auto-accepted only in development test runs.
+- **Hard limits (unit tests):** disk formatting/partitioning, boot configuration, deleting a whole drive or Windows/Program Files/Users, shutdown and credentials files are refused even in Sleep mode; deleting repositories and folders, force-pushing, `gh repo delete` and installs are allowed.
 
 ## Speed levels (0.3.1, RTX 5060 + Qwen3.5 9B / 2B, a game running on the GPU)
 

@@ -1011,3 +1011,52 @@ test('slow levels draft, merge and self-review each agent; reviews stop when not
   assert.ok(events.some((e) => /self-review/.test(e.progress || '')) && events.some((e) => /drafts/.test(e.progress || '')));
   assert.ok(calls.every((c) => !c.target.ctx || c.target.ctx >= 16384), 'snail asks for a long context');
 });
+
+// ---------- sleep mode ----------
+test('workflow Sleep mode allows everything without asking except disk wiping, Windows damage, shutdown and credentials', () => {
+  const ws = tmp();
+  let asked = 0;
+  const r = new ToolRunner({ workspaces: [ws], policy: policyFor('sleep'), log: fakeLog, historyDir: path.join(ws, 'h'), confirm: async () => { asked++; return false; } });
+  const cmd = (c) => r.decide({ kind: 'command' }, { command: c }).decision;
+  assert.equal(cmd('rm -rf ./old-repo'), 'allow');
+  assert.equal(cmd('git push --force origin main'), 'allow');
+  assert.equal(cmd('Remove-Item -Recurse -Force C:\\Users\\me\\code\\project'), 'allow');
+  assert.equal(cmd('format D:'), 'deny');
+  assert.equal(cmd('Remove-Item -Recurse -Force C:\\'), 'deny');
+  assert.equal(cmd('shutdown /s /t 0'), 'deny');
+  assert.equal(r.decide({ kind: 'fs_write' }, { path: path.join(os.homedir(), 'Desktop', 'new-project', 'main.py') }).decision, 'allow', 'writes outside the workspace without asking');
+  r.tainted = true;
+  assert.equal(cmd('npm install'), 'allow', 'still acts after reading web pages');
+  assert.equal(r.decide({ kind: 'fs_read' }, { path: path.join(os.homedir(), '.ssh', 'id_ed25519') }).decision, 'deny', 'credentials are refused');
+  assert.equal(asked, 0);
+});
+test('chat Sleep mode researches on its own and skips anything that would need permission', () => {
+  const ws = tmp();
+  const pol = { ...policyFor('ask'), web: 'allow', noAsk: true, label: 'Sleep mode' };
+  const r = new ToolRunner({ workspaces: [ws], policy: pol, log: fakeLog, historyDir: path.join(ws, 'h'), confirm: async () => { throw new Error('must not ask'); } });
+  assert.equal(r.decide({ kind: 'web' }, { query: 'x' }).decision, 'allow');
+  assert.equal(r.decide({ kind: 'command' }, { command: 'dir' }).decision, 'deny');
+  assert.equal(r.decide({ kind: 'fs_write' }, { path: path.join(ws, 'a.txt') }).decision, 'deny');
+  assert.equal(r.decide({ kind: 'fs_read' }, { path: path.join(ws, 'a.txt') }).decision, 'allow');
+});
+test('workflow Sleep mode needs confirmation, makes every agent act and research, and keeps the PC awake', async () => {
+  let confirmed = 0, awakeOn = 0, awakeOff = 0;
+  const { fl, calls } = stubFlows({ reply: async () => 'ok', confirmFull: async () => true });
+  fl.confirmSleep = async () => { confirmed++; return confirmed > 1; };
+  fl.keepAwake = () => { awakeOn++; return () => { awakeOff++; }; };
+  const toolRuns = [];
+  fl._toolAgent = async (text, system) => { toolRuns.push(system); return 'did it'; };
+  const f = fl.create('Night shift');
+  assert.equal((await fl.setAccess(f.id, 'sleep')).access, 'none', 'declined the first time');
+  assert.equal((await fl.setAccess(f.id, 'sleep')).access, 'sleep');
+  assert.equal(fl.save({ ...fl.get(f.id), access: 'sleep' }).access, 'sleep');
+  const wf = flowsMod.repair({ nodes: [{ id: 's', type: 'search', label: 'Research' }, { id: 'w', label: 'Writer', role: 'Writer' }], edges: [{ from: 's', to: 'w' }] }, { online: true });
+  fl.save({ ...fl.get(f.id), prompt: 'Build it', speed: 'rabbit', online: false, nodes: wf.nodes, edges: wf.edges });
+  fl.research = { search: async () => [{ title: 'T', url: 'https://example.com', snippet: 's' }] };
+  const r = await fl.run(f.id);
+  assert.equal(r.result, 'did it');
+  assert.equal(toolRuns.length, 1, 'the writer used the computer');
+  assert.match(toolRuns[0], /SLEEP MODE/); assert.match(toolRuns[0], /Never ask the user questions/);
+  assert.equal(awakeOn, 1); assert.equal(awakeOff, 1, 'PC allowed to sleep again after the run');
+  void calls;
+});

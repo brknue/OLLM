@@ -18,6 +18,9 @@ const MODES = {
   ask: { label: 'Ask Before Acting', skill: 'allow', fs_read: 'allow', fs_write: 'ask', command: 'ask', web: 'ask', memory: 'ask', outside: 'deny' },
   workspace: { label: 'Workspace Access', skill: 'allow', fs_read: 'allow', fs_write: 'allow', command: 'ask', web: 'allow', memory: 'allow', outside: 'deny' },
   full: { label: 'Full Computer Access', skill: 'allow', fs_read: 'allow', fs_write: 'allow', command: 'allow', web: 'allow', memory: 'allow', outside: 'allow' },
+  // Workflow Sleep mode: fully autonomous while the user is away. Nothing asks; see decide() for the
+  // few things that are still refused (disk wiping, breaking Windows, shutdown, credential files).
+  sleep: { label: 'Sleep mode', skill: 'allow', fs_read: 'allow', fs_write: 'allow', command: 'allow', web: 'allow', memory: 'allow', outside: 'allow', sleep: true },
 };
 const LEVELS = ['allow', 'ask', 'deny'];
 
@@ -39,6 +42,16 @@ const DESTRUCTIVE = [
   /\bbcdedit\b/i, /\btakeown\b|\bicacls\b.*\/grant/i, /\bSet-ExecutionPolicy\b/i, /\bnet\s+user\b/i, /:\(\)\s*\{.*\};\s*:/,
 ];
 function isDestructive(cmd) { return DESTRUCTIVE.some((re) => re.test(String(cmd))); }
+// Even Sleep mode never runs these: they wipe disks, break Windows or end the run by shutting down.
+const CATASTROPHIC = [
+  /\bformat(\.com)?\s+[a-z]:/i, /\bFormat-Volume\b/i, /\b(Clear-Disk|Initialize-Disk|Remove-Partition)\b/i, /\bdiskpart\b/i, /\bmkfs\b/i, /\bdd\s+if=/i,
+  /\bbcdedit\b/i, /\bvssadmin\s+delete/i, /\bwbadmin\s+delete/i, /\bcipher\s+\/w/i, /:\(\)\s*\{.*\};\s*:/, /\bshutdown\b|\bStop-Computer\b|\bRestart-Computer\b/i,
+  /\breg(\.exe)?\s+delete\s+(HKLM|HKEY_LOCAL_MACHINE)/i, /Remove-Item\s+.*(HKLM:|Registry::HKEY_LOCAL_MACHINE)/i,
+  // Deleting a whole drive, the Windows or Program Files folders, all user profiles or the user's home.
+  /\b(rm|del|erase|rmdir|rd|Remove-Item|ri)\b[^\n|;&]*?\s["']?([a-z]:\\?\*?|[a-z]:\\(windows|program files( \(x86\))?|programdata|users)\\?\*?|\/|\/\*|~|~\/\*|\$env:(systemroot|windir|userprofile|programfiles)\\?\*?|%(systemroot|windir|userprofile)%\\?\*?)["']?(\s|$)/i,
+  /\btakeown\b[^\n]*\\windows/i,
+];
+function isCatastrophic(cmd) { return CATASTROPHIC.some((re) => re.test(String(cmd))); }
 
 const TOOL_DEFS = [
   { name: 'list_dir', kind: 'fs_read', description: 'List files and folders in a directory.', parameters: { path: { type: 'string', description: 'Directory path, absolute or relative to the workspace' } }, required: ['path'] },
@@ -109,7 +122,7 @@ class ToolRunner {
         if (pol.outside !== 'allow') return { decision: 'deny', reason: 'Path is outside the workspace folders (' + abs + ')' };
         if (def.kind === 'fs_write' && decision === 'allow') { decision = 'ask'; reason = 'writes outside the workspace always ask'; }
       }
-      if (SENSITIVE.some((re) => re.test(abs))) { decision = decision === 'deny' ? 'deny' : 'ask'; reason = 'this looks like a credentials file'; }
+      if (SENSITIVE.some((re) => re.test(abs))) { decision = decision === 'deny' ? 'deny' : 'ask'; reason = 'this looks like a credentials file'; if (pol.sleep || pol.noAsk) return { decision: 'deny', reason: 'Sleep mode never touches credentials files' }; }
     }
     if (def.kind === 'command' && decision !== 'deny') {
       if (isDestructive(args.command)) { decision = 'ask'; reason = 'potentially destructive command'; }
@@ -120,6 +133,11 @@ class ToolRunner {
       decision = 'ask'; reason = 'untrusted web or file content is in this conversation, so actions ask first';
     }
     if (def.kind === 'fs_write' && !(this.ctx.workspaces || []).length && pol.outside !== 'allow') return { decision: 'deny', reason: 'No workspace folder is open' };
+    // Sleep mode: nobody is there to answer, so nothing asks.
+    if (pol.sleep) {
+      if (def.kind === 'command' && isCatastrophic(args.command)) return { decision: 'deny', reason: 'Sleep mode never runs commands that wipe disks, break Windows or shut the PC down' };
+      if (decision === 'ask') { decision = 'allow'; reason = 'Sleep mode (allowed without asking)'; }
+    } else if (pol.noAsk && decision === 'ask') return { decision: 'deny', reason: 'Sleep mode in chat: actions that need permission are skipped; give the result in your answer instead' };
     return { decision, reason };
   }
 
@@ -311,6 +329,8 @@ class ToolRunner {
     if (this.ctx.signal && this.ctx.signal.aborted) return { error: 'Stopped by the user' };
     let decision = t.permission, reason = 'MCP server ' + t.server + ' is set to ' + t.permission;
     if (decision === 'allow' && this.tainted) { decision = 'ask'; reason = 'untrusted content is in this conversation, so actions ask first'; }
+    if (decision === 'ask' && this.ctx.policy.sleep) { decision = 'allow'; reason = 'Sleep mode (allowed without asking)'; }
+    if (decision === 'ask' && this.ctx.policy.noAsk) { decision = 'deny'; reason = 'Sleep mode: you are away, so actions that need your permission are skipped'; }
     this.ctx.log.add('agent', `${name} -> ${decision} (${reason})`, { tool: name });
     if (decision === 'ask' && !(await this.ctx.confirm({ tool: name, kind: 'mcp', reason, preview: `MCP server "${t.server}", tool "${t.tool}"\n\n${JSON.stringify(args, null, 1).slice(0, 2000)}`, destructive: false }))) return { error: 'The user declined this action.' };
     try {
@@ -364,4 +384,4 @@ function undoRun(historyDir, runId) {
   return changes.length;
 }
 
-module.exports = { ToolRunner, MODES, policyFor, toolSchemas, isDestructive, wrapUntrusted, undoRun, TOOL_DEFS, killTree, _test: { inside, realish } };
+module.exports = { ToolRunner, MODES, policyFor, toolSchemas, isDestructive, isCatastrophic, wrapUntrusted, undoRun, TOOL_DEFS, killTree, _test: { inside, realish } };

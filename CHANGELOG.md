@@ -2,6 +2,14 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-13
+
+### Added
+- **😴 Sleep mode** for when you are away.
+  - **Chat:** the AI never asks you questions or waits for confirmation. It looks things up on the web itself, decides on your behalf and ends with the assumptions it made. Actions that would need your permission are skipped, so chat gains no extra powers.
+  - **Workflows:** fully autonomous. Every agent may create, change and delete files and repositories anywhere, run any command, install software, use git and GitHub, and search the web, without asking. Turning it on is confirmed in a Windows dialog; the toolbar shows it while it is on, the PC is kept awake until the run finishes, every action is logged in Activity, file changes can be undone and Stop/Panic ends everything. Still refused even in Sleep mode: commands that wipe a disk, break Windows or shut the PC down (formatting or partitioning drives, boot configuration, deleting a whole drive or the Windows/Program Files/Users folders), and credentials files.
+- Workflow agents never ask questions in any mode; they state what they assumed.
+
 ## [0.3.1] - 2026-12-12
 
 ### Changed

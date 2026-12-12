@@ -28,6 +28,7 @@ export function create(tab, app) {
   const agentChip = chip('Agent', 'agent', 'Let the AI use tools: files, commands and the web, under your permission settings');
   const researchChip = chip('Deep research', 'research', 'Search the web in several steps and write a cited report');
   const privateChip = chip('Private', 'isPrivate', 'Nothing is saved to disk and memory is not used');
+  const sleepChip = chip('😴 Sleep', 'sleep', 'Sleep mode: the AI never asks you questions; it looks things up on the web itself and decides on its own, listing its assumptions. Actions that would need your permission are skipped.');
   const teamChip = chip('Team', 'team', 'Multi-agent: a planner splits the task, specialists work in parallel, a reviewer checks, a writer combines');
   const micBtn = iconBtn('mic', 'Voice input', () => voice());
   const talkBtn = iconBtn('volume', 'Voice conversation: talk and listen hands-free', () => toggleTalk());
@@ -35,7 +36,7 @@ export function create(tab, app) {
     attachBox, textarea,
     h('div.composer-row',
       h('div.composer-tools', iconBtn('paperclip', 'Attach files', () => attach()), micBtn, talkBtn, iconBtn('monitor', 'Share a screenshot', () => shareScreen()), iconBtn('grid', 'Compare models: ask several installed models the same question', () => compare()),
-        modelSel, kbSel, personaSel, agentChip, researchChip, teamChip, privateChip), sendBtn));
+        modelSel, kbSel, personaSel, agentChip, researchChip, teamChip, sleepChip, privateChip), sendBtn));
   const composerWrap = h('div.composer-wrap', composer);
   const home = h('div.home', h('h1', 'OLLM'), composerWrap, h('div.suggest', SUGGESTIONS.map((t) => h('button', { type: 'button', onclick: () => { textarea.value = t; autosize(); textarea.focus(); } }, t))),
     h('p.privacy-note', 'Runs on this computer. Online models are only used when you pick one.'));
@@ -312,7 +313,7 @@ export function create(tab, app) {
     // The page picks the run id, so events that arrive before the reply are not dropped.
     s.runId = [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, '0')).join('');
     try {
-      const r = await api['chat:send']({ runId: s.runId, convId: s.isPrivate ? null : s.convId, text, attachments: atts, model: s.model, agent: s.agent, research: s.research ? 'deep' : null, team: s.team, isPrivate: s.isPrivate, privateId: s.privateId, knowledgeId: s.knowledgeId || null, persona: s.persona || null, regenerateOf: opts.regenerateOf, editOf: opts.editOf });
+      const r = await api['chat:send']({ runId: s.runId, convId: s.isPrivate ? null : s.convId, text, attachments: atts, model: s.model, agent: s.agent, research: s.research ? 'deep' : null, team: s.team, sleep: !!s.sleep, isPrivate: s.isPrivate, privateId: s.privateId, knowledgeId: s.knowledgeId || null, persona: s.persona || null, regenerateOf: opts.regenerateOf, editOf: opts.editOf });
       if (r.runId !== s.runId) s.runId = r.runId;
       setRunning(tab.id, true);
       sendBtn.replaceChildren(icon('stop', 14)); sendBtn.title = 'Stop (Esc)';

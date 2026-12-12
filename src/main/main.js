@@ -89,6 +89,15 @@ const flows = new Flows({ dir: DATA, assistant, research, settings, keys, models
       detail: 'They may read and change files anywhere, run commands, install packages and use tools such as git and GitHub. Clearly destructive commands (formatting a drive, deleting folders recursively) still ask first, and Stop ends every action.' });
     return r.response === 1;
   },
+  confirmSleep: async () => {
+    if (process.env.OLLM_E2E && !app.isPackaged) return true; // development end-to-end tests only; the installed app always asks
+    const r = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Cancel', 'Turn on Sleep mode'], defaultId: 0, cancelId: 0, title: 'Sleep mode for this workflow',
+      message: 'Let this workflow run fully on its own, with no questions and no confirmations?',
+      detail: 'Its agents may create, change and delete files and repositories anywhere, run any command, install software, use git and GitHub, and search the web, without asking. Only commands that wipe a disk, break Windows or shut the PC down, and credentials files, are refused. Web pages it reads could try to mislead it, so use it for tasks you trust. Every action is logged in Activity, file changes can be undone, and Stop or Panic ends everything. The PC stays awake while it runs.' });
+    if (r.response === 1) log.add('security', 'Sleep mode turned on for a workflow');
+    return r.response === 1;
+  },
+  keepAwake: () => { const { powerSaveBlocker } = require('electron'); const id = powerSaveBlocker.start('prevent-app-suspension'); log.add('automation', 'Keeping the PC awake for a Sleep-mode workflow'); return () => { if (powerSaveBlocker.isStarted(id)) powerSaveBlocker.stop(id); }; },
   onLearn: (item) => brain.learn(item) });
 // Second brain: learns from finished chats and workflow runs in the background, when nothing else runs.
 const { Brain } = require('./brain');
@@ -229,7 +238,7 @@ function registerIpc() {
       runId: /^[a-f0-9]{12}$/.test(String(req.runId || '')) && !assistant.runs.has(req.runId) ? req.runId : null,
       convId: req.convId ? str(req.convId, 40) : null, text: str(req.text || '', 400000), attachments: Array.isArray(req.attachments) ? req.attachments : [], model: req.model ? str(req.model, 300) : null,
       agent: !!req.agent, isPrivate: !!req.isPrivate, privateId: req.privateId ? str(String(req.privateId), 40) : null, knowledgeId: req.knowledgeId ? str(req.knowledgeId, 20) : null, persona: req.persona ? str(req.persona, 200) : null,
-      research: req.research === 'deep' ? 'deep' : null, team: !!req.team, web: !!req.web, regenerateOf: req.regenerateOf ? str(req.regenerateOf, 40) : null, editOf: req.editOf ? str(req.editOf, 40) : null,
+      research: req.research === 'deep' ? 'deep' : null, team: !!req.team, web: !!req.web, sleep: !!req.sleep, regenerateOf: req.regenerateOf ? str(req.regenerateOf, 40) : null, editOf: req.editOf ? str(req.editOf, 40) : null,
     }, (ev) => send('chat:event', ev));
   });
   handle('chat:stop', (runId) => assistant.stop(str(runId, 40)));
