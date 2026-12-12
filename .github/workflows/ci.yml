@@ -30,6 +30,34 @@ jobs:
       - name: Dependency audit (production dependencies)
         run: npm audit --omit=dev --audit-level=high
 
+  package-linux:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run dist:linux
+      - name: Self-test the packaged app
+        run: OLLM_SMOKE=1 xvfb-run -a ./release/linux-unpacked/ollm --no-sandbox | grep -a 'OLLM_SMOKE {"speech":true,"pty":true,"ui":true'
+
+  package-mac:
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run dist:mac
+      - name: Self-test the packaged app
+        run: OLLM_SMOKE=1 ./release/mac-arm64/OLLM.app/Contents/MacOS/OLLM | grep -a 'OLLM_SMOKE {"speech":true,"pty":true,"ui":true'
+
   package-windows:
     needs: test
     runs-on: windows-latest

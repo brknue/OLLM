@@ -17,7 +17,9 @@
     "test": "node --test test/core.test.js",
     "lint": "node scripts/check.js",
     "dist:win": "node scripts/build.js && electron-builder --win nsis --publish never",
-    "dist:dir": "node scripts/build.js && electron-builder --win dir --publish never"
+    "dist:dir": "node scripts/build.js && electron-builder --win dir --publish never",
+    "dist:linux": "node scripts/build.js && electron-builder --linux AppImage --publish never",
+    "dist:mac": "node scripts/build.js && electron-builder --mac dmg --publish never"
   },
   "build": {
     "appId": "io.github.brknue.ollm",
@@ -68,7 +70,31 @@
         "repo": "OLLM"
       }
     ],
-    "npmRebuild": false
+    "npmRebuild": false,
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Utility",
+      "icon": "build/icon.png",
+      "artifactName": "OLLM-${version}-${arch}.AppImage",
+      "synopsis": "Private local AI workspace"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.png",
+      "identity": null,
+      "artifactName": "OLLM-${version}-${arch}.dmg"
+    }
   },
   "dependencies": {
     "@lydell/node-pty": "^1.2.0-beta.18",
