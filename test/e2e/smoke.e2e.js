@@ -155,6 +155,20 @@ module.exports = async ({ win, DATA, models, settings }) => {
     await waitFor('document.querySelectorAll(".flow-tab").length === 2', 5000, 'second tab');
     await shot('12-workflows');
   });
+  await check('Second brain learns notes and shows them as a graph with communities', async () => {
+    await js(`await window.ollm['brain:clear']()`).catch(() => {});
+    for (const note of ['We use Python and Docker for the OLLM build scripts. Docker Compose runs Postgres.', 'The Rome trip: Colosseum on day one, Vatican Museums on day two. Rome hotels near Termini.', 'Python unit tests run with pytest; Docker images are built in GitHub Actions.']) await js(`await window.ollm['brain:note']('', ${JSON.stringify(note)})`);
+    await clickText('.side-nav button', 'Second brain');
+    await waitFor('document.querySelectorAll(".brain-legend .legend-item").length >= 1 && /nodes/.test(document.querySelector(".brain-stats").textContent) && !/waiting/.test(document.querySelector(".brain-stats").textContent)', 30000, 'brain graph');
+    const st = await js('return document.querySelector(".brain-stats").textContent');
+    console.log('    ' + st);
+    await js(`const s = document.querySelector('.brain-search'); s.value = 'docker'; s.dispatchEvent(new Event('input'))`);
+    await waitFor('document.querySelector(".brain .search-item")', 5000, 'search result');
+    await js(`document.querySelector('.brain .search-item').click()`);
+    await waitFor('document.querySelector(".brain-node-title")', 5000, 'node info');
+    await sleep(1500);
+    await shot('13-second-brain');
+  });
   await check('long pages scroll and render each section once', async () => {
     for (const name of ['Settings', 'Models']) {
       await clickText('.side-nav button', name); await sleep(1500);

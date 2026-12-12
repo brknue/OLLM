@@ -6,7 +6,7 @@ An open-source, privacy-first AI workspace for Windows. OLLM runs language model
 
 ## What it does
 
-| Area | What works today (v0.1) |
+| Area | What works today (v0.3) |
 |---|---|
 | Local models | Runs GGUF models with llama.cpp (pinned build, SHA-256 verified). CUDA 13 / CUDA 12 for NVIDIA, Vulkan for AMD, Intel and others, CPU everywhere. Falls back automatically when a GPU engine fails. |
 | Model library | 17 curated, openly licensed models (Apache 2.0 / MIT) for chat, reasoning, code, vision, OCR, translation and embeddings, plus voice and image models. Resumable, verified downloads; import your own GGUF; finds models LM Studio, Ollama, Jan, GPT4All and the Hugging Face cache already downloaded. |
@@ -18,12 +18,15 @@ An open-source, privacy-first AI workspace for Windows. OLLM runs language model
 | Knowledge and memory | Index folders of documents and code for answers with citations (hybrid keyword + embedding search). Long-term memory you can view, edit, delete, export and import. Optional encryption at rest. |
 | Code and terminal | CodeMirror editor with explorer, git status, diff and commit, AI review and commit messages. Real terminal (ConPTY) with PowerShell, Command Prompt, Git Bash and WSL, plus "explain output" and "suggest command". |
 | Browser | Isolated browser tabs with tracker and ad blocking, HTTPS-only, third-party cookie stripping (from CrbHub), bookmarks and "Ask about this page". A Panic button stops everything and wipes browser data. |
-| Extensions | Model Context Protocol (MCP) servers over stdio with per-server permissions, and a Skills library (SKILL.md folders) with six built-in skills. |
+| Extensions | Model Context Protocol (MCP) servers over stdio with per-server permissions, and SKILL.md skills: six built in plus the 100-skill library. |
 | Online providers | Optional: OpenAI, Anthropic, Google Gemini, OpenRouter, Mistral, Groq, Hugging Face and any OpenAI-compatible server. Keys encrypted with Windows data protection, usage and cost tracking, a monthly spending limit, and an offline mode that blocks all network use. |
 | Create | Images (Z-Image-Turbo, FLUX.2 klein), video (Wan 2.2 TI2V 5B), music (ACE-Step 1.5) and 3D models (TRELLIS.2), all generated on your PC. |
 | Voice | Speech to text (whisper.cpp), natural read-aloud voices (Kokoro), hands-free voice conversation, an opt-in wake word, and noise removal for recordings. |
 | Documents | Reads PDF, Word, Excel, PowerPoint and OpenDocument files in chats, knowledge folders and web research. |
-| Automations | Visual workflow builder, scheduled tasks and a multi-agent Team mode (planner, specialists, reviewer, writer). |
+| Workflows | Describe a task; a planner agent designs a team of AI agents on a node canvas that starts with your prompt and ends back with you. If steps branch and loop back (tester → "bugs found?" → debugger → tester), independent agents run at the same time when your PC has room, and each agent gets matching expert skills. Before building you choose the computer access (none, read only, ask, full) and the speed, from 🐇 Rabbit to 🐌 Snail, with estimated times for your PC. |
+| Second brain | A knowledge graph that grows with every chat and workflow run (never private chats): projects, concepts, tools, people and facts, linked and grouped into communities, shown in a Graphify-style graph view. Chat and workflows recall from it, so answers build on everything done before. |
+| Skills | 100 expert skills (debugging, testing, code review, languages, security, data, writing, research, product…) adapted from MIT-licensed collections; Quick setup installs the most useful ones for your level. |
+| Automations | Visual step builder, scheduled tasks and a multi-agent Team mode (planner, specialists, reviewer, writer). |
 | Model tools | LoRA adapters, conversion to other quantizations, fine-tuning of small models, side-by-side model comparison, and an opt-in local OpenAI-compatible API. |
 
 Linux (AppImage) and macOS (dmg) builds are published too. What it does not do yet is listed honestly in [PROJECT_STATUS.md](PROJECT_STATUS.md) and [ROADMAP.md](ROADMAP.md).

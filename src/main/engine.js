@@ -118,7 +118,8 @@ class Engine extends EventEmitter {
   // opts: { backend, modelId, modelPath, mmprojPath, ctx, threads, batch, gpuLayers, fitTargetMiB, idleMinutes, embedding }
   async ensure(role, opts) {
     const cur = this.instances.get(role);
-    const sig = JSON.stringify([opts.backend, opts.modelPath, opts.mmprojPath || '', opts.ctx, opts.threads, opts.batch, opts.gpuLayers, opts.fitTargetMiB, !!opts.embedding, opts.loras || []]);
+    const slots = Math.max(1, Math.min(4, Number(opts.parallel) || 1));
+    const sig = JSON.stringify([opts.backend, opts.modelPath, opts.mmprojPath || '', opts.ctx, opts.threads, opts.batch, opts.gpuLayers, opts.fitTargetMiB, !!opts.embedding, opts.loras || [], slots]);
     if (cur && cur.sig === sig && cur.state !== 'stopped') {
       if (cur.ready) await cur.ready;
       cur.lastUsed = Date.now();
@@ -134,9 +135,11 @@ class Engine extends EventEmitter {
     if (!fs.existsSync(opts.modelPath)) throw new Error('Model file not found: ' + opts.modelPath);
     const port = await freePort();
     const apiKey = crypto.randomBytes(24).toString('hex');
+    const slots = Math.max(1, Math.min(4, Number(opts.parallel) || 1));
     const args = ['--host', '127.0.0.1', '--port', String(port), '-m', opts.modelPath, '--no-webui',
-      '-c', String(opts.ctx || 4096), '-t', String(opts.threads || 4), '-b', String(opts.batch || 512),
-      '-ngl', String(opts.gpuLayers || 'auto'), '--fit-target', String(opts.fitTargetMiB || 1024), '-np', '1'];
+      // Several slots share one KV cache (-kvu), so independent requests (parallel workflow agents) run at the same time.
+      '-c', String((opts.ctx || 4096) * slots), '-t', String(opts.threads || 4), '-b', String(opts.batch || 512),
+      '-ngl', String(opts.gpuLayers || 'auto'), '--fit-target', String(opts.fitTargetMiB || 1024), '-np', String(slots), ...(slots > 1 ? ['-kvu'] : [])];
     if (opts.mmprojPath) args.push('--mmproj', opts.mmprojPath);
     if (opts.embedding) args.push('--embeddings', '--pooling', 'mean');
     // LoRA: load without applying, then set scales over HTTP (FNAME:SCALE is ambiguous with C:\ paths).

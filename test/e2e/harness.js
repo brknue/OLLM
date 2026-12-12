@@ -12,7 +12,7 @@ module.exports = (win, shotsDir) => {
     while (Date.now() - t < timeout) { if (await js(`return !!(${expr})`).catch(() => false)) return true; await sleep(150); }
     throw new Error('Timed out waiting for: ' + label);
   };
-  const shot = async (name) => { const img = await win.webContents.capturePage(); fs.writeFileSync(path.join(shotsDir, name + '.png'), img.toPNG()); };
+  const shot = async (name) => { win.webContents.invalidate(); await sleep(250); const img = await win.webContents.capturePage(undefined, { stayHidden: true, stayAwake: true }); fs.writeFileSync(path.join(shotsDir, name + '.png'), img.toPNG()); };
   const click = (sel) => js(`const e = document.querySelector(${JSON.stringify(sel)}); if (!e) throw new Error('missing ' + ${JSON.stringify(sel)}); e.click();`);
   const clickText = (sel, text) => js(`const e = [...document.querySelectorAll(${JSON.stringify(sel)})].find((n) => n.textContent.trim().includes(${JSON.stringify(text)})); if (!e) throw new Error('no ' + ${JSON.stringify(sel)} + ' with text ' + ${JSON.stringify(text)}); e.click();`);
   const results = [];

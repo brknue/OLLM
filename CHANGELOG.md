@@ -2,6 +2,21 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-12
+
+### Added
+- **If steps and fix loops in Workflows.** An If step asks a yes/no question about its input ("did the tester report bugs?"); its branches can go back to an earlier step, e.g. tester → bugs found? → debugger → tester, up to a set number of rounds, then continue. The planner designs such check-and-fix loops itself; you can add them with *Add step* or right-click → *Add an If check after it*. Loops are drawn as purple arcs, yes/no branches in green and red.
+- **Parallel agents.** Steps start as soon as their inputs are ready; agents that wait for no one run at the same time on parallel slots of the local model when this PC has room (measured on an RTX 5060 + 9B model: 2 slots, 1.4× faster; 3 slots would push the model off the GPU, so OLLM picks 2).
+- **Choose before building:** how much of the computer the agents may use (No access, Read only, Ask before acting, Full access confirmed in a native dialog; agents marked *Uses the computer* then work with files, the terminal and tools like git) and the speed: 🐇 Rabbit, Ultra fast, Fast, Mid, Slow, Ultra slow, 🐌 Snail, each with the model it uses and the estimated time on this PC.
+- **100 expert skills** shipped with OLLM (94 adapted from VoltAgent/awesome-claude-code-subagents, 6 from obra/superpowers, both MIT). Workflow agents get the skills that match their role; Quick setup installs the top 12 to 100 by level; chat agents list only the relevant ones.
+- **Second brain:** a local knowledge graph that learns from every chat answer and workflow run in the background (private chats excluded, can be turned off), merges what it already knows, groups knowledge into communities and is recalled before chat and workflow answers. Graph view in the layout of Graphify (search, node info, communities legend with hulls, stats), notes, forget, clear.
+- Planner and If-step judges use structured JSON output (llama.cpp grammar), so local models produce valid workflows.
+
+### Fixed
+- Steps could not be deleted with the Delete key; Delete, right-click → *Delete step* and the panel button now all work, and deleting keeps the flow connected.
+- Translation-only and image-only models are no longer picked as general agents or judges.
+- End-to-end screenshots now capture the live window even when it is in the background.
+
 ## [0.2.5] - 2026-12-12
 
 ### Added

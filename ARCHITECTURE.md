@@ -17,6 +17,10 @@ OLLM is an Electron app. All privileged work happens in the **main process** (No
 │   providers.js (OpenAI-style + Anthropic streaming, key store, usage/costs)             │
 │   knowledge.js (memory, document index, BM25 + embeddings, RRF)   research.js (search,  │
 │   safe fetch, Deep Research)   chats.js (conversation trees)                            │
+│ flows.js ── agent workflows: planner (JSON schema), repair, If steps + bounded loops,    │
+│   dataflow scheduler with parallel slots, speeds + time estimates, access levels       │
+│ brain.js ── second brain: learning queue, extraction, merge, communities, recall       │
+│ skillmatch.js ── matches the 100-skill library to agent roles and requests             │
 │ engine.js ── llama-server processes (127.0.0.1, random port + key, idle unload, fallback)│
 │ models.js + gguf.js ── catalog, installs, imports, discovery, verification              │
 │ hardware.js ── detection, backend choice, tiers, performance profiles                   │

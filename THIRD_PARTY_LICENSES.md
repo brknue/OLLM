@@ -15,6 +15,9 @@ OLLM itself is licensed under the Apache License 2.0 (see LICENSE). It uses the 
 | [DOMPurify](https://github.com/cure53/DOMPurify) | Apache-2.0 (dual MPL-2.0) | HTML sanitising |
 | [pdf.js](https://github.com/mozilla/pdf.js) (pdfjs-dist) | Apache-2.0 | PDF text extraction |
 | [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (sherpa-onnx-node, includes ONNX Runtime, MIT) | Apache-2.0 | Text to speech, voice activity, wake word, denoising |
+| [vis-network](https://github.com/visjs/vis-network) and vis-data | Apache-2.0 OR MIT | Second brain graph view |
+| [Graphify](https://github.com/graphify-labs/graphify) (design reference only, no code copied) | Apache-2.0 | Layout of the Second brain view (graph with a right sidebar: search, node info, communities legend, stats) and its community colour palette follow Graphify's graph.html |
+| Skill library (`skills-library/`, 100 skills): 94 adapted from [VoltAgent/awesome-claude-code-subagents](https://github.com/VoltAgent/awesome-claude-code-subagents) and 6 from [obra/superpowers](https://github.com/obra/superpowers) | MIT (both; notices below) | Expert guidance that workflow agents and chat can use; every SKILL.md names its exact source file and commit |
 
 ## Build tools (not shipped)
 
@@ -39,3 +42,57 @@ Models are not part of OLLM; you download them yourself from Hugging Face. Every
 ## Icons and artwork
 
 The interface icons and the OLLM logo were drawn for this project and are covered by OLLM's Apache 2.0 license.
+
+## Skill library notices
+
+### VoltAgent/awesome-claude-code-subagents
+
+```
+MIT License
+
+Copyright (c) 2025 VoltAgent
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### obra/superpowers
+
+```
+MIT License
+
+Copyright (c) 2025 Jesse Vincent
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

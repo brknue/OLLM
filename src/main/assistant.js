@@ -9,6 +9,7 @@
 // never silently, and never in offline mode.
 
 const crypto = require('crypto');
+const { match: skillMatch } = require('./skillmatch');
 const hardware = require('./hardware');
 const { classify } = require('./router');
 const { ToolRunner, policyFor, toolSchemas } = require('./tools');
@@ -63,7 +64,7 @@ class Assistant {
   }
 
   // needVision: load the vision projector (which costs video memory) only when images are present.
-  async localServer(entry, role = 'chat', needVision = false) {
+  async localServer(entry, role = 'chat', needVision = false, { parallel = 1 } = {}) {
     const s = this.settings.get();
     const hw = this.hwRef();
     let backend = s.backend || hardware.pickBackend(hw);
@@ -74,7 +75,7 @@ class Assistant {
     for (const b of order) {
       try {
         if (!this.engine.serverPath(b)) await this.engine.install(b);
-        const inst = await this.engine.ensure(role, { backend: b, modelId: entry.id, modelPath: entry.path, mmprojPath: role === 'chat' && needVision ? entry.mmproj : null, embedding: role === 'embed', loras: role === 'chat' ? (entry.adapters || []).filter((a) => a.enabled).map((a) => ({ path: a.path, scale: a.scale })) : [], ...plan, ctx: role === 'embed' ? 2048 : plan.ctx });
+        const inst = await this.engine.ensure(role, { backend: b, modelId: entry.id, modelPath: entry.path, mmprojPath: role === 'chat' && needVision ? entry.mmproj : null, embedding: role === 'embed', loras: role === 'chat' ? (entry.adapters || []).filter((a) => a.enabled).map((a) => ({ path: a.path, scale: a.scale })) : [], ...plan, ctx: role === 'embed' ? 2048 : plan.ctx, parallel: role === 'chat' ? parallel : 1 });
         if (b !== backend) this.log.add('engine', `Fell back from ${backend} to ${b}`);
         inst.ctx = plan.ctx;
         return inst;
@@ -117,13 +118,15 @@ class Assistant {
   // One model call with streaming. Returns the provider's result shape (see providers.js).
   // think: false turns off a local reasoning model's hidden thinking (Qwen3-style templates), so the
   // whole token budget goes to the answer. Used by workflow agents, which plan explicitly instead.
-  async call(target, messages, { tools, signal, onDelta = () => {}, maxTokens, think } = {}) {
+  // responseFormat: an OpenAI-style response_format (json_schema) so local models must answer in that shape.
+  async call(target, messages, { tools, signal, onDelta = () => {}, maxTokens, think, responseFormat } = {}) {
     const s = this.settings.get();
     const params = { temperature: s.temperature };
     if (maxTokens) params.max_tokens = maxTokens;
     if (think === false && target.provider === 'local') params.chat_template_kwargs = { enable_thinking: false };
+    if (responseFormat && (target.provider === 'local' || !/anthropic/.test(target.provider))) params.response_format = responseFormat;
     if (target.provider === 'local') {
-      const inst = await this.localServer(target.entry, 'chat', !!target.needVision);
+      const inst = await this.localServer(target.entry, 'chat', !!target.needVision, { parallel: target.parallel || 1 });
       inst.busy = true;
       try {
         return await streamOpenAI({ base: inst.baseUrl + '/v1', key: inst.apiKey, model: target.model, messages, tools, params, signal, onDelta });
@@ -163,6 +166,10 @@ class Assistant {
         const mem = await this.memory.search(query, { scope: conv.project || 'global', embed, k: 8 });
         if (mem.length) system += '\n\nThings the user asked you to remember:\n' + mem.map((m) => '- ' + m.text).join('\n');
       } catch (e) { this.log.add('memory', 'Memory search failed: ' + e.message); }
+    }
+    // Second brain: what earlier chats and workflows taught OLLM about this topic.
+    if (this.brain && s.brainEnabled !== false && !isPrivate) {
+      try { const b = this.brain.recall(query); if (b) system += '\n\n' + b; } catch (e) { this.log.add('brain', 'Recall failed: ' + e.message); }
     }
     let sources = [];
     if (knowledgeId) {
@@ -213,10 +220,12 @@ class Assistant {
   // ---------- a full turn ----------
   // req: { convId, text, attachments, model, agent, isPrivate, knowledgeId, persona, regenerateOf, editOf }
   // emit(event) streams progress to the UI. Returns { runId }.
-  start(req, emit) {
+  // internal: options only main-process callers (workflows) can set, never the renderer:
+  // { permissionMode, system, maxSteps }.
+  start(req, emit, internal = {}) {
     const runId = req.runId || crypto.randomBytes(6).toString('hex');
     const controller = new AbortController();
-    const run = { controller, tools: null };
+    const run = { controller, tools: null, internal: internal || {} };
     this.runs.set(runId, run);
     this._turn(runId, req, emit, run).catch((e) => {
       const msg = controller.signal.aborted ? 'Stopped' : String(e.message || e);
@@ -262,7 +271,8 @@ class Assistant {
     const target = this.resolveTarget(req.model || s.defaultModel, userMsg.content, { images: (userMsg.attachments || []).filter((a) => a.type === 'image').length, files: (userMsg.attachments || []).filter((a) => a.type === 'file').length });
     emit({ runId, type: 'route', provider: target.provider, model: target.entry ? target.entry.name : target.model, reason: target.reason, online: target.provider !== 'local' });
     target.needVision = this.chats.thread(conv).some((m) => (m.attachments || []).some((a) => a.type === 'image'));
-    if (target.provider === 'local') { emit({ runId, type: 'status', text: 'Loading ' + target.entry.name }); const inst = await this.localServer(target.entry, 'chat', target.needVision); target.ctxHint = inst.ctx; }
+    if (run.internal.parallel) target.parallel = run.internal.parallel;
+    if (target.provider === 'local') { emit({ runId, type: 'status', text: 'Loading ' + target.entry.name }); const inst = await this.localServer(target.entry, 'chat', target.needVision, { parallel: target.parallel || 1 }); target.ctxHint = inst.ctx; }
 
     if (req.team && this.automation) {
       const out = await this.automation.team(userMsg.content, { model: req.model || 'auto', web: !!req.web && !s.offline, signal, onStep: (e) => emit({ runId, type: 'status', text: `${e.role}: ${e.state === 'running' ? 'working' : 'done'}` }) });
@@ -284,19 +294,21 @@ class Assistant {
 
     const persona = req.persona && (s.personas.find((p) => p.name === req.persona) || {}).prompt;
     const tools = req.agent ? new ToolRunner({
-      extensions: this.extensions, workspaces: s.workspaces, policy: policyFor(s.permissionMode, s.customPermissions), research: this.research, memory: this.memory, log: this.log, historyDir: this.historyDir, signal,
+      extensions: this.extensions, workspaces: s.workspaces, policy: policyFor(run.internal.permissionMode || s.permissionMode, s.customPermissions), research: this.research, memory: this.memory, log: this.log, historyDir: this.historyDir, signal,
       confirm: (r) => this.confirm({ ...r, runId }),
       onOutput: (text) => emit({ runId, type: 'tool-output', text }),
     }) : null;
     run.tools = tools;
     const schemas = tools ? [...toolSchemas(), ...(this.extensions ? this.extensions.mcpTools().map((t) => t.schema) : [])] : undefined;
-    const skills = tools && this.extensions ? this.extensions.listSkills().filter((x) => x.enabled) : [];
+    // List only the skills that fit this request (up to 12), so a large library keeps prompts short.
+    const allSkills = tools && this.extensions ? this.extensions.listSkills().filter((x) => x.enabled) : [];
+    const skills = allSkills.length > 12 ? skillMatch(allSkills, String(req.text || '') + ' ' + (run.internal.system || ''), 12, 1) : allSkills;
     const skillText = skills.length ? '\n\nSkills you can load with use_skill when relevant:\n' + skills.map((x) => `- ${x.id}: ${x.description}`).join('\n') : '';
 
-    for (let step = 0; step < (tools ? s.maxAgentSteps : 1); step++) {
+    for (let step = 0; step < (tools ? (run.internal.maxSteps || s.maxAgentSteps) : 1); step++) {
       if (signal.aborted) throw new Error('Stopped');
       emit({ runId, type: 'status', text: step ? 'Continuing' : 'Thinking' });
-      const { messages, sources } = await this.buildMessages(conv, target, { knowledgeId: req.knowledgeId, isPrivate: req.isPrivate, persona: (tools ? AGENT_PROMPT + skillText + '\n\n' : '') + (persona || ''), signal, onStatus: (t) => emit({ runId, type: 'status', text: t }) });
+      const { messages, sources } = await this.buildMessages(conv, target, { knowledgeId: req.knowledgeId, isPrivate: req.isPrivate, persona: (tools ? AGENT_PROMPT + skillText + '\n\n' : '') + (run.internal.system ? run.internal.system + '\n\n' : '') + (persona || ''), signal, onStatus: (t) => emit({ runId, type: 'status', text: t }) });
       if (sources.length && step === 0) emit({ runId, type: 'sources', sources: sources.map((c, i) => ({ id: i + 1, file: c.file })) });
       const t0 = Date.now();
       const res = await this.call(target, messages, { tools: schemas, signal, onDelta: (d) => emit({ runId, type: 'delta', ...d }) });
@@ -313,6 +325,7 @@ class Assistant {
       emit({ runId, type: 'message', message: am });
       if (!res.toolCalls.length || !tools) {
         if (!req.isPrivate) this.chats.save(conv);
+        if (!req.isPrivate && this.brain && s.brainLearnChats !== false && !run.internal.system) this.brain.learn({ kind: 'chat', title: conv.title, prompt: String(req.text || ''), result: content, ref: conv.id, modelId: target.provider === 'local' ? target.model : null });
         emit({ runId, type: 'done', message: am, conversation: conv.id, undoRun: tools && tools.changes.length ? tools.runId : null });
         return;
       }

@@ -96,8 +96,8 @@ function parseSkill(text) {
 }
 
 class Extensions {
-  constructor({ dir, builtinSkillsDir, log }) {
-    this.dir = dir; this.builtin = builtinSkillsDir; this.log = log;
+  constructor({ dir, builtinSkillsDir, libraryDir, libraryIndex, log }) {
+    this.dir = dir; this.builtin = builtinSkillsDir; this.libraryDir = libraryDir; this.libraryIndex = libraryIndex || { skills: [] }; this.log = log;
     this.file = path.join(dir, 'extensions.json');
     this.clients = new Map();
   }
@@ -204,6 +204,35 @@ class Extensions {
     this.log.add('extensions', `Installed skill ${folder} (${copied} files${skipped ? ', ' + skipped + ' non-text files skipped' : ''})`);
     return { id: folder, copied, skipped };
   }
+  // ---------- skill library (100 skills shipped with OLLM, installed on request) ----------
+  library() {
+    const have = new Set(this.listSkills().map((s) => s.id));
+    return this.libraryIndex.skills.map((s) => ({ rank: s.rank, name: s.name, description: s.description, category: s.category, source: s.source, installed: have.has(s.name) }));
+  }
+  // Installs the top `count` library skills by rank (or the given names); returns how many were new.
+  installLibrary({ count, names } = {}) {
+    if (!this.libraryDir) throw new Error('No skill library');
+    const want = names && names.length ? this.libraryIndex.skills.filter((s) => names.includes(s.name)) : this.libraryIndex.skills.slice(0, Math.max(0, Math.min(200, Number(count) || 0)));
+    const have = new Set(this.listSkills().map((s) => s.id));
+    let added = 0;
+    for (const s of want) {
+      if (have.has(s.name)) continue;
+      const dest = path.join(this.dir, 'skills', s.name);
+      fs.mkdirSync(dest, { recursive: true });
+      fs.copyFileSync(path.join(this.libraryDir, s.name, 'SKILL.md'), path.join(dest, 'SKILL.md'));
+      added++;
+    }
+    if (added) this.log.add('extensions', `Installed ${added} skills from the library`);
+    return { added, total: this.listSkills().length };
+  }
+  // The guidance text of an enabled skill, shortened for small models.
+  skillGuidance(id, maxChars = 2500) {
+    const s = this.listSkills().find((x) => x.id === id && x.enabled);
+    if (!s) return '';
+    const body = parseSkill(fs.readFileSync(path.join(s.dir, 'SKILL.md'), 'utf8')).body.replace(/<!--[\s\S]*?-->/g, '').trim();
+    return body.length > maxChars ? body.slice(0, body.lastIndexOf('\n', maxChars) > maxChars * 0.6 ? body.lastIndexOf('\n', maxChars) : maxChars) + '\n…' : body;
+  }
+
   removeSkill(id) {
     const s = this.listSkills().find((x) => x.id === id);
     if (!s || s.source !== 'installed') throw new Error('Only installed skills can be removed');

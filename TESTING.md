@@ -7,8 +7,9 @@ Last full run: 2026-12-12, on Windows 11 (10.0.26300), AMD Ryzen 7 8700F (8 core
 | Suite | Command | Result |
 |---|---|---|
 | Syntax and catalog checks | `npm run lint` | ok (all main, preload, script and test files; all catalogs parse) |
-| Unit tests | `npm test` | **63 / 63 pass** |
-| End-to-end (real app window) | `OLLM_E2E=test/e2e/smoke.e2e.js npx electron .` | **22 / 22 pass** |
+| Unit tests | `npm test` | **75 / 75 pass** |
+| End-to-end (real app window) | `OLLM_E2E=test/e2e/smoke.e2e.js npx electron .` | **23 / 23 pass** (includes Workflows, Second brain with notes, Quick setup, updates) |
+| Model quality | `node test/integration/models.int.js <dataDir> cuda13 --delete-after` | all 14 catalog chat models that fit this PC; see below |
 | Workflows end-to-end (real model) | `OLLM_DATA_DIR=<dir with a model> OLLM_E2E=test/e2e/flows.e2e.js npx electron .` | **5 / 5 pass** with Qwen3.5 9B on CUDA (RTX 5060): planner designed 10 steps in 83 s, all ran in 242 s, the answer came back with working Python code and tests. Online agents with API keys were not tested live (no keys); web search, loops and the offline guard are covered by unit tests with a stub search |
 | Engine integration (real download + GPU inference) | `node test/integration/engine.int.js` | pass |
 | Voice input (Windows speech synthesizer → whisper.cpp) | `node test/integration/media.int.js <dir> stt` | pass: "The quick brown fox jumps over the lazy dog." transcribed exactly in 0.9 s (CPU) |
@@ -66,6 +67,33 @@ Boot and welcome dialog; home screen; opening Models, Images, Code, Terminal, Br
 8. The vision projector was always loaded, wasting video memory → load it only when the conversation has images (see benchmarks: +67% generation speed for Qwen3.5 9B).
 9. An inline `onclick` in the interface would have been blocked by the app's own CSP → moved to script.
 10. A renderer IPC call could read any file path for dropped files → removed; dropped files are read in the page with FileReader.
+
+## Model quality check (0.3, `test/integration/models.int.js`, RTX 5060 8 GB, 32 GB RAM, CUDA 13)
+
+Every catalog chat model that fits this PC was downloaded (SHA-256 verified), loaded and asked: a plain question with hidden thinking off (17 × 23), a workflow design as structured JSON that must pass OLLM's repair and validation, and two If-step judgements (a bug report must be "yes", a clean report "no"). Speeds are generation speed on a short answer **while a game (Roblox) and other apps were using the GPU**, so they are lower than on an idle PC; Kimi reached 30 tok/s on an idle GPU in the 0.2.2 benchmark.
+
+| Model | Size | Plain answer | Workflow JSON | If judge | Speed (GPU busy) |
+|---|---|---|---|---|---|
+| Qwen3.5 0.8B | 0.5 GB | wrong (501) | invalid | ok | 150 tok/s |
+| Qwen3.5 2B | 1.3 GB | ok | ok, 6 steps, 2 If steps, loops | ok | 113 tok/s |
+| Qwen3.5 4B | 3.4 GB | ok | ok, 7 steps, 2 If steps, loop | ok | 64 tok/s |
+| Gemma 4 E4B | 5.0 GB | ok | ok, 5 steps, If step, loop | ok | 47 tok/s |
+| Qwen3.5 9B | 6.5 GB | ok | ok, 6 steps | ok | 27 tok/s (50 on long answers) |
+| Ornith 1.5 9B (coding) | 5.8 GB | ok | ok, 5 steps | ok | 48 tok/s |
+| Gemma 4 12B | 7.3 GB | ok | ok, 6 steps, If step, loop | ok | 13 tok/s (partly on CPU) |
+| Hy-MT3 1.8B (translation) | 1.3 GB | ok, translation ok | ok | **wrong** | 48 tok/s |
+| Hy-MT3 7B (translation) | 5.1 GB | ok, translation ok | ok, If step, loop | ok | 16 tok/s |
+| GLM-OCR (reads images) | 1.4 GB | ok | not tested (image model) | not tested | 185 tok/s |
+| Qwen3.6 35B-A3B | 21.2 GB | ok | ok, 5 steps, If step, loop | ok | 4 tok/s* |
+| Ornith 1.5 35B-A3B (coding) | 21.7 GB | ok | ok, 7 steps, If step, loop | ok | 5 tok/s |
+| Qwen3.8 27B | 20 GB | ok | ok, 6 steps, If step, loop | ok | 3 tok/s |
+| Kimi Linear 48B-A3B | 22.7 GB | ok | ok (after the fixes below) | ok | 15 tok/s |
+
+What the check changed in OLLM:
+- General agents, planners and If judges now use only chat/reasoning/code models: translation-only and image-only models (Hy-MT3 1.8B judged both reports "yes") act only as specialists. Qwen3.5 0.8B is never chosen by a speed level when a bigger model is installed.
+- *Split GPU/CPU models (here the 20-22 GB ones) now run with one slot: extra parallel slots took GPU memory from their layers (Qwen3.6 35B-A3B was tested with 3 slots before this fix).
+- llama.cpp enforces the JSON schema for Qwen and Gemma (tested: an out-of-schema value is replaced), but not for Kimi Linear, which sometimes wrote broken JSON (a stray `{"`, `source`/`target` or `id`/`next` connections, unescaped backslashes). The parser now tolerates these and recovers steps one by one, so Kimi's own designs are used.
+- Parallel slots measured with Qwen3.5 9B (3 requests): 1 slot 12.4 s, 2 slots 8.5 s (1.4× faster), 3 slots 29 s (model pushed off the GPU). OLLM now picks 2 on this PC.
 
 ## Benchmarks (OLLM benchmark, 200-token answer, CUDA 13 engine)
 

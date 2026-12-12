@@ -777,3 +777,201 @@ test('workflow web search, per-item loops and the offline guard', async () => {
   fl.save({ ...fl.get(f.id), online: false });
   await assert.rejects(fl.run(f.id), /needs Online/);
 });
+
+// ---------- workflow v2: If steps, loops, parallel agents, speeds, access, skills ----------
+function stubFlows({ reply, installed, hw, extensions, confirmFull = async () => true } = {}) {
+  const dir = tmp();
+  const calls = [];
+  const assistant = {
+    router: { stats: {}, pick: () => null },
+    resolveTarget: () => { throw new Error('no online'); },
+    call: async (target, messages, opts) => { calls.push({ target, sys: messages[0].content, user: messages[messages.length - 1].content, opts }); return { content: await reply(messages, opts, target), reasoning: '' }; },
+  };
+  const fl = new flowsMod.Flows({ dir, assistant, research: {}, settings: { get: () => ({ offline: false, providers: {} }) }, keys: { get: () => null },
+    models: { installed: () => installed || [{ id: 'm', name: 'Stub', tasks: ['chat'], size: 5e9 }], catalog: () => [] }, extensions, log: { add() {} }, hwRef: () => hw || null, confirmFull });
+  return { fl, calls };
+}
+test('If step loops tester -> debugger -> tester until the bugs are fixed', async () => {
+  let round = 0;
+  const { fl, calls } = stubFlows({ reply: async (m) => {
+    const sys = m[0].content, user = m[m.length - 1].content;
+    if (/judge a yes\/no/.test(sys)) return JSON.stringify({ answer: /BUG/.test(user.split('Work to judge:')[1]) ? 'yes' : 'no', reason: 'stub' });
+    const role = /You are the (.+?) in/.exec(sys)[1];
+    if (role === 'Tester') { round++; return round === 1 ? 'BUG: off by one' : 'All tests pass'; }
+    if (role === 'Debugger') return 'fixed code v' + round;
+    return `[${role}]`;
+  } });
+  const f = fl.create('Loop');
+  const wf = flowsMod.repair({ nodes: [{ id: 'coder', label: 'Coder', role: 'Coder' }, { id: 'tester', label: 'Tester', role: 'Tester' }, { id: 'check', type: 'decision', label: 'Bugs?', question: 'Did the tester find bugs?', maxLoops: 3 },
+    { id: 'debugger', label: 'Debugger', role: 'Debugger' }, { id: 'writer', label: 'Writer', role: 'Writer' }],
+    edges: [{ from: 'coder', to: 'tester' }, { from: 'tester', to: 'check' }, { from: 'check', to: 'debugger', branch: 'yes' }, { from: 'debugger', to: 'tester' }, { from: 'check', to: 'writer', branch: 'no' }] });
+  assert.ok(wf.edges.find((e) => e.from === 'check' && e.to === 'debugger').loop, 'the yes branch is a loop edge');
+  assert.ok(!wf.edges.some((e) => e.from === 'human' && e.to === 'debugger'), 'the debugger only runs when the check sends work to it');
+  fl.save({ ...f, prompt: 'Make a thing', nodes: wf.nodes, edges: wf.edges });
+  const events = [];
+  const r = await fl.run(f.id, '', { onStep: (e) => events.push(e) });
+  assert.equal(r.result, '[Writer]');
+  assert.equal(round, 2, 'the tester ran twice');
+  const dbg = calls.find((c) => /Debugger/.test(c.sys));
+  assert.match(dbg.user, /BUG: off by one/, 'the debugger got the bug report');
+  assert.match(dbg.user, /\[Coder\]/, 'and the code that fed the loop');
+  const tester2 = calls.filter((c) => /You are the Tester/.test(c.sys))[1];
+  assert.match(tester2.user, /fixed code v1/, 'the tester checked the fix');
+  assert.ok(events.some((e) => e.node === 'check' && e.choice === 'yes') && events.some((e) => e.node === 'check' && e.choice === 'no'));
+});
+test('If-step loops stop after maxLoops and continue on the other branch', async () => {
+  let tests = 0;
+  const { fl } = stubFlows({ reply: async (m) => {
+    if (/judge a yes\/no/.test(m[0].content)) return '{"answer":"yes","reason":"always bugs"}';
+    if (/You are the Tester/.test(m[0].content)) tests++;
+    return 'BUG again';
+  } });
+  const f = fl.create('Stubborn');
+  const wf = flowsMod.repair({ nodes: [{ id: 'tester', label: 'Tester', role: 'Tester' }, { id: 'check', type: 'decision', question: 'Bugs?', maxLoops: 2 }, { id: 'debugger', label: 'Debugger', role: 'Debugger' }, { id: 'writer', label: 'Writer', role: 'Writer' }],
+    edges: [{ from: 'tester', to: 'check' }, { from: 'check', to: 'debugger', branch: 'yes' }, { from: 'debugger', to: 'tester' }, { from: 'check', to: 'writer', branch: 'no' }] });
+  fl.save({ ...f, prompt: 'x', nodes: wf.nodes, edges: wf.edges });
+  const r = await fl.run(f.id);
+  assert.equal(tests, 3, 'first test + 2 fix rounds');
+  assert.equal(r.result, 'BUG again');
+});
+test('independent agents run at the same time when the PC has parallel slots', async () => {
+  let live = 0, peak = 0;
+  const hw = { ram: { totalBytes: 64e9 }, gpus: [{ name: 'GPU', vramBytes: 24e9 }], cpu: { physical: 8 } };
+  const { fl, calls } = stubFlows({ hw, reply: async () => { live++; peak = Math.max(peak, live); await new Promise((r) => setTimeout(r, 40)); live--; return 'ok'; } });
+  const f = fl.create('Parallel');
+  const wf = flowsMod.repair({ nodes: [{ id: 'a', label: 'Researcher', role: 'A' }, { id: 'b', label: 'Analyst', role: 'B' }, { id: 'c', label: 'Planner', role: 'C' }, { id: 'w', label: 'Writer', role: 'Writer' }],
+    edges: [{ from: 'a', to: 'w' }, { from: 'b', to: 'w' }, { from: 'c', to: 'w' }] });
+  fl.save({ ...f, prompt: 'x', nodes: wf.nodes, edges: wf.edges });
+  await fl.run(f.id);
+  assert.equal(peak, 3, 'three branches ran together');
+  assert.ok(calls.every((c) => c.target.parallel >= 3), 'the engine is asked for parallel slots');
+  const small = stubFlows({ hw: { ram: { totalBytes: 8e9 }, gpus: [] }, reply: async () => { live++; peak = Math.max(peak, live); await new Promise((r) => setTimeout(r, 20)); live--; return 'ok'; } });
+  peak = 0;
+  const f2 = small.fl.create('Serial'); small.fl.save({ ...f2, prompt: 'x', nodes: wf.nodes, edges: wf.edges });
+  await small.fl.run(f2.id);
+  assert.equal(peak, 1, 'a small PC runs one at a time');
+});
+test('speed levels pick faster models and estimate longer times as they get more thorough', () => {
+  const hw = { ram: { totalBytes: 33.9e9 }, gpus: [{ name: 'RTX', vramBytes: 8.5e9 }], cpu: { physical: 8 } };
+  const installed = [{ id: 'q2', name: 'Q2B', tasks: ['chat'], size: 1.3e9, minRamGB: 4 }, { id: 'q4', name: 'Q4B', tasks: ['chat'], size: 3e9, minRamGB: 8 }, { id: 'q9', name: 'Q9B', tasks: ['chat'], size: 5.6e9, minRamGB: 16 },
+    { id: 'kimi', name: 'Kimi', params: '48B (3B active)', tasks: ['chat'], size: 22.7e9, minRamGB: 28 }, { id: 'fim', name: 'Coder FIM (autocomplete)', tasks: ['code'], size: 1.6e9 }];
+  const ids = flowsMod.SPEEDS.map((s) => flowsMod.speedModel(s.id, installed, hw).id);
+  assert.deepEqual(ids, ['q2', 'q4', 'q4', 'q9', 'kimi', 'kimi', 'kimi']);
+  const secs = flowsMod.SPEEDS.map((s) => flowsMod.estimate(s.id, { model: installed.find((m) => m.id === flowsMod.speedModel(s.id, installed, hw).id), hw, stats: {}, slots: 2 }));
+  for (let i = 1; i < secs.length; i++) assert.ok(secs[i] >= secs[i - 1], `${flowsMod.SPEEDS[i].id} ${secs[i]} >= ${secs[i - 1]}`);
+  assert.ok(secs[0] < 120 && secs[6] > secs[0] * 5, JSON.stringify(secs));
+  assert.equal(flowsMod.tokensPerSecond(installed[2], hw, { q9: { tps: 70 } }), 70, 'measured speed wins');
+});
+test('workflow access can only be raised with confirmation; agents get matching skills', async () => {
+  let asked = 0;
+  const { fl } = stubFlows({ reply: async () => 'x', confirmFull: async () => { asked++; return false; } });
+  const f = fl.create('Access');
+  assert.equal(fl.save({ ...f, access: 'full' }).access, 'none', 'save cannot raise access');
+  assert.equal((await fl.setAccess(f.id, 'full')).access, 'none', 'declined in the dialog');
+  assert.equal(asked, 1);
+  assert.equal((await fl.setAccess(f.id, 'ask')).access, 'ask');
+  assert.equal(fl.save({ ...fl.get(f.id), access: 'read' }).access, 'read', 'lowering is fine');
+  const { Extensions } = require('../src/main/extensions');
+  const ext = new Extensions({ dir: tmp(), builtinSkillsDir: path.join(__dirname, '..', 'skills'), libraryDir: path.join(__dirname, '..', 'skills-library'), libraryIndex: require('../catalog/skills-library.json'), log: { add() {} } });
+  assert.equal(ext.library().length, 100);
+  assert.equal(ext.installLibrary({ count: 25 }).added, 25);
+  const plannerJson = JSON.stringify({ title: 'T', nodes: [{ id: 'tester', type: 'agent', label: 'Tester', role: 'QA', instructions: 'test it', cap: 'code' }, { id: 'debugger', type: 'agent', label: 'Debugger', role: 'Debugger', instructions: 'fix bugs', cap: 'code' }], edges: [{ from: 'tester', to: 'debugger' }] });
+  const s2 = stubFlows({ extensions: ext, reply: async (m, opts) => (opts.responseFormat ? plannerJson : 'analysis') });
+  const f2 = s2.fl.create('Skills'); s2.fl.save({ ...f2, prompt: 'Write and test a python script' });
+  const planned = await s2.fl.plan(f2.id);
+  const tester = planned.nodes.find((n) => n.id === 'tester'), debuggerN = planned.nodes.find((n) => n.id === 'debugger');
+  assert.ok(tester.skills.length && debuggerN.skills.includes('debugger'), JSON.stringify([tester.skills, debuggerN.skills]));
+  assert.ok(s2.calls.some((c) => c.opts.responseFormat && c.opts.responseFormat.type === 'json_schema'), 'the planner uses a JSON schema');
+  assert.equal(ext.skillGuidance('debugger', 500).length <= 502, true);
+});
+test('quick setup installs more expert skills at higher levels', () => {
+  const library = require('../catalog/skills-library.json').skills.map((s) => ({ ...s, installed: s.rank <= 5 }));
+  const catalog = require('../catalog/models.json');
+  const counts = quick.LEVELS.map((l) => quick.plan(l.id, { ram: { totalBytes: 33.9e9 }, gpus: [{ vramBytes: 8e9 }], disk: { freeBytes: 5e11 } }, { catalog, installed: [], library }).items.find((i) => i.kind === 'skills').count);
+  assert.deepEqual(counts, [12, 25, 45, 65, 85, 100]);
+});
+
+// ---------- second brain ----------
+const brainMod = require('../src/main/brain');
+function stubBrain(reply, settingsObj = { brainEnabled: true }) {
+  const dir = tmp();
+  const assistant = { call: async (t, m) => ({ content: reply ? await reply(m) : '' }) };
+  const changes = [];
+  const b = new brainMod.Brain({ dir, assistant, settings: { get: () => settingsObj }, log: { add() {} }, pickModel: () => (reply ? { provider: 'local', model: 'm' } : null), busy: () => false, onChange: () => changes.push(1) });
+  return { b, dir, changes };
+}
+const until = async (fn) => { for (let i = 0; i < 100 && !fn(); i++) await new Promise((r) => setTimeout(r, 30)); };
+test('second brain learns from work, merges what it already knows and finds communities', async () => {
+  const replies = [
+    { summary: 'Built a prime checker in Python with unit tests.', entities: [{ name: 'Python', type: 'technology', description: 'Programming language used for the script' }, { name: 'unittest', type: 'tool', description: 'Python test framework' }, { name: 'Prime numbers', type: 'concept', description: 'Numbers divisible only by 1 and themselves' }], relations: [{ from: 'unittest', to: 'Python', relation: 'part of' }] },
+    { summary: 'Wrote a photo renamer in Python using EXIF dates.', entities: [{ name: 'python', type: 'technology', description: 'Used for automation scripts' }, { name: 'EXIF', type: 'concept', description: 'Photo metadata with the capture date' }], relations: [{ from: 'EXIF', to: 'python', relation: 'read with' }] },
+    { summary: 'Planned a trip to Rome.', entities: [{ name: 'Rome', type: 'place', description: 'Capital of Italy' }, { name: 'Colosseum', type: 'place', description: 'Amphitheatre in Rome' }], relations: [{ from: 'Colosseum', to: 'Rome', relation: 'located in' }] },
+  ];
+  let i = 0;
+  const { b, changes } = stubBrain(async (m) => { assert.match(m[1].content, /Title:/); return JSON.stringify(replies[i++]); });
+  b.learn({ kind: 'workflow', title: 'Prime checker', prompt: 'Write a prime checker in python', result: 'def is_prime(n): ... with unittest tests' });
+  b.learn({ kind: 'chat', title: 'Photo renamer', prompt: 'rename photos by date', result: 'A python script reading EXIF data to rename photos' });
+  b.learn({ kind: 'chat', title: 'Rome trip', prompt: 'plan a trip to Rome', result: 'Day 1: Colosseum and the Forum. Day 2: Vatican.' });
+  await until(() => changes.length >= 3);
+  const g = b.graph();
+  const py = g.nodes.filter((n) => n.label.toLowerCase() === 'python');
+  assert.equal(py.length, 1, 'Python and python are one node');
+  assert.equal(b.node(py[0].id).sources.length, 2, 'learned from two projects');
+  assert.ok(g.nodes.filter((n) => n.type === 'project').length === 3);
+  assert.ok(g.communities.length >= 2, 'coding and travel form separate communities');
+  const commOf = (label) => g.nodes.find((n) => n.label === label).community;
+  assert.notEqual(commOf('Rome'), commOf('EXIF'));
+  const recall = b.recall('Write a python script that checks files');
+  assert.match(recall, /second brain/); assert.match(recall, /Python/); assert.doesNotMatch(recall, /Rome/);
+  assert.equal(b.recall('quantum chromodynamics'), '');
+  assert.ok(b.remove(py[0].id)); assert.ok(!b.graph().nodes.some((n) => n.id === py[0].id));
+});
+test('second brain falls back to keywords without a model and can be turned off', async () => {
+  const s = { brainEnabled: true };
+  const { b, changes } = stubBrain(null, s);
+  b.learn({ kind: 'chat', title: 'Docker setup', prompt: 'How do I run Postgres in Docker?', result: 'Use the official Postgres image with Docker Compose: `docker compose up`. Docker maps port 5432.' });
+  await until(() => changes.length >= 1);
+  const labels = b.graph().nodes.map((n) => n.label.toLowerCase());
+  assert.ok(labels.includes('docker') && labels.some((l) => l.includes('postgres')), labels.join(','));
+  s.brainEnabled = false;
+  assert.equal(b.learn({ kind: 'chat', title: 'x', result: 'something long enough to learn from' }), false);
+  assert.equal(b.recall('docker'), '');
+  const ex = brainMod.heuristicExtract('We used React and Node.js with GitHub Actions.');
+  assert.ok(ex.entities.length >= 2);
+});
+test('translation-only and image-only models never act as general agents', () => {
+  const installed = [{ id: 'mt', name: 'Hy-MT3', tasks: ['translation'], size: 1.3e9 }, { id: 'ocr', name: 'GLM-OCR', tasks: ['vision'], size: 1.4e9 }, { id: 'q', name: 'Qwen', tasks: ['chat', 'translation'], size: 3e9 }];
+  for (const s of flowsMod.SPEEDS) assert.equal(flowsMod.speedModel(s.id, installed, null).id, 'q');
+  assert.equal(flowsMod.speedModel('mid', installed.slice(0, 2), null), null);
+});
+test('workflow repair understands other models\' JSON shapes (Kimi: source/target, yes/no labels)', () => {
+  const kimi = flowsMod.parseJson('Here is the workflow:\n{"title":"QA","nodes":[{"id":"coder","type":"coder","label":"Coder"},{"id":"tester","type":"tester","label":"Tester"},{"id":"bugs?","type":"decision","label":"Bugs?","question":"Any bugs?"},{"id":"debugger","type":"debugger","label":"Debugger"},{"id":"writer","type":"writer","label":"Writer"}],"edges":[{"source":"coder","target":"tester"},{"source":"tester","target":"bugs?"},{"source":"bugs?","target":"debugger","label":"yes"},{"source":"debugger","target":"tester"},{"source":"bugs?","target":"writer","label":"no"}]}\nHope this helps {smile}');
+  const wf = flowsMod.repair(kimi);
+  flowsMod.validate(wf);
+  const d = wf.nodes.find((n) => n.type === 'decision');
+  assert.ok(wf.edges.some((e) => e.from === d.id && e.to === 'debugger' && e.branch === 'yes' && e.loop), 'yes loops back to the debugger');
+  assert.ok(wf.edges.some((e) => e.from === d.id && e.to === 'writer' && e.branch === 'no'));
+  assert.ok(!wf.edges.some((e) => e.from === 'human' && e.to === 'writer'), 'connections were understood, not rebuilt from scratch');
+});
+test('workflow JSON with stray backslashes, trailing commas and id/next connections still parses', () => {
+  const j = flowsMod.parseJson('{"title":"Photos","nodes":[{"id":"1","label":"Collector","instructions":"match \\d{4}-\\d{2} dates",},{"id":"2","label":"Writer"}],"edges":[{"id":"1","next":"2"}],}');
+  assert.ok(j && j.nodes.length === 2, 'parsed');
+  const wf = flowsMod.repair(j); flowsMod.validate(wf);
+  const a = wf.nodes.find((n) => n.label === 'Collector').id, b = wf.nodes.find((n) => n.label === 'Writer').id;
+  assert.ok(wf.edges.some((e) => e.from === a && e.to === b));
+});
+test('a corrupted workflow from a model without grammar support is recovered step by step', () => {
+  const broken = '{"title":"T","nodes":[{"id":"a","label":"Coder","instructions":"write {name}.py"},{"{"id":"b","label":"Tester","instructions":"test it"},{"id":"check","label":"Bugs?"},{"id":"d","label":"Debugger","instructions":"fix"}],"edges":[{"from":"a","to":"b"},{"from":"b","to":"check"},{"from":"check","to":"d","branch":"yes"},{"from":"d","to":"b"}]}';
+  const j = flowsMod.parseJson(broken);
+  assert.ok(j && j.lenient);
+  assert.deepEqual(j.nodes.map((n) => n.id).sort(), ['a', 'b', 'check', 'd']);
+  const wf = flowsMod.repair(j); flowsMod.validate(wf);
+  assert.ok(wf.edges.some((e) => e.from === 'check' && e.to === 'd' && e.loop));
+});
+test('steps that only run inside a loop are drawn under their If step', () => {
+  const wf = flowsMod.repair({ nodes: [{ id: 'coder', label: 'Coder' }, { id: 'tester', label: 'Tester' }, { id: 'check', type: 'decision', question: 'Bugs?' }, { id: 'debugger', label: 'Debugger' }, { id: 'writer', label: 'Writer' }],
+    edges: [{ from: 'coder', to: 'tester' }, { from: 'tester', to: 'check' }, { from: 'check', to: 'debugger', branch: 'yes' }, { from: 'debugger', to: 'tester' }, { from: 'check', to: 'writer', branch: 'no' }] });
+  const n = (id) => wf.nodes.find((x) => x.id === id);
+  assert.ok(n('debugger').x > n('human').x + 100, 'not in the first column');
+  assert.ok(n('debugger').y > n('check').y, 'below the If step');
+});

@@ -44,7 +44,7 @@ export function create(tab, app) {
     // Quick setup
     const qs = h('div.card', h('div.card-head', h('h3', 'Quick setup'),
       btn(quick ? 'Setting up…' : 'Quick setup', () => openQuick(hw, settings, engine, installed, catalog, mediaSt), { primary: !installed.length, disabled: !!quick || !hw })),
-      h('p.muted.small', 'Downloads the recommended models for this computer in one go. Choose a level from Ultra low to Maximum usage; you see every item and the total size before anything downloads.'));
+      h('p.muted.small', 'Downloads the recommended models and expert skills for this computer in one go. Choose a level from Ultra low to Maximum usage; you see every item and the total size before anything downloads.'));
     if (quick) qs.append(h('p', `${quick.level.label}: ${Math.min(quick.index + 1, quick.items.length)} of ${quick.items.length} · ${quick.current || ''}`),
       h('div.progress', h('div', { style: { width: (quick.index / quick.items.length) * 100 + '%' } })), btn('Stop after this item', () => { quick.stop = true; toast('Quick setup stops after the current download'); }, { small: true }));
     inner.append(qs);
@@ -134,8 +134,8 @@ export function create(tab, app) {
   }
 
   async function openQuick(hw, settings, engine, installed, catalog, mediaSt) {
-    const [bundles, sp] = await Promise.all([api['media:bundles'](), api['speech:status']()]);
-    const inv = { catalog, installed: installed.filter((m) => !m.missing).map((m) => m.id), engine, autoBackend: settings.backend || hw.autoBackend, stt: mediaSt.stt, image: mediaSt.image, bundles, speech: sp };
+    const [bundles, sp, library] = await Promise.all([api['media:bundles'](), api['speech:status'](), api['skills:library']()]);
+    const inv = { catalog, installed: installed.filter((m) => !m.missing).map((m) => m.id), engine, autoBackend: settings.backend || hw.autoBackend, stt: mediaSt.stt, image: mediaSt.image, bundles, speech: sp, library };
     const plans = Object.fromEntries(LEVELS.map((l) => [l.id, quickPlan(l.id, hw, inv)]));
     const s = plans[LEVELS[0].id].specs;
     let chosen = 'mid';
@@ -173,6 +173,7 @@ export function create(tab, app) {
         else if (it.kind === 'speech') await api['speech:install']([it.id]);
         else if (it.kind === 'image') await api['media:installImage'](it.id);
         else if (it.kind === 'bundle') await api['media:installBundle'](it.bundleKind, it.id);
+        else if (it.kind === 'skills') await api['skills:installLibrary']({ count: it.count });
       } catch (e) { quick.failed.push(it.name); toast(`${it.name} failed: ${String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')}`, 'error'); }
     }
     const { failed, stop, index, items, level } = quick;

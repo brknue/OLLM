@@ -173,4 +173,22 @@ function plan(hw, profileId, modelBytes, custom = {}) {
   return out;
 }
 
-module.exports = { detect, pickBackend, tier, plan, bestGpu, PROFILES, vendorOf, _test: { GB } };
+// How many requests can run at once next to a model of modelBytes: each extra slot needs room for
+// its own context (KV cache), so slots depend on the memory left after the weights.
+function parallelSlots(hw, modelBytes) {
+  if (!hw || !modelBytes) return 1;
+  const g = bestGpu(hw);
+  if (g && modelBytes * 1.1 + 0.6 * GB <= g.vramBytes) {
+    const spare = g.vramBytes - modelBytes * 1.1 - 0.6 * GB;
+    // Measured on an 8 GB RTX 5060 with a 6.5 GB model: 2 slots ran 1.4x faster; 3 pushed layers off the
+    // GPU and became slower than 1. So extra slots need clear headroom.
+    return spare > 3.5 * GB ? 4 : spare > 2 * GB ? 3 : spare > 0.5 * GB ? 2 : 1;
+  }
+  // A model split between GPU and CPU: extra slots would take GPU memory from the model's layers
+  // (measured: a 21 GB MoE model fell from ~30 to ~4 tok/s with 3 slots). Keep one.
+  if (g) return 1;
+  const spare = hw.ram.totalBytes * 0.8 - modelBytes * 1.15;
+  return spare > 10 * GB ? 2 : 1;
+}
+
+module.exports = { detect, pickBackend, tier, plan, bestGpu, parallelSlots, PROFILES, vendorOf, _test: { GB } };

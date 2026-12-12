@@ -61,7 +61,7 @@ let hw = readJson(P('hardware.json'), null);
 const media = new Media({ dir: P('media'), downloads, log, hwRef: () => hw });
 const speech = new Speech({ dir: P('speech'), downloads, log, media });
 const tune = new Tune({ engine, models, log, media });
-const extensions = new Extensions({ dir: P('extensions'), builtinSkillsDir: path.join(__dirname, '..', '..', 'skills'), log });
+const extensions = new Extensions({ dir: P('extensions'), builtinSkillsDir: path.join(__dirname, '..', '..', 'skills'), libraryDir: path.join(__dirname, '..', '..', 'skills-library'), libraryIndex: require('../../catalog/skills-library.json'), log });
 
 let win = null;
 const pendingConfirms = new Map();
@@ -81,7 +81,28 @@ function confirm(req) {
 const assistant = new Assistant({ extensions, settings, engine, models, router, keys, usage, memory, kb, research, chats, log, hwRef: () => hw, historyDir: P('history'), confirm });
 
 const { Flows } = require('./flows');
-const flows = new Flows({ dir: DATA, assistant, research, settings, keys, models, log });
+const flows = new Flows({ dir: DATA, assistant, research, settings, keys, models, extensions, log, hwRef: () => hw,
+  // Full access for a workflow is confirmed in a native dialog the web page cannot fake or skip.
+  confirmFull: async () => {
+    const r = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Cancel', 'Allow full access'], defaultId: 0, cancelId: 0, title: 'Full access for this workflow',
+      message: 'Let this workflow\'s agents use your whole computer without asking?',
+      detail: 'They may read and change files anywhere, run commands, install packages and use tools such as git and GitHub. Clearly destructive commands (formatting a drive, deleting folders recursively) still ask first, and Stop ends every action.' });
+    return r.response === 1;
+  },
+  onLearn: (item) => brain.learn(item) });
+// Second brain: learns from finished chats and workflow runs in the background, when nothing else runs.
+const { Brain } = require('./brain');
+const flowsLib = require('./flows');
+const brain = new Brain({ dir: DATA, assistant, models, settings, log,
+  busy: () => assistant.runs.size > 0 || flows.aborts.size > 0,
+  pickModel: (modelId) => {
+    const installed = models.installed();
+    const e = (modelId && installed.find((m) => m.id === modelId && !m.missing)) || flowsLib.speedModel('fast', installed, hw);
+    return e ? { provider: 'local', model: e.id, entry: e, reason: 'second brain' } : null;
+  },
+  onChange: () => send('brain:changed') });
+assistant.brain = brain;
+flows.brain = brain;
 const automation = new Automation({ dir: DATA, assistant, research, extensions, chats, log, notify: (title, body) => { if (Notification.isSupported()) new Notification({ title, body }).show(); send('models:changed'); } });
 assistant.automation = automation;
 
@@ -395,6 +416,17 @@ function registerIpc() {
   handle('flows:plan', (id) => flows.plan(str(id, 20), { onStep: (e) => send('flows:event', { id, ...e }) }));
   handle('flows:run', (id, input) => flows.run(str(id, 20), str(String(input || ''), 20000), { onStep: (e) => send('flows:event', { id, ...e }) }));
   handle('flows:stop', (id) => flows.stop(str(id, 20)));
+  handle('brain:graph', () => brain.graph());
+  handle('brain:node', (id) => brain.node(str(id, 40)));
+  handle('brain:remove', (id) => brain.remove(str(id, 40)));
+  handle('brain:clear', () => { brain.clear(); log.add('brain', 'Second brain cleared'); return true; });
+  handle('brain:note', (title, text) => brain.addNote(str(String(title || ''), 200), str(String(text || ''), 20000)));
+  handle('brain:recall', (q) => brain.recall(str(String(q || ''), 2000)));
+  handle('flows:speeds', async (steps) => { if (!hw) await detectHardware(); return flows.speeds(hw, Number.isInteger(steps) && steps > 0 && steps < 100 ? steps : undefined); });
+  handle('flows:access', () => flows.access());
+  handle('flows:setAccess', (id, level) => flows.setAccess(str(id, 20), str(level, 10)));
+  handle('skills:library', () => extensions.library());
+  handle('skills:installLibrary', (opts) => extensions.installLibrary({ count: opts && Number(opts.count), names: opts && Array.isArray(opts.names) ? opts.names.map((x) => str(x, 64)) : undefined }));
   handle('auto:workflows', () => automation.listWorkflows());
   handle('auto:templates', () => TEMPLATES);
   handle('auto:saveWorkflow', (wf) => automation.saveWorkflow(wf));

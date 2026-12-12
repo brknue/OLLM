@@ -8,17 +8,17 @@ const GB = 1e9;
 // ram: share of system RAM the main chat model may need (its minRamGB).
 // gpuStrict: the chat model's recommended video memory must fit the GPU (if there is one).
 const LEVELS = [
-  { id: 'ultra-low', label: 'Ultra low', blurb: 'Smallest download. A tiny chat model and search for your files.', ram: 0.2, gpuStrict: true,
+  { id: 'ultra-low', skills: 12, label: 'Ultra low', blurb: 'Smallest download. A tiny chat model and search for your files.', ram: 0.2, gpuStrict: true,
     embed: 'nomic-embed-text-v1.5' },
-  { id: 'low', label: 'Low', blurb: 'Light chat model, file search and voice input.', ram: 0.4, gpuStrict: true,
+  { id: 'low', skills: 25, label: 'Low', blurb: 'Light chat model, file search and voice input.', ram: 0.4, gpuStrict: true,
     embed: 'qwen3-embedding-0.6b', whisper: 'whisper-base' },
-  { id: 'mid', label: 'Mid', blurb: 'Balanced: good chat model, code completion, voice conversation.', ram: 0.6, gpuStrict: true,
+  { id: 'mid', skills: 45, label: 'Mid', blurb: 'Balanced: good chat model, code completion, voice conversation.', ram: 0.6, gpuStrict: true,
     embed: 'qwen3-embedding-0.6b', whisper: 'whisper-small-q8', models: ['qwen2.5-coder-1.5b-fim'], speech: ['vad', 'kokoro'] },
-  { id: 'high', label: 'High', blurb: 'Strong chat model, text-from-images, image generation.', ram: 0.8, gpuStrict: true,
+  { id: 'high', skills: 65, label: 'High', blurb: 'Strong chat model, text-from-images, image generation.', ram: 0.8, gpuStrict: true,
     embed: 'qwen3-embedding-0.6b', whisper: 'whisper-large-v3-turbo-q5', models: ['qwen2.5-coder-1.5b-fim', 'glm-ocr'], speech: ['vad', 'kokoro', 'gtcrn'], image: true },
-  { id: 'ultra-high', label: 'Ultra high', blurb: 'The biggest chat model this PC can run, plus translation and music.', ram: 1.0, gpuStrict: true,
+  { id: 'ultra-high', skills: 85, label: 'Ultra high', blurb: 'The biggest chat model this PC can run, plus translation and music.', ram: 1.0, gpuStrict: true,
     embed: 'qwen3-embedding-0.6b', whisper: 'whisper-large-v3-turbo-q8', models: ['qwen2.5-coder-1.5b-fim', 'glm-ocr', 'hy-mt3-7b'], speech: ['vad', 'kokoro', 'gtcrn', 'kws'], image: true, bundles: ['music'] },
-  { id: 'maximum', label: 'Maximum usage', blurb: 'Everything that fits: largest models, a coding model, video, music and 3D.', ram: 1.0, gpuStrict: false,
+  { id: 'maximum', skills: 100, label: 'Maximum usage', blurb: 'Everything that fits: largest models, a coding model, video, music and 3D.', ram: 1.0, gpuStrict: false,
     embed: 'qwen3-embedding-0.6b', whisper: 'whisper-large-v3-turbo-q8', models: ['qwen2.5-coder-1.5b-fim', 'glm-ocr', 'hy-mt3-7b'], code: true, speech: ['vad', 'kokoro', 'gtcrn', 'kws'], image: true, bundles: ['music', 'video', 'model3d'] },
 ];
 
@@ -68,6 +68,12 @@ function plan(levelId, hw, inv) {
     if (b) add({ kind: 'bundle', bundleKind: kind, id: b.id, name: { music: 'Music', video: 'Video', model3d: '3D' }[kind] + ' generation: ' + b.name, size: b.size, why: 'create ' + ({ music: 'music', video: 'video', model3d: '3D models' }[kind]), installed: !!b.installed });
   }
 
+  // Expert skills that workflow agents (and the chat agent) use; text only, a few hundred KB.
+  if (lv.skills && inv.library && inv.library.length) {
+    const top = inv.library.filter((s) => s.rank <= lv.skills);
+    const missing = top.filter((s) => !s.installed).length;
+    add({ kind: 'skills', id: 'skills', count: lv.skills, name: `Expert skills for agents (top ${lv.skills} of ${inv.library.length})`, size: missing * 4000, why: 'debugging, testing, coding, writing, research…', installed: missing === 0 });
+  }
   const todo = items.filter((i) => !i.installed);
   const total = todo.reduce((n, i) => n + i.size, 0);
   const spare = 5 * GB; // leave room on the drive

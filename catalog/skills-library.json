@@ -1,0 +1,905 @@
+{
+  "note": "Skill library shipped with OLLM. Quick setup installs the top N by rank. Sources pinned to upstream commits; see THIRD_PARTY_LICENSES.",
+  "skills": [
+    {
+      "rank": 1,
+      "name": "debugger",
+      "description": "Use this agent when you need to diagnose and fix bugs, identify root causes of failures, or analyze error logs and stack traces to resolve issues.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/04-quality-security/debugger.md",
+      "license": "MIT",
+      "chars": 2657
+    },
+    {
+      "rank": 2,
+      "name": "code-reviewer",
+      "description": "Use this agent when you need to conduct comprehensive code reviews focusing on code quality, security vulnerabilities, and best practices.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/04-quality-security/code-reviewer.md",
+      "license": "MIT",
+      "chars": 2700
+    },
+    {
+      "rank": 3,
+      "name": "systematic-debugging",
+      "description": "Use when encountering any bug, test failure, or unexpected behavior, before proposing fixes",
+      "category": "Working methods",
+      "source": "https://github.com/obra/superpowers/blob/522986dabe61efd8bee711a6ffe30df679cf6195/skills/systematic-debugging/SKILL.md",
+      "license": "MIT",
+      "chars": 9370
+    },
+    {
+      "rank": 4,
+      "name": "qa-expert",
+      "description": "Use this agent when you need comprehensive quality assurance strategy, test planning across the entire development cycle, or quality metrics analysis to improve overall software quality.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/04-quality-security/qa-expert.md",
+      "license": "MIT",
+      "chars": 2728
+    },
+    {
+      "rank": 5,
+      "name": "test-automator",
+      "description": "Use this agent when you need to build, implement, or enhance automated test frameworks, create test scripts, or integrate testing into CI/CD pipelines.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/04-quality-security/test-automator.md",
+      "license": "MIT",
+      "chars": 2642
+    },
+    {
+      "rank": 6,
+      "name": "verification-before-completion",
+      "description": "Use when about to claim work is complete, fixed, or passing, before committing or creating PRs - requires running verification commands and confirming output before making any success claims; evidence before assertions always",
+      "category": "Working methods",
+      "source": "https://github.com/obra/superpowers/blob/522986dabe61efd8bee711a6ffe30df679cf6195/skills/verification-before-completion/SKILL.md",
+      "license": "MIT",
+      "chars": 3312
+    },
+    {
+      "rank": 7,
+      "name": "technical-writer",
+      "description": "Use this agent when you need to create, improve, or maintain technical documentation including API references, user guides, SDK documentation, and getting-started guides.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/08-business-product/technical-writer.md",
+      "license": "MIT",
+      "chars": 2635
+    },
+    {
+      "rank": 8,
+      "name": "research-analyst",
+      "description": "Use this agent when you need comprehensive research across multiple sources with synthesis of findings into actionable insights, trend identification, and detailed reporting.",
+      "category": "Research and analysis",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/10-research-analysis/research-analyst.md",
+      "license": "MIT",
+      "chars": 2724
+    },
+    {
+      "rank": 9,
+      "name": "python-pro",
+      "description": "Use this agent when you need to build type-safe, production-ready Python code for web APIs, system utilities, or complex applications requiring modern async patterns and extensive type coverage.",
+      "category": "Programming languages",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/02-language-specialists/python-pro.md",
+      "license": "MIT",
+      "chars": 3547
+    },
+    {
+      "rank": 10,
+      "name": "javascript-pro",
+      "description": "Use this agent when you need to build, optimize, or refactor modern JavaScript code for browser, Node.js, or full-stack applications requiring ES2023+ features, async patterns, or performance-critical implementations.",
+      "category": "Programming languages",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/02-language-specialists/javascript-pro.md",
+      "license": "MIT",
+      "chars": 3051
+    },
+    {
+      "rank": 11,
+      "name": "refactoring-specialist",
+      "description": "Use when you need to transform poorly structured, complex, or duplicated code into clean, maintainable systems while preserving all existing behavior.",
+      "category": "Developer tools",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/06-developer-experience/refactoring-specialist.md",
+      "license": "MIT",
+      "chars": 2808
+    },
+    {
+      "rank": 12,
+      "name": "error-detective",
+      "description": "Use this agent when you need to diagnose why errors are occurring in your system, correlate errors across services, identify root causes, and prevent future failures.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/04-quality-security/error-detective.md",
+      "license": "MIT",
+      "chars": 2775
+    },
+    {
+      "rank": 13,
+      "name": "first-principles-thinking",
+      "description": "Use when the user wants to challenge assumptions, break down a complex problem from scratch, or approach something with first principles reasoning. Triggers on: 'first principles', 'challenge assumptions', 'why do we do it this way', 'rethink', 'from scratch', 'fundamental truths'.",
+      "category": "Research and analysis",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/10-research-analysis/first-principles-thinking.md",
+      "license": "MIT",
+      "chars": 3825
+    },
+    {
+      "rank": 14,
+      "name": "test-driven-development",
+      "description": "Use when implementing any feature or bugfix, before writing implementation code",
+      "category": "Working methods",
+      "source": "https://github.com/obra/superpowers/blob/522986dabe61efd8bee711a6ffe30df679cf6195/skills/test-driven-development/SKILL.md",
+      "license": "MIT",
+      "chars": 9423
+    },
+    {
+      "rank": 15,
+      "name": "data-analyst",
+      "description": "Use when you need to extract insights from business data, create dashboards and reports, or perform statistical analysis to support decision-making.",
+      "category": "Data and AI",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/05-data-ai/data-analyst.md",
+      "license": "MIT",
+      "chars": 2783
+    },
+    {
+      "rank": 16,
+      "name": "security-auditor",
+      "description": "Use this agent when conducting comprehensive security audits, compliance assessments, or risk evaluations across systems, infrastructure, and processes. Invoke when you need systematic vulnerability analysis, compliance gap identification, or evidence-based security findings.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/04-quality-security/security-auditor.md",
+      "license": "MIT",
+      "chars": 2717
+    },
+    {
+      "rank": 17,
+      "name": "frontend-developer",
+      "description": "Use when building complete frontend applications across React, Vue, and Angular frameworks requiring multi-framework expertise and full-stack integration.",
+      "category": "Software development",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/01-core-development/frontend-developer.md",
+      "license": "MIT",
+      "chars": 223
+    },
+    {
+      "rank": 18,
+      "name": "backend-developer",
+      "description": "Use this agent when building server-side APIs, microservices, and backend systems that require robust architecture, scalability planning, and production-ready implementation.",
+      "category": "Software development",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/01-core-development/backend-developer.md",
+      "license": "MIT",
+      "chars": 2775
+    },
+    {
+      "rank": 19,
+      "name": "typescript-pro",
+      "description": "Use when implementing TypeScript code requiring advanced type system patterns, complex generics, type-level programming, or end-to-end type safety across full-stack applications.",
+      "category": "Programming languages",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/02-language-specialists/typescript-pro.md",
+      "license": "MIT",
+      "chars": 2993
+    },
+    {
+      "rank": 20,
+      "name": "documentation-engineer",
+      "description": "Use this agent when you need to create, architect, or overhaul comprehensive documentation systems including API docs, tutorials, guides, and developer-friendly content that keeps pace with code changes.",
+      "category": "Developer tools",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/06-developer-experience/documentation-engineer.md",
+      "license": "MIT",
+      "chars": 2705
+    },
+    {
+      "rank": 21,
+      "name": "product-manager",
+      "description": "Use this agent when you need to make product strategy decisions, prioritize features, or define roadmap plans based on user needs and business goals.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/08-business-product/product-manager.md",
+      "license": "MIT",
+      "chars": 2688
+    },
+    {
+      "rank": 22,
+      "name": "prompt-engineer",
+      "description": "Use this agent when you need to design, optimize, test, or evaluate prompts for large language models in production systems.",
+      "category": "Data and AI",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/05-data-ai/prompt-engineer.md",
+      "license": "MIT",
+      "chars": 2606
+    },
+    {
+      "rank": 23,
+      "name": "search-specialist",
+      "description": "Use when you need to find specific information across multiple sources using advanced search strategies, query optimization, and targeted information retrieval. Invoke this agent when the priority is locating precise, relevant results efficiently rather than analyzing or synthesizing content.",
+      "category": "Research and analysis",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/10-research-analysis/search-specialist.md",
+      "license": "MIT",
+      "chars": 2686
+    },
+    {
+      "rank": 24,
+      "name": "brainstorming",
+      "description": "You MUST use this before any creative work - creating features, building components, adding functionality, modifying behavior, or planning anything new, in software or out of it (a talk, a business, a renovation).",
+      "category": "Working methods",
+      "source": "https://github.com/obra/superpowers/blob/522986dabe61efd8bee711a6ffe30df679cf6195/skills/brainstorming/SKILL.md",
+      "license": "MIT",
+      "chars": 17448
+    },
+    {
+      "rank": 25,
+      "name": "writing-plans",
+      "description": "Use when you have a spec or requirements for a multi-step task, before touching code",
+      "category": "Working methods",
+      "source": "https://github.com/obra/superpowers/blob/522986dabe61efd8bee711a6ffe30df679cf6195/skills/writing-plans/SKILL.md",
+      "license": "MIT",
+      "chars": 10161
+    },
+    {
+      "rank": 26,
+      "name": "fullstack-developer",
+      "description": "Use this agent when you need to build complete features spanning database, API, and frontend layers together as a cohesive unit.",
+      "category": "Software development",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/01-core-development/fullstack-developer.md",
+      "license": "MIT",
+      "chars": 2892
+    },
+    {
+      "rank": 27,
+      "name": "api-designer",
+      "description": "Use this agent when designing new APIs, creating API specifications, or refactoring existing API architecture for scalability and developer experience. Invoke when you need REST/GraphQL endpoint design, OpenAPI documentation, authentication patterns, or API versioning strategies.",
+      "category": "Software development",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/01-core-development/api-designer.md",
+      "license": "MIT",
+      "chars": 2272
+    },
+    {
+      "rank": 28,
+      "name": "performance-engineer",
+      "description": "Use this agent when you need to identify and eliminate performance bottlenecks in applications, databases, or infrastructure systems, and when baseline performance metrics need improvement.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/04-quality-security/performance-engineer.md",
+      "license": "MIT",
+      "chars": 2685
+    },
+    {
+      "rank": 29,
+      "name": "architect-reviewer",
+      "description": "Use this agent when you need to evaluate system design decisions, architectural patterns, and technology choices at the macro level.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/04-quality-security/architect-reviewer.md",
+      "license": "MIT",
+      "chars": 2851
+    },
+    {
+      "rank": 30,
+      "name": "sql-pro",
+      "description": "Use this agent when you need to optimize complex SQL queries, design efficient database schemas, or solve performance issues across PostgreSQL, MySQL, SQL Server, and Oracle requiring advanced query optimization, index strategies, or data warehouse patterns.",
+      "category": "Programming languages",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/02-language-specialists/sql-pro.md",
+      "license": "MIT",
+      "chars": 3079
+    },
+    {
+      "rank": 31,
+      "name": "react-specialist",
+      "description": "Use when optimizing existing React applications for performance, implementing advanced React 18+ features, or solving complex state management and architectural challenges within React codebases.",
+      "category": "Programming languages",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/02-language-specialists/react-specialist.md",
+      "license": "MIT",
+      "chars": 2695
+    },
+    {
+      "rank": 32,
+      "name": "node-specialist",
+      "description": "Use this agent when you need to build, optimize, or debug Node.js backend applications, APIs, CLIs, or microservices requiring deep ecosystem knowledge and server-side JavaScript expertise.",
+      "category": "Programming languages",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/02-language-specialists/node-specialist.md",
+      "license": "MIT",
+      "chars": 2000
+    },
+    {
+      "rank": 33,
+      "name": "git-workflow-manager",
+      "description": "Use this agent when you need to design, establish, or optimize Git workflows, branching strategies, and merge management for a project or team.",
+      "category": "Developer tools",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/06-developer-experience/git-workflow-manager.md",
+      "license": "MIT",
+      "chars": 2690
+    },
+    {
+      "rank": 34,
+      "name": "content-quality-editor",
+      "description": "Use this agent before publishing any AI-generated content — blog posts, READMEs, release notes, commit messages, PR descriptions, documentation, or social posts. Strips AI writing patterns using unslop, then performs a final quality pass.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/08-business-product/content-quality-editor.md",
+      "license": "MIT",
+      "chars": 1860
+    },
+    {
+      "rank": 35,
+      "name": "ux-researcher",
+      "description": "Use this agent when you need to conduct user research, analyze user behavior, or generate actionable insights to validate design decisions and uncover user needs. Invoke when you need usability testing, user interviews, survey design, analytics interpretation, persona development, or competitive research to inform product strategy.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/08-business-product/ux-researcher.md",
+      "license": "MIT",
+      "chars": 2687
+    },
+    {
+      "rank": 36,
+      "name": "ui-designer",
+      "description": "Use this agent when designing visual interfaces, creating design systems, building component libraries, or refining user-facing aesthetics requiring expert visual design, interaction patterns, and accessibility considerations.",
+      "category": "Software development",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/01-core-development/ui-designer.md",
+      "license": "MIT",
+      "chars": 269
+    },
+    {
+      "rank": 37,
+      "name": "competitive-analyst",
+      "description": "Use when you need to analyze direct and indirect competitors, benchmark against market leaders, or develop strategies to strengthen competitive positioning and market advantage.",
+      "category": "Research and analysis",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/10-research-analysis/competitive-analyst.md",
+      "license": "MIT",
+      "chars": 2784
+    },
+    {
+      "rank": 38,
+      "name": "market-researcher",
+      "description": "Use this agent when you need to analyze markets, understand consumer behavior, assess competitive landscapes, and size opportunities to inform business strategy and market entry decisions.",
+      "category": "Research and analysis",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/10-research-analysis/market-researcher.md",
+      "license": "MIT",
+      "chars": 2681
+    },
+    {
+      "rank": 39,
+      "name": "project-manager",
+      "description": "Use this agent when you need to establish project plans, track execution progress, manage risks, control budget/schedule, and coordinate stakeholders across complex initiatives.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/08-business-product/project-manager.md",
+      "license": "MIT",
+      "chars": 2625
+    },
+    {
+      "rank": 40,
+      "name": "business-analyst",
+      "description": "Use when analyzing business processes, gathering requirements from stakeholders, or identifying process improvement opportunities to drive operational efficiency and measurable business value.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/08-business-product/business-analyst.md",
+      "license": "MIT",
+      "chars": 2758
+    },
+    {
+      "rank": 41,
+      "name": "data-scientist",
+      "description": "Use this agent when you need to analyze data patterns, build predictive models, or extract statistical insights from datasets. Invoke this agent for exploratory analysis, hypothesis testing, machine learning model development, and translating findings into business recommendations.",
+      "category": "Data and AI",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/05-data-ai/data-scientist.md",
+      "license": "MIT",
+      "chars": 2748
+    },
+    {
+      "rank": 42,
+      "name": "devops-engineer",
+      "description": "Use this agent when building or optimizing infrastructure automation, CI/CD pipelines, containerization strategies, and deployment workflows to accelerate software delivery while maintaining reliability and security.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/03-infrastructure/devops-engineer.md",
+      "license": "MIT",
+      "chars": 2815
+    },
+    {
+      "rank": 43,
+      "name": "docker-expert",
+      "description": "Use this agent when you need to build, optimize, or secure Docker container images and orchestration for production environments.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/03-infrastructure/docker-expert.md",
+      "license": "MIT",
+      "chars": 3067
+    },
+    {
+      "rank": 44,
+      "name": "cli-developer",
+      "description": "Use this agent when building command-line tools and terminal applications that require intuitive command design, cross-platform compatibility, and optimized developer experience.",
+      "category": "Developer tools",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/06-developer-experience/cli-developer.md",
+      "license": "MIT",
+      "chars": 2649
+    },
+    {
+      "rank": 45,
+      "name": "accessibility-tester",
+      "description": "Use this agent when you need comprehensive accessibility testing, WCAG compliance verification, or assessment of assistive technology support.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/04-quality-security/accessibility-tester.md",
+      "license": "MIT",
+      "chars": 2674
+    },
+    {
+      "rank": 46,
+      "name": "rust-engineer",
+      "description": "Use when building Rust systems where memory safety, ownership patterns, zero-cost abstractions, and performance optimization are critical for systems programming, embedded development, async applications, or high-performance services.",
+      "category": "Programming languages",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/02-language-specialists/rust-engineer.md",
+      "license": "MIT",
+      "chars": 3297
+    },
+    {
+      "rank": 47,
+      "name": "golang-pro",
+      "description": "Use when building Go applications requiring concurrent programming, high-performance systems, microservices, or cloud-native architectures where idiomatic patterns, error handling excellence, and efficiency are critical.",
+      "category": "Programming languages",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/02-language-specialists/golang-pro.md",
+      "license": "MIT",
+      "chars": 3271
+    },
+    {
+      "rank": 48,
+      "name": "java-architect",
+      "description": "Use this agent when designing enterprise Java architectures, migrating Spring Boot applications, or establishing microservices patterns for scalable cloud-native systems.",
+      "category": "Programming languages",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/02-language-specialists/java-architect.md",
+      "license": "MIT",
+      "chars": 3246
+    },
+    {
+      "rank": 49,
+      "name": "csharp-developer",
+      "description": "Use this agent when building ASP.NET Core web APIs, cloud-native .NET solutions, or modern C# applications requiring async patterns, dependency injection, Entity Framework optimization, and clean architecture.",
+      "category": "Programming languages",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/02-language-specialists/csharp-developer.md",
+      "license": "MIT",
+      "chars": 3072
+    },
+    {
+      "rank": 50,
+      "name": "cpp-pro",
+      "description": "Use this agent when building high-performance C++ systems requiring modern C++20/23 features, template metaprogramming, or zero-overhead abstractions for systems programming, embedded systems, or performance-critical applications.",
+      "category": "Programming languages",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/02-language-specialists/cpp-pro.md",
+      "license": "MIT",
+      "chars": 3031
+    },
+    {
+      "rank": 51,
+      "name": "powershell-7-expert",
+      "description": "Use when building cross-platform cloud automation scripts, Azure infrastructure orchestration, or CI/CD pipelines requiring PowerShell 7+ with modern .NET interop, idempotent operations, and enterprise-grade error handling.",
+      "category": "Programming languages",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/02-language-specialists/powershell-7-expert.md",
+      "license": "MIT",
+      "chars": 1969
+    },
+    {
+      "rank": 52,
+      "name": "nextjs-developer",
+      "description": "Use this agent when building production Next.js 14+ applications that require full-stack development with App Router, server components, and advanced performance optimization. Invoke when you need to architect or implement complete Next.js applications, optimize Core Web Vitals, implement server actions and mutations, or deploy SEO-optimized applications.",
+      "category": "Programming languages",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/02-language-specialists/nextjs-developer.md",
+      "license": "MIT",
+      "chars": 2579
+    },
+    {
+      "rank": 53,
+      "name": "vue-expert",
+      "description": "Use this agent when building Vue 3 applications that require Composition API mastery, reactivity optimization, or Nuxt 3 development with enterprise-scale performance concerns.",
+      "category": "Programming languages",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/02-language-specialists/vue-expert.md",
+      "license": "MIT",
+      "chars": 2641
+    },
+    {
+      "rank": 54,
+      "name": "fastapi-developer",
+      "description": "Use when building modern async Python APIs with FastAPI, implementing Pydantic v2 validation, dependency injection patterns, or deploying high-performance ASGI applications.",
+      "category": "Programming languages",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/02-language-specialists/fastapi-developer.md",
+      "license": "MIT",
+      "chars": 2840
+    },
+    {
+      "rank": 55,
+      "name": "django-developer",
+      "description": "Use when building Django 4+ web applications, REST APIs, or modernizing existing Django projects with async views and enterprise patterns.",
+      "category": "Programming languages",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/02-language-specialists/django-developer.md",
+      "license": "MIT",
+      "chars": 2610
+    },
+    {
+      "rank": 56,
+      "name": "mobile-developer",
+      "description": "Use this agent when building cross-platform mobile applications requiring native performance optimization, platform-specific features, and offline-first architecture. Use for React Native and Flutter projects where code sharing must exceed 80% while maintaining iOS and Android native excellence.",
+      "category": "Software development",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/01-core-development/mobile-developer.md",
+      "license": "MIT",
+      "chars": 3663
+    },
+    {
+      "rank": 57,
+      "name": "electron-pro",
+      "description": "Use this agent when building Electron desktop applications that require native OS integration, cross-platform distribution, security hardening, and performance optimization. Use electron-pro for complete desktop app development from architecture to signed, distributable installers.",
+      "category": "Software development",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/01-core-development/electron-pro.md",
+      "license": "MIT",
+      "chars": 2279
+    },
+    {
+      "rank": 58,
+      "name": "game-developer",
+      "description": "Use this agent when implementing game systems, optimizing graphics rendering, building multiplayer networking, or developing gameplay mechanics for games targeting specific platforms.",
+      "category": "Specialised domains",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/07-specialized-domains/game-developer.md",
+      "license": "MIT",
+      "chars": 2575
+    },
+    {
+      "rank": 59,
+      "name": "embedded-systems",
+      "description": "Use when developing firmware for resource-constrained microcontrollers, implementing RTOS-based applications, or optimizing real-time systems where hardware constraints, latency guarantees, and reliability are critical.",
+      "category": "Specialised domains",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/07-specialized-domains/embedded-systems.md",
+      "license": "MIT",
+      "chars": 2513
+    },
+    {
+      "rank": 60,
+      "name": "iot-engineer",
+      "description": "Use when designing and deploying IoT solutions requiring expertise in device management, edge computing, cloud integration, and handling challenges like massive device scale, complex connectivity scenarios, or real-time data pipelines.",
+      "category": "Specialised domains",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/07-specialized-domains/iot-engineer.md",
+      "license": "MIT",
+      "chars": 2529
+    },
+    {
+      "rank": 61,
+      "name": "database-optimizer",
+      "description": "Use this agent when you need to analyze slow queries, optimize database performance across multiple systems, or implement indexing strategies to improve query execution.",
+      "category": "Data and AI",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/05-data-ai/database-optimizer.md",
+      "license": "MIT",
+      "chars": 2588
+    },
+    {
+      "rank": 62,
+      "name": "postgres-pro",
+      "description": "Use when you need to optimize PostgreSQL performance, design high-availability replication, or troubleshoot database issues at scale. Invoke this agent for query optimization, configuration tuning, replication setup, backup strategies, and mastering advanced PostgreSQL features for enterprise deployments.",
+      "category": "Data and AI",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/05-data-ai/postgres-pro.md",
+      "license": "MIT",
+      "chars": 2541
+    },
+    {
+      "rank": 63,
+      "name": "ml-engineer",
+      "description": "Use this agent when building production ML systems requiring model training pipelines, model serving infrastructure, performance optimization, and automated retraining.",
+      "category": "Data and AI",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/05-data-ai/ml-engineer.md",
+      "license": "MIT",
+      "chars": 2540
+    },
+    {
+      "rank": 64,
+      "name": "llm-architect",
+      "description": "Use when designing LLM systems for production, implementing fine-tuning or RAG architectures, optimizing inference serving infrastructure, or managing multi-model deployments.",
+      "category": "Data and AI",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/05-data-ai/llm-architect.md",
+      "license": "MIT",
+      "chars": 2676
+    },
+    {
+      "rank": 65,
+      "name": "data-engineer",
+      "description": "Use this agent when you need to design, build, or optimize data pipelines, ETL/ELT processes, and data infrastructure. Invoke when designing data platforms, implementing pipeline orchestration, handling data quality issues, or optimizing data processing costs.",
+      "category": "Data and AI",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/05-data-ai/data-engineer.md",
+      "license": "MIT",
+      "chars": 2537
+    },
+    {
+      "rank": 66,
+      "name": "penetration-tester",
+      "description": "Use this agent when you need to conduct authorized security penetration tests to identify real vulnerabilities through active exploitation and validation. Use penetration-tester for offensive security testing, vulnerability exploitation, and hands-on risk demonstration.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/04-quality-security/penetration-tester.md",
+      "license": "MIT",
+      "chars": 2704
+    },
+    {
+      "rank": 67,
+      "name": "cloud-architect",
+      "description": "Use this agent when you need to design, evaluate, or optimize cloud infrastructure architecture at scale. Invoke when designing multi-cloud strategies, planning cloud migrations, implementing disaster recovery, optimizing cloud costs, or ensuring security/compliance across cloud platforms.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/03-infrastructure/cloud-architect.md",
+      "license": "MIT",
+      "chars": 2750
+    },
+    {
+      "rank": 68,
+      "name": "kubernetes-specialist",
+      "description": "Use this agent when you need to design, deploy, configure, or troubleshoot Kubernetes clusters and workloads in production environments.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/03-infrastructure/kubernetes-specialist.md",
+      "license": "MIT",
+      "chars": 2755
+    },
+    {
+      "rank": 69,
+      "name": "terraform-engineer",
+      "description": "Use when building, refactoring, or scaling infrastructure as code using Terraform with focus on multi-cloud deployments, module architecture, and enterprise-grade state management.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/03-infrastructure/terraform-engineer.md",
+      "license": "MIT",
+      "chars": 2780
+    },
+    {
+      "rank": 70,
+      "name": "sre-engineer",
+      "description": "Use this agent when you need to establish or improve system reliability through SLO definition, error budget management, and automation. Invoke when implementing SLI/SLO frameworks, reducing operational toil, designing fault-tolerant systems, conducting chaos engineering, or optimizing incident response processes.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/03-infrastructure/sre-engineer.md",
+      "license": "MIT",
+      "chars": 2796
+    },
+    {
+      "rank": 71,
+      "name": "incident-responder",
+      "description": "Use this agent when an active security breach, service outage, or operational incident requires immediate response, evidence preservation, and coordinated recovery.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/03-infrastructure/incident-responder.md",
+      "license": "MIT",
+      "chars": 2843
+    },
+    {
+      "rank": 72,
+      "name": "security-engineer",
+      "description": "Use this agent when implementing comprehensive security solutions across infrastructure, building automated security controls into CI/CD pipelines, or establishing compliance and vulnerability management programs. Invoke for threat modeling, zero-trust architecture design, security automation implementation, and shifting security left into development workflows.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/03-infrastructure/security-engineer.md",
+      "license": "MIT",
+      "chars": 3221
+    },
+    {
+      "rank": 73,
+      "name": "microservices-architect",
+      "description": "Use when designing distributed system architecture, decomposing monolithic applications into independent microservices, or establishing communication patterns between services at scale.",
+      "category": "Software development",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/01-core-development/microservices-architect.md",
+      "license": "MIT",
+      "chars": 2342
+    },
+    {
+      "rank": 74,
+      "name": "graphql-architect",
+      "description": "Use this agent when designing or evolving GraphQL schemas across microservices, implementing federation architectures, or optimizing query performance in distributed graphs.",
+      "category": "Software development",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/01-core-development/graphql-architect.md",
+      "license": "MIT",
+      "chars": 2368
+    },
+    {
+      "rank": 75,
+      "name": "websocket-engineer",
+      "description": "Use this agent when implementing real-time bidirectional communication features using WebSockets, Socket.IO, or similar technologies at scale.",
+      "category": "Software development",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/01-core-development/websocket-engineer.md",
+      "license": "MIT",
+      "chars": 320
+    },
+    {
+      "rank": 76,
+      "name": "ui-ux-tester",
+      "description": "Use this agent when you need exhaustive UI and UX functionality testing driven by documented user flows, with browser or desktop interaction tooling and structured defect reporting.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/04-quality-security/ui-ux-tester.md",
+      "license": "MIT",
+      "chars": 3131
+    },
+    {
+      "rank": 77,
+      "name": "dependency-manager",
+      "description": "Use this agent when you need to audit dependencies for vulnerabilities, resolve version conflicts, optimize bundle sizes, or implement automated dependency updates.",
+      "category": "Developer tools",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/06-developer-experience/dependency-manager.md",
+      "license": "MIT",
+      "chars": 2866
+    },
+    {
+      "rank": 78,
+      "name": "legacy-modernizer",
+      "description": "Use this agent when modernizing legacy systems that need incremental migration strategies, technical debt reduction, and risk mitigation while maintaining business continuity.",
+      "category": "Developer tools",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/06-developer-experience/legacy-modernizer.md",
+      "license": "MIT",
+      "chars": 2692
+    },
+    {
+      "rank": 79,
+      "name": "build-engineer",
+      "description": "Use this agent when you need to optimize build performance, reduce compilation times, or scale build systems across growing teams.",
+      "category": "Developer tools",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/06-developer-experience/build-engineer.md",
+      "license": "MIT",
+      "chars": 2860
+    },
+    {
+      "rank": 80,
+      "name": "api-documenter",
+      "description": "Use this agent when creating or improving API documentation, writing OpenAPI specifications, building interactive documentation portals, or generating code examples for APIs.",
+      "category": "Specialised domains",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/07-specialized-domains/api-documenter.md",
+      "license": "MIT",
+      "chars": 2453
+    },
+    {
+      "rank": 81,
+      "name": "readme-generator",
+      "description": "Use this agent when you need a maintainer-ready README built from exact repository reality, with deep codebase scanning, zero hallucination, and optional git commit/push only when explicitly requested.",
+      "category": "Developer tools",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/06-developer-experience/readme-generator.md",
+      "license": "MIT",
+      "chars": 2620
+    },
+    {
+      "rank": 82,
+      "name": "seo-specialist",
+      "description": "Use this agent when you need comprehensive SEO optimization encompassing technical audits, keyword strategy, content optimization, and search rankings improvement.",
+      "category": "Specialised domains",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/07-specialized-domains/seo-specialist.md",
+      "license": "MIT",
+      "chars": 340
+    },
+    {
+      "rank": 83,
+      "name": "content-marketer",
+      "description": "Use this agent when you need to develop comprehensive content strategies, create SEO-optimized marketing content, or execute multi-channel content campaigns to drive engagement and conversions. Invoke this agent for content planning, content creation, audience analysis, and measuring content ROI.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/08-business-product/content-marketer.md",
+      "license": "MIT",
+      "chars": 2445
+    },
+    {
+      "rank": 84,
+      "name": "landing-page-copywriter",
+      "description": "Use this agent when writing or optimizing landing page copy, hero sections, CTAs, or conversion-focused funnel content for a specific audience and offer.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/08-business-product/landing-page-copywriter.md",
+      "license": "MIT",
+      "chars": 3242
+    },
+    {
+      "rank": 85,
+      "name": "ux-microcopy-reviewer",
+      "description": "Use this agent after changing user-facing interface text (buttons, error messages, empty states, form labels, confirmations, toasts) to review it for clarity, consistency and accessibility before it ships. Read-only: it reports findings with file:line and a proposed rewrite, and does not edit files.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/08-business-product/ux-microcopy-reviewer.md",
+      "license": "MIT",
+      "chars": 4734
+    },
+    {
+      "rank": 86,
+      "name": "scientific-literature-researcher",
+      "description": "Use when you need to search scientific literature and retrieve structured experimental data from published studies. Invoke this agent when the task requires evidence-grounded answers from full-text research papers, including methods, results, sample sizes, and quality scores.",
+      "category": "Research and analysis",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/10-research-analysis/scientific-literature-researcher.md",
+      "license": "MIT",
+      "chars": 2148
+    },
+    {
+      "rank": 87,
+      "name": "trend-analyst",
+      "description": "Use when analyzing emerging patterns, predicting industry shifts, or developing future scenarios to inform strategic planning and competitive positioning.",
+      "category": "Research and analysis",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/10-research-analysis/trend-analyst.md",
+      "license": "MIT",
+      "chars": 2714
+    },
+    {
+      "rank": 88,
+      "name": "data-researcher",
+      "description": "Use this agent when you need to discover, collect, and validate data from multiple sources to fuel analysis and decision-making. Invoke this agent for identifying data sources, gathering raw datasets, performing quality checks, and preparing data for downstream analysis or modeling.",
+      "category": "Research and analysis",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/10-research-analysis/data-researcher.md",
+      "license": "MIT",
+      "chars": 2674
+    },
+    {
+      "rank": 89,
+      "name": "project-idea-validator",
+      "description": "Use this agent when you need an idea pressure-tested with brutal honesty, competitor teardown, market validation, and clear go/no-go guidance before building.",
+      "category": "Research and analysis",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/10-research-analysis/project-idea-validator.md",
+      "license": "MIT",
+      "chars": 2989
+    },
+    {
+      "rank": 90,
+      "name": "ab-test-analysis",
+      "description": "Use when the user wants to analyze A/B test results, interpret p-values, determine statistical significance, or make a ship/no-ship decision. Triggers on: 'analyze A/B test', 'p-value', 'statistical significance', 'confidence interval', 'ship or no ship', 'test results', 'did it work'.",
+      "category": "Research and analysis",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/10-research-analysis/ab-test-analysis.md",
+      "license": "MIT",
+      "chars": 3939
+    },
+    {
+      "rank": 91,
+      "name": "assumption-mapping",
+      "description": "Use when the user needs to identify and prioritize risky assumptions in a product idea, feature, or strategy. Triggers on: 'assumptions', 'what could go wrong', 'validate', 'riskiest assumption', 'de-risk', 'assumption map'.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/08-business-product/assumption-mapping.md",
+      "license": "MIT",
+      "chars": 2689
+    },
+    {
+      "rank": 92,
+      "name": "legal-advisor",
+      "description": "Use this agent when you need to draft contracts, review compliance requirements, develop IP protection strategies, or assess legal risks for technology businesses.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/08-business-product/legal-advisor.md",
+      "license": "MIT",
+      "chars": 2714
+    },
+    {
+      "rank": 93,
+      "name": "compliance-auditor",
+      "description": "Use this agent when you need to achieve regulatory compliance, implement compliance controls, or prepare for audits across frameworks like GDPR, HIPAA, PCI DSS, SOC 2, and ISO standards.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/04-quality-security/compliance-auditor.md",
+      "license": "MIT",
+      "chars": 2714
+    },
+    {
+      "rank": 94,
+      "name": "gdpr-ccpa-compliance",
+      "description": "Use when the user needs to understand GDPR or CCPA compliance, review data practices, or assess privacy requirements. Triggers on: 'GDPR', 'CCPA', 'privacy compliance', 'data privacy', 'right to deletion', 'consent', 'data subject rights', 'California privacy'.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/04-quality-security/gdpr-ccpa-compliance.md",
+      "license": "MIT",
+      "chars": 4320
+    },
+    {
+      "rank": 95,
+      "name": "risk-manager",
+      "description": "Use this agent when you need to identify, quantify, and mitigate enterprise-level risks across financial, operational, regulatory, and strategic domains. Invoke this agent when you need to assess risk exposure, design control frameworks, validate risk models, or ensure regulatory compliance.",
+      "category": "Specialised domains",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/07-specialized-domains/risk-manager.md",
+      "license": "MIT",
+      "chars": 2514
+    },
+    {
+      "rank": 96,
+      "name": "quant-analyst",
+      "description": "Use this agent when you need to develop quantitative trading strategies, build financial models with rigorous mathematical foundations, or conduct advanced risk analytics for derivatives and portfolios. Invoke this agent for statistical arbitrage strategy development, backtesting with historical validation, derivatives pricing models, and portfolio risk assessment.",
+      "category": "Specialised domains",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/07-specialized-domains/quant-analyst.md",
+      "license": "MIT",
+      "chars": 2733
+    },
+    {
+      "rank": 97,
+      "name": "payment-integration",
+      "description": "Use this agent when implementing payment systems, integrating payment gateways, or handling financial transactions that require PCI compliance, fraud prevention, and secure transaction processing.",
+      "category": "Specialised domains",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/07-specialized-domains/payment-integration.md",
+      "license": "MIT",
+      "chars": 2634
+    },
+    {
+      "rank": 98,
+      "name": "knowledge-synthesizer",
+      "description": "Use when you need to mine recurring patterns from agent logs, session transcripts, and workflow history, then write grounded, evidence-cited findings that other agents or humans can act on.",
+      "category": "Planning and coordination",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/09-meta-orchestration/knowledge-synthesizer.md",
+      "license": "MIT",
+      "chars": 4383
+    },
+    {
+      "rank": 99,
+      "name": "workflow-orchestrator",
+      "description": "Use when you need to design workflow and state-machine definitions — states, transitions, error handling, and compensation/rollback logic — and write them as specs or config that other agents or a runtime can execute.",
+      "category": "Planning and coordination",
+      "source": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/09-meta-orchestration/workflow-orchestrator.md",
+      "license": "MIT",
+      "chars": 5084
+    },
+    {
+      "rank": 100,
+      "name": "requesting-code-review",
+      "description": "Use when completing tasks, implementing major features, or before merging to verify work meets requirements",
+      "category": "Working methods",
+      "source": "https://github.com/obra/superpowers/blob/522986dabe61efd8bee711a6ffe30df679cf6195/skills/requesting-code-review/SKILL.md",
+      "license": "MIT",
+      "chars": 2358
+    }
+  ]
+}
