@@ -672,3 +672,108 @@ const quick = require('../src/shared/quicksetup');
     assert.throws(() => quick.plan('nope', hwOf(8, 0), inv()));
   });
 }
+
+// ---------- agent workflows ----------
+const flowsMod = require('../src/main/flows');
+test('workflow repair always starts at the human and ends back at the human', () => {
+  const wf = flowsMod.repair({ nodes: [{ id: 'a', label: 'Researcher', type: 'search', instructions: 'q' }, { id: 'b', label: 'Writer' }, { id: 'B', label: 'Writer' }, { type: 'human_in', id: 'start' }],
+    edges: [{ from: 'start', to: 'a' }, { from: 'a', to: 'b' }, { from: 'b', to: 'a' }, { from: 'x', to: 'b' }] }, { online: false });
+  assert.equal(wf.nodes[0].type, 'human_in');
+  assert.equal(wf.nodes.filter((n) => n.type === 'human_in').length, 1);
+  assert.equal(wf.nodes.filter((n) => n.type === 'human_out').length, 1);
+  assert.ok(!wf.nodes.some((n) => n.type === 'search'), 'offline turns web steps into agents');
+  assert.equal(new Set(wf.nodes.map((n) => n.id)).size, wf.nodes.length, 'unique ids');
+  flowsMod.validate(wf); // no loops, all edges valid
+  for (const n of wf.nodes.filter((x) => x.type === 'agent')) {
+    assert.ok(wf.edges.some((e) => e.to === n.id) && wf.edges.some((e) => e.from === n.id), n.id + ' is connected');
+  }
+  const { levels } = flowsMod.levels(wf);
+  assert.deepEqual(levels[0], ['human']);
+  assert.deepEqual(levels[levels.length - 1], ['answer']);
+  assert.ok(wf.nodes.every((n) => Number.isFinite(n.x) && Number.isFinite(n.y)));
+});
+test('workflow repair keeps web steps online and survives garbage', () => {
+  assert.ok(flowsMod.repair({ nodes: [{ id: 's', type: 'search' }] }, { online: true }).nodes.some((n) => n.type === 'search'));
+  const empty = flowsMod.repair(null);
+  assert.deepEqual(empty.nodes.map((n) => n.type), ['human_in', 'agent', 'human_out']);
+  const fb = flowsMod.repair(flowsMod.fallbackGraph('write a python script', false));
+  flowsMod.validate(fb);
+  assert.ok(fb.nodes.some((n) => n.cap === 'code'));
+  assert.equal(flowsMod.parseJson('noise ```json\n{"a":1}\n``` more').a, 1);
+  assert.equal(flowsMod.parseJson('<think>{x}</think> here {"b":2}').b, 2);
+});
+test('workflow requirements list missing models that fit this PC', () => {
+  const catalog = require('../catalog/models.json');
+  const none = flowsMod.requirements('Build a python web app and translate the docs to German', { installed: [], catalog, ramGB: 33.9, vramGB: 8 });
+  assert.ok(none.caps.includes('code') && none.caps.includes('translation'));
+  assert.ok(none.missing.length >= 1);
+  for (const m of none.missing) { const c = catalog.find((x) => x.id === m.id); assert.ok(c.minRamGB <= 34.4, m.id); }
+  const general = catalog.find((m) => m.id === 'qwen3.5-9b');
+  const some = flowsMod.requirements('Plan a trip to Rome', { installed: [general], catalog, ramGB: 33.9, vramGB: 8 });
+  assert.equal(some.missing.length, 0, 'a strong general model covers chat and reasoning');
+  assert.deepEqual(flowsMod.splitItems('Intro\n1. one\n2. two\n- three'), ['one', 'two', 'three']);
+  assert.deepEqual(flowsMod.splitItems('["a","b"]'), ['a', 'b']);
+});
+test('workflow agents never use autocomplete-only models', () => {
+  const catalog = require('../catalog/models.json');
+  const fim = catalog.find((m) => m.id === 'qwen2.5-coder-1.5b-fim');
+  const r = flowsMod.requirements('write a python script', { installed: [fim], catalog, ramGB: 8, vramGB: 0 });
+  assert.ok(!r.missing.some((m) => /fim/.test(m.id)), 'not recommended');
+  assert.ok(!Object.values(r.have).some((n) => /autocomplete/i.test(n)), 'not counted as a code agent');
+});
+test('workflows always end with a writer agent that delivers the result', () => {
+  const merged = flowsMod.repair({ nodes: [{ id: 'a', label: 'Coder' }, { id: 'b', label: 'Critic', role: 'Reviewer' }, { id: 'm', type: 'merge', label: 'Final assembly' }],
+    edges: [{ from: 'a', to: 'b' }, { from: 'a', to: 'm' }, { from: 'b', to: 'm' }] });
+  flowsMod.validate(merged);
+  const into = merged.edges.filter((e) => e.to === 'answer');
+  assert.equal(into.length, 1);
+  const last = merged.nodes.find((n) => n.id === into[0].from);
+  assert.equal(last.type, 'agent'); assert.equal(last.cap, 'writing');
+  const fine = flowsMod.repair({ nodes: [{ id: 'w', label: 'Writer', role: 'Technical writer' }] });
+  assert.equal(fine.nodes.length, 3, 'a writer already at the end is kept as is');
+  const catalog = require('../catalog/models.json');
+  const r = flowsMod.requirements('write a python app', { installed: [], catalog, ramGB: 33.9, vramGB: 8 });
+  assert.equal(r.missing.find((m) => m.caps.includes('code')).id, 'ornith-1.5-9b', 'a coder is preferred for code');
+});
+test('a workflow runs end to end, passes results along and keeps the last run', async () => {
+  const dir = tmp();
+  const calls = [];
+  const assistant = {
+    router: { pick: () => ({ model: { id: 'm', name: 'Stub' }, reason: 'stub' }) },
+    resolveTarget: () => { throw new Error('no online'); },
+    call: async (target, messages, opts) => { calls.push({ sys: messages[0].content, user: messages[1].content, think: opts.think }); const role = /You are the (.+?) in/.exec(messages[0].content)[1]; return { content: `[${role} done]`, reasoning: '' }; },
+  };
+  const fl = new flowsMod.Flows({ dir, assistant, research: {}, settings: { get: () => ({ offline: false, providers: {} }) }, keys: { get: () => null }, models: { installed: () => [{ id: 'm', name: 'Stub', tasks: ['chat'] }], catalog: () => [] }, log: { add() {} } });
+  const f = fl.create('Test');
+  const wf = flowsMod.repair({ nodes: [{ id: 'a', label: 'Researcher', role: 'Researcher' }, { id: 'b', label: 'Coder', role: 'Coder' }, { id: 'w', label: 'Writer', role: 'Writer' }], edges: [{ from: 'a', to: 'w' }, { from: 'b', to: 'w' }] });
+  fl.save({ ...f, prompt: 'Make a thing', nodes: wf.nodes, edges: wf.edges });
+  const events = [];
+  const r = await fl.run(f.id, '', { onStep: (e) => events.push(e) });
+  assert.equal(r.result, '[Writer done]');
+  const writerCall = calls.find((c) => /Writer/.test(c.sys));
+  assert.match(writerCall.user, /\[Researcher done\]/); assert.match(writerCall.user, /\[Coder done\]/);
+  assert.ok(calls.every((c) => c.think === false), 'hidden thinking is off');
+  assert.ok(events.some((e) => e.node === 'answer' && e.state === 'done'));
+  const saved = fl.get(f.id);
+  assert.equal(saved.lastRun.steps.answer.result, '[Writer done]');
+  assert.deepEqual(fl.openTabs(), [f.id]);
+});
+test('workflow web search, per-item loops and the offline guard', async () => {
+  const dir = tmp();
+  const seen = [];
+  const assistant = { router: { pick: () => ({ model: { id: 'm', name: 'Stub' } }) }, resolveTarget: () => { throw new Error('x'); },
+    call: async (t, messages) => { seen.push(messages[1].content); return { content: /Lister/.test(messages[0].content) ? '1. alpha\n2. beta\n3. gamma' : 'ok' }; } };
+  const settingsObj = { offline: false, providers: {} };
+  const research = { search: async (q) => [{ title: 'T ' + q, url: 'https://example.com/a', snippet: 's' }] };
+  const fl = new flowsMod.Flows({ dir, assistant, research, settings: { get: () => settingsObj }, keys: { get: () => null }, models: { installed: () => [{ id: 'm', name: 'Stub', tasks: ['chat'] }], catalog: () => [] }, log: { add() {} } });
+  const f = fl.create('Web');
+  const wf = flowsMod.repair({ nodes: [{ id: 's', type: 'search', label: 'Search', instructions: 'printers' }, { id: 'l', label: 'Lister', role: 'Lister' }, { id: 'e', label: 'Per item', role: 'Analyst', each: true }, { id: 'w', label: 'Writer', role: 'Writer' }],
+    edges: [{ from: 's', to: 'l' }, { from: 'l', to: 'e' }, { from: 'e', to: 'w' }] }, { online: true });
+  fl.save({ ...f, prompt: 'Compare printers', online: true, nodes: wf.nodes, edges: wf.edges });
+  const r = await fl.run(f.id);
+  assert.equal(r.result, 'ok');
+  assert.match(r.steps.s, /<untrusted/); assert.match(r.steps.s, /T printers/);
+  assert.equal((r.steps.e.match(/## Item/g) || []).length, 3, 'the loop ran once per item');
+  fl.save({ ...fl.get(f.id), online: false });
+  await assert.rejects(fl.run(f.id), /needs Online/);
+});

@@ -12,6 +12,7 @@ import * as activity from './views/activity.js';
 import * as settingsView from './views/settings.js';
 import * as extensionsView from './views/extensions.js';
 import * as automationsView from './views/automations.js';
+import * as flowsView from './views/flows.js';
 import { firstRun } from './views/welcome.js';
 
 const VIEWS = {
@@ -25,6 +26,7 @@ const VIEWS = {
   activity: { mod: activity, icon: 'activity', title: 'Activity', single: true },
   settings: { mod: settingsView, icon: 'settings', title: 'Settings', single: true },
   automations: { mod: automationsView, icon: 'refresh', title: 'Automations', single: true },
+  flows: { mod: flowsView, icon: 'grid', title: 'Workflows', single: true },
   extensions: { mod: extensionsView, icon: 'layers', title: 'Skills and tools', single: true },
 };
 

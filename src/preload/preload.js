@@ -3,7 +3,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 const call = (ch) => (...a) => ipcRenderer.invoke(ch, ...a);
-const EVENTS = new Set(['downloads:update', 'engine:status', 'chat:event', 'agent:confirm', 'log:entry', 'terminal:data', 'terminal:exit', 'models:changed', 'kb:progress', 'media:progress', 'toast', 'update:available', 'update:progress', 'speech:event', 'auto:event', 'browser:blocked']);
+const EVENTS = new Set(['downloads:update', 'engine:status', 'chat:event', 'agent:confirm', 'log:entry', 'terminal:data', 'terminal:exit', 'models:changed', 'kb:progress', 'media:progress', 'toast', 'update:available', 'update:progress', 'speech:event', 'auto:event', 'browser:blocked', 'flows:event']);
 
 const channels = [
   'app:info', 'link:open', 'app:reveal', 'hw:get', 'hw:detect', 'settings:get', 'settings:set',
@@ -27,6 +27,7 @@ const channels = [
   'tune:status', 'tune:installFinetune', 'tune:stop', 'models:quantize', 'models:finetune', 'models:addAdapter', 'models:setAdapter', 'models:removeAdapter',
   'privacy:panic',
   'log:recent', 'session:save', 'session:load', 'update:check', 'update:download', 'update:install',
+  'flows:list', 'flows:get', 'flows:create', 'flows:save', 'flows:remove', 'flows:open', 'flows:setOpen', 'flows:check', 'flows:plan', 'flows:run', 'flows:stop',
 ];
 
 const api = {};

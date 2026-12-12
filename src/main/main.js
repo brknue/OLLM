@@ -80,6 +80,8 @@ function confirm(req) {
 
 const assistant = new Assistant({ extensions, settings, engine, models, router, keys, usage, memory, kb, research, chats, log, hwRef: () => hw, historyDir: P('history'), confirm });
 
+const { Flows } = require('./flows');
+const flows = new Flows({ dir: DATA, assistant, research, settings, keys, models, log });
 const automation = new Automation({ dir: DATA, assistant, research, extensions, chats, log, notify: (title, body) => { if (Notification.isSupported()) new Notification({ title, body }).show(); send('models:changed'); } });
 assistant.automation = automation;
 
@@ -381,6 +383,18 @@ function registerIpc() {
     return out;
   });
   let autoAbort = null;
+  // Agent workflows (Workflows section)
+  handle('flows:list', () => flows.list());
+  handle('flows:get', (id) => flows.get(str(id, 20)));
+  handle('flows:create', (name) => flows.create(str(String(name || ''), 80)));
+  handle('flows:save', (f) => flows.save(f));
+  handle('flows:remove', (id) => flows.remove(str(id, 20)));
+  handle('flows:open', () => flows.openTabs());
+  handle('flows:setOpen', (ids) => flows.setOpen(Array.isArray(ids) ? ids.map((x) => str(x, 20)) : []));
+  handle('flows:check', async (prompt) => { if (!hw) await detectHardware(); return flows.check(str(String(prompt || ''), 20000), hw); });
+  handle('flows:plan', (id) => flows.plan(str(id, 20), { onStep: (e) => send('flows:event', { id, ...e }) }));
+  handle('flows:run', (id, input) => flows.run(str(id, 20), str(String(input || ''), 20000), { onStep: (e) => send('flows:event', { id, ...e }) }));
+  handle('flows:stop', (id) => flows.stop(str(id, 20)));
   handle('auto:workflows', () => automation.listWorkflows());
   handle('auto:templates', () => TEMPLATES);
   handle('auto:saveWorkflow', (wf) => automation.saveWorkflow(wf));

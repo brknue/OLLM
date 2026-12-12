@@ -2,6 +2,11 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [0.2.5] - 2026-12-12
+
+### Added
+- **Workflows**: a new section where you describe a task and a planner agent designs a multi-agent workflow for it, shown on a node canvas (pan, zoom, drag, connect). Every workflow starts with your prompt and ends back with you. The planner first analyses the task (goal, deliverable, subtasks, every agent that could help, risks and checks), then builds the graph: specialist agents with their own instructions and abilities, parallel branches, merges, "repeat for each item" loops, a reviewer and a final writer. Runs fully offline on local models; with **Online** ticked it may also use web search, reading web pages and online agents through your API keys. Before planning it checks which abilities the task needs against your installed models and PC, lists missing models with their size, and downloads them with one click only if you agree. One tab per workflow; all workflows are saved.
+
 ## [0.2.4] - 2026-12-12
 
 ### Added

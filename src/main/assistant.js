@@ -115,10 +115,13 @@ class Assistant {
   }
 
   // One model call with streaming. Returns the provider's result shape (see providers.js).
-  async call(target, messages, { tools, signal, onDelta = () => {}, maxTokens } = {}) {
+  // think: false turns off a local reasoning model's hidden thinking (Qwen3-style templates), so the
+  // whole token budget goes to the answer. Used by workflow agents, which plan explicitly instead.
+  async call(target, messages, { tools, signal, onDelta = () => {}, maxTokens, think } = {}) {
     const s = this.settings.get();
     const params = { temperature: s.temperature };
     if (maxTokens) params.max_tokens = maxTokens;
+    if (think === false && target.provider === 'local') params.chat_template_kwargs = { enable_thinking: false };
     if (target.provider === 'local') {
       const inst = await this.localServer(target.entry, 'chat', !!target.needVision);
       inst.busy = true;

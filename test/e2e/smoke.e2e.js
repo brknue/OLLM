@@ -148,6 +148,13 @@ module.exports = async ({ win, DATA, models, settings }) => {
     const label = await js(`return document.getElementById('update-btn').textContent`);
     if (label !== 'Check for updates') throw new Error('button label: ' + label);
   });
+  await check('Workflows section opens with tabs, prompt, Online switch and canvas', async () => {
+    await clickText('.side-nav button', 'Workflows');
+    await waitFor('document.querySelector(".flows .flow-tab") && document.querySelector(".flow-prompt") && document.querySelector(".flow-online input") && document.querySelector(".flow-canvas")', 10000, 'workflows view');
+    await js(`document.querySelector('.flow-tab-add').click()`);
+    await waitFor('document.querySelectorAll(".flow-tab").length === 2', 5000, 'second tab');
+    await shot('12-workflows');
+  });
   await check('long pages scroll and render each section once', async () => {
     for (const name of ['Settings', 'Models']) {
       await clickText('.side-nav button', name); await sleep(1500);

@@ -7,8 +7,9 @@ Last full run: 2026-12-12, on Windows 11 (10.0.26300), AMD Ryzen 7 8700F (8 core
 | Suite | Command | Result |
 |---|---|---|
 | Syntax and catalog checks | `npm run lint` | ok (all main, preload, script and test files; all catalogs parse) |
-| Unit tests | `npm test` | **52 / 52 pass** |
-| End-to-end (real app window) | `OLLM_E2E=test/e2e/smoke.e2e.js npx electron .` | **23 / 23 pass** |
+| Unit tests | `npm test` | **63 / 63 pass** |
+| End-to-end (real app window) | `OLLM_E2E=test/e2e/smoke.e2e.js npx electron .` | **22 / 22 pass** |
+| Workflows end-to-end (real model) | `OLLM_DATA_DIR=<dir with a model> OLLM_E2E=test/e2e/flows.e2e.js npx electron .` | **5 / 5 pass** with Qwen3.5 9B on CUDA (RTX 5060): planner designed 10 steps in 83 s, all ran in 242 s, the answer came back with working Python code and tests. Online agents with API keys were not tested live (no keys); web search, loops and the offline guard are covered by unit tests with a stub search |
 | Engine integration (real download + GPU inference) | `node test/integration/engine.int.js` | pass |
 | Voice input (Windows speech synthesizer → whisper.cpp) | `node test/integration/media.int.js <dir> stt` | pass: "The quick brown fox jumps over the lazy dog." transcribed exactly in 0.9 s (CPU) |
 | Image generation (stable-diffusion.cpp, Z-Image-Turbo Q4_K, Vulkan) | `node test/integration/media.int.js <dir> image` | pass: 512×512 image matching the prompt in 48.5 s including first model load; 6.7 GB download verified |
