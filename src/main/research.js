@@ -56,7 +56,49 @@ function htmlToText(html) {
 
 class Research {
   // settings(): { searchProvider: 'duckduckgo'|'searxng'|'brave', searxngUrl, offline }, keys: KeyStore
-  constructor({ settings, keys, log }) { this.settings = settings; this.keys = keys; this.log = log; }
+  constructor({ settings, keys, log }) { this.settings = settings; this.keys = keys; this.log = log; this.cache = new Map(); this.ddgPauseUntil = 0; }
+
+  // Keyless search: DuckDuckGo (paused for 10 minutes after a bot check; never bypassed) plus
+  // free APIs that fit the question: Wikipedia always, Stack Overflow for programming, arXiv for
+  // research papers, GitHub for projects and libraries. Results are merged without duplicates.
+  async _keyless(q, count, signal) {
+    const jobs = [];
+    if (Date.now() > this.ddgPauseUntil) jobs.push(this._ddg(q, count, signal).catch((e) => { this.ddgPauseUntil = Date.now() + 10 * 60000; this.log.add('web', 'DuckDuckGo unavailable (' + e.message + '); using other sources for 10 minutes'); return []; }));
+    jobs.push(this._wikipedia(q, 4, signal).catch(() => []));
+    if (/\b(code|error|exception|bug|function|python|javascript|typescript|node|java|c\+\+|c#|rust|go|sql|css|html|react|api|regex|git|npm|pip|powershell|bash|compile)\b/i.test(q)) jobs.push(this._stackoverflow(q, 4, signal).catch(() => []));
+    if (/\b(paper|papers|research|study|studies|arxiv|model|algorithm|neural|theorem|physics|biology|quantum|benchmark)\b/i.test(q)) jobs.push(this._arxiv(q, 4, signal).catch(() => []));
+    if (/\b(github|repo|repository|library|framework|open[- ]source|package|sdk|tool)\b/i.test(q)) jobs.push(this._github(q, 4, signal).catch(() => []));
+    const lists = await Promise.all(jobs);
+    const seen = new Set(), out = [];
+    for (let i = 0; out.length < count && lists.some((l) => l.length > i); i++) for (const l of lists) { const r = l[i]; if (r && !seen.has(r.url)) { seen.add(r.url); out.push(r); } }
+    if (!out.length) throw new Error('No search source answered. Check the internet connection, or set up SearXNG or Brave Search in Settings.');
+    return out.slice(0, count);
+  }
+
+  async _stackoverflow(q, count, signal) {
+    const u = new URL('https://api.stackexchange.com/2.3/search/advanced');
+    for (const [k, v] of Object.entries({ order: 'desc', sort: 'relevance', q, site: 'stackoverflow', pagesize: String(count), filter: 'default' })) u.searchParams.set(k, v);
+    const res = await fetch(u, { signal: signal || AbortSignal.timeout(15000), headers: { 'User-Agent': UA } });
+    if (!res.ok) throw new Error('Stack Exchange HTTP ' + res.status);
+    return ((await res.json()).items || []).map((x) => ({ title: decodeEntities(x.title) + ' (Stack Overflow)', url: x.link, snippet: `${x.answer_count} answers${x.is_answered ? ', answered' : ''} · score ${x.score} · ${(x.tags || []).join(', ')}` }));
+  }
+
+  async _arxiv(q, count, signal) {
+    const u = new URL('https://export.arxiv.org/api/query');
+    u.searchParams.set('search_query', 'all:' + q); u.searchParams.set('max_results', String(count));
+    const res = await fetch(u, { signal: signal || AbortSignal.timeout(20000), headers: { 'User-Agent': UA } });
+    if (!res.ok) throw new Error('arXiv HTTP ' + res.status);
+    const xml = await res.text();
+    return (xml.match(/<entry>[\s\S]*?<\/entry>/g) || []).map((e) => ({ title: decodeEntities(((/<title>([\s\S]*?)<\/title>/.exec(e) || [])[1] || '').replace(/\s+/g, ' ').trim()) + ' (arXiv)', url: ((/<id>([\s\S]*?)<\/id>/.exec(e) || [])[1] || '').trim().replace(/^http:/, 'https:'), snippet: decodeEntities(((/<summary>([\s\S]*?)<\/summary>/.exec(e) || [])[1] || '').replace(/\s+/g, ' ').trim()).slice(0, 300) })).filter((r) => r.url);
+  }
+
+  async _github(q, count, signal) {
+    const u = new URL('https://api.github.com/search/repositories');
+    u.searchParams.set('q', q.replace(/\b(github|repo|repository)\b/gi, '').trim() || q); u.searchParams.set('per_page', String(count));
+    const res = await fetch(u, { signal: signal || AbortSignal.timeout(15000), headers: { 'User-Agent': 'OLLM', Accept: 'application/vnd.github+json' } });
+    if (!res.ok) throw new Error('GitHub HTTP ' + res.status);
+    return ((await res.json()).items || []).map((r) => ({ title: r.full_name + ' (GitHub)', url: r.html_url, snippet: `${r.description || ''} · ${r.stargazers_count} stars · ${r.language || ''} · ${r.license ? r.license.spdx_id : 'no license'}` }));
+  }
 
   _online() { if (this.settings().offline) throw new Error('Offline mode is on: web access is disabled'); }
 
@@ -66,16 +108,16 @@ class Research {
     if (!q) return [];
     const s = this.settings();
     this.log.add('web', 'Search: ' + q);
+    const key = s.searchProvider + '|' + q;
+    const hit = this.cache.get(key);
+    if (hit && Date.now() - hit.t < 15 * 60000) return hit.results.slice(0, count);
     let results;
     if (s.searchProvider === 'brave') results = await this._brave(q, count, signal);
     else if (s.searchProvider === 'searxng') results = await this._searx(q, count, signal, s.searxngUrl);
     else if (s.searchProvider === 'wikipedia') results = await this._wikipedia(q, count, signal);
-    else {
-      try { results = await this._ddg(q, count, signal); } catch (e) {
-        this.log.add('web', 'DuckDuckGo failed (' + e.message + '), using Wikipedia instead');
-        results = await this._wikipedia(q, count, signal);
-      }
-    }
+    else results = await this._keyless(q, count, signal);
+    this.cache.set(key, { t: Date.now(), results });
+    if (this.cache.size > 200) this.cache.delete(this.cache.keys().next().value);
     return results.slice(0, count);
   }
 

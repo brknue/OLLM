@@ -606,3 +606,30 @@ test('scheduler runs due tasks and stores the result as a conversation', async (
   assert.match(a.chats.get(convs[0].id).thread ? '' : JSON.stringify(a.chats.get(convs[0].id).messages), /Here is your digest/);
   void t;
 });
+
+// ---------- keyless search merge, CrbHub tools ----------
+test('keyless search merges sources, pauses DuckDuckGo after a bot check, and caches', async () => {
+  const { Research } = require('../src/main/research');
+  const r = new Research({ settings: () => ({ searchProvider: 'duckduckgo' }), keys: {}, log: fakeLog });
+  let ddgCalls = 0;
+  r._ddg = async () => { ddgCalls++; throw new Error('DuckDuckGo asked for a human check'); };
+  r._wikipedia = async () => [{ title: 'W1', url: 'https://w/1', snippet: '' }, { title: 'W2', url: 'https://w/2', snippet: '' }];
+  r._stackoverflow = async () => [{ title: 'S1', url: 'https://s/1', snippet: '' }, { title: 'dup', url: 'https://w/1', snippet: '' }];
+  r._arxiv = async () => { throw new Error('should not be asked'); };
+  r._github = async () => { throw new Error('should not be asked'); };
+  const res = await r.search('python error in my code');
+  assert.deepEqual(res.map((x) => x.title), ['W1', 'S1', 'W2']);
+  await r.search('another python bug');
+  assert.equal(ddgCalls, 1, 'DuckDuckGo paused after the bot check');
+  r._wikipedia = async () => { throw new Error('should come from cache'); };
+  assert.equal((await r.search('python error in my code')).length, 3);
+});
+test('CrbHub tracker list and host validation', () => {
+  const c = require('../src/main/crbtools');
+  assert.ok(c.isTracker('www.google-analytics.com') && c.isTracker('px.ads.linkedin.com'));
+  assert.ok(!c.isTracker('github.com') && !c.isTracker('analytics.example.org'));
+  assert.equal(c.siteOf('a.b.example.co.uk'), 'example.co.uk');
+  assert.equal(c.cleanHost('https://Example.com/path'), 'example.com');
+  assert.throws(() => c.cleanHost('evil.com; rm -rf /'), /valid host/);
+  assert.equal(c.gradeHeaders(7, 0, []), 'A'); assert.equal(c.gradeHeaders(0, 7, []), 'F');
+});

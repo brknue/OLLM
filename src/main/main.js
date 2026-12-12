@@ -30,6 +30,7 @@ const { LocalApi } = require('./localapi');
 const { Speech } = require('./speech');
 const { Automation, TEMPLATES } = require('./automation');
 const { Tune } = require('./tune');
+const { protectSession, BANNER_CSS } = require('./crbtools');
 
 if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
 app.enableSandbox();
@@ -409,6 +410,20 @@ function registerIpc() {
   });
   handle('models:setAdapter', async (id, p, patch) => { await engine.stopAll(); return models.setAdapter(str(id, 100), str(p, 2000), patch || {}); });
   handle('models:removeAdapter', async (id, p) => { await engine.stopAll(); return models.removeAdapter(str(id, 100), str(p, 2000)); });
+  // Panic (from CrbHub): stop every AI action, the microphone and the engine, forget private
+  // chats and wipe everything browser tabs stored.
+  handle('privacy:panic', async () => {
+    assistant.stopAll();
+    for (const [id, p] of pendingConfirms) { p.resolve(false); pendingConfirms.delete(id); }
+    speech.stopListening();
+    assistant.privateConvs.clear();
+    if (imageAbort) imageAbort.abort();
+    const b = session.fromPartition('persist:browser');
+    await Promise.all([b.clearStorageData(), b.clearCache(), b.clearAuthCache(), b.clearHostResolverCache()]);
+    await engine.stopAll();
+    log.add('security', 'Panic: AI stopped, microphone off, private chats forgotten, browser data wiped, models unloaded');
+    return true;
+  });
   handle('log:recent', (n) => log.recent(Math.min(1000, Number(n) || 300)));
   handle('session:save', (state) => { const s = JSON.stringify(state || {}); if (s.length > 2e6) throw new Error('Session too large'); fs.writeFileSync(P('session.json'), s); return true; });
   handle('session:load', () => readJson(P('session.json'), null));
@@ -507,6 +522,13 @@ function hardenSessions() {
   const browser = session.fromPartition('persist:browser');
   browser.setPermissionRequestHandler((_wc, perm, cb) => cb(['fullscreen', 'clipboard-sanitized-write'].includes(perm)));
   browser.on('will-download', (_e, item) => { log.add('browser', 'Download: ' + item.getFilename()); });
+  // Tracker blocking, HTTPS-only, third-party cookie stripping (from CrbHub).
+  protectSession(browser, () => ({ blockTrackers: settings.get('browserBlockTrackers'), httpsOnly: settings.get('browserHttpsOnly'), blockThirdPartyCookies: settings.get('browserBlockThirdPartyCookies') }),
+    (id, n, host) => send('browser:blocked', { id, n, host }));
+  app.on('web-contents-created', (_e, wc) => {
+    if (wc.getType() !== 'webview') return;
+    wc.on('dom-ready', () => { if (settings.get('browserHideBanners')) wc.insertCSS(BANNER_CSS, { cssOrigin: 'user' }).catch(() => {}); });
+  });
 }
 
 app.whenReady().then(async () => {

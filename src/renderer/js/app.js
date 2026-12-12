@@ -229,6 +229,12 @@ function websitesMenu(e) {
 }
 
 // ---------- agent approvals and emergency stop ----------
+async function panic() {
+  await guard(() => api['privacy:panic']());
+  app.running.clear(); $('estop').hidden = true; renderTabs();
+  toast('Panic: everything stopped, microphone off, private chats forgotten, browser data wiped');
+}
+
 function setupConfirm() {
   api.on('agent:confirm', async (req) => {
     const body = h('div.confirm',
@@ -238,6 +244,7 @@ function setupConfirm() {
     const ok = await modal('The agent wants to act', body, [{ label: 'Decline', value: false }, { label: req.destructive ? 'Run it anyway' : 'Allow once', value: true, primary: !req.destructive, danger: req.destructive }]);
     api['agent:confirm-reply'](req.id, ok === true);
   });
+  $('panic').addEventListener('click', panic);
   $('estop').addEventListener('click', async () => { await api['chat:stopAll'](); await guard(() => api['media:stop']()); toast('Stopped all AI actions'); });
 }
 export function setRunning(tabId, on) {
@@ -249,16 +256,16 @@ export function setRunning(tabId, on) {
 // ---------- shortcuts ----------
 const DEFAULT_KEYS = {
   newTab: 'Ctrl+T', closeTab: 'Ctrl+W', reopenTab: 'Ctrl+Shift+T', nextTab: 'Ctrl+Tab', prevTab: 'Ctrl+Shift+Tab', search: 'Ctrl+K',
-  sidebar: 'Ctrl+B', settings: 'Ctrl+,', terminal: 'Ctrl+`', split: 'Ctrl+\\', stop: 'Ctrl+Shift+X', models: 'Ctrl+M',
+  sidebar: 'Ctrl+B', settings: 'Ctrl+,', terminal: 'Ctrl+`', split: 'Ctrl+\\', stop: 'Ctrl+Shift+X', models: 'Ctrl+M', panic: 'Ctrl+Shift+P',
 };
-export const SHORTCUT_LABELS = { newTab: 'New chat tab', closeTab: 'Close tab', reopenTab: 'Reopen closed tab', nextTab: 'Next tab', prevTab: 'Previous tab', search: 'Search', sidebar: 'Toggle sidebar', settings: 'Settings', terminal: 'New terminal', split: 'Toggle split view', stop: 'Emergency stop', models: 'Models' };
+export const SHORTCUT_LABELS = { newTab: 'New chat tab', closeTab: 'Close tab', reopenTab: 'Reopen closed tab', nextTab: 'Next tab', prevTab: 'Previous tab', search: 'Search', sidebar: 'Toggle sidebar', settings: 'Settings', terminal: 'New terminal', split: 'Toggle split view', stop: 'Emergency stop', models: 'Models', panic: 'Panic' };
 export function shortcuts() { return { ...DEFAULT_KEYS, ...((app.settings && app.settings.shortcuts) || {}) }; }
 export function comboOf(e) { return [e.ctrlKey || e.metaKey ? 'Ctrl' : '', e.altKey ? 'Alt' : '', e.shiftKey ? 'Shift' : '', e.key.length === 1 ? e.key.toUpperCase() : e.key].filter(Boolean).join('+'); }
 const ACTIONS = {
   newTab: () => open('chat'), closeTab: () => { const t = app.tabs.find((x) => x.id === app.active); if (t && !t.pinned) closeTab(t.id); }, reopenTab: restoreClosed,
   nextTab: () => cycle(1), prevTab: () => cycle(-1), search: globalSearch, sidebar: toggleSidebar, settings: () => open('settings'), terminal: () => open('terminal'),
   split: () => { if (app.split) app.split = null; else { const other = app.tabs.find((t) => t.id !== app.active); if (other) app.split = other.id; } renderPanes(); renderTabs(); },
-  stop: () => $('estop').click(), models: () => open('models'),
+  stop: () => $('estop').click(), models: () => open('models'), panic: () => panic(),
 };
 function cycle(d) { const i = app.tabs.findIndex((t) => t.id === app.active); const n = app.tabs[(i + d + app.tabs.length) % app.tabs.length]; if (n) activate(n.id); }
 function toggleSidebar() { document.body.classList.toggle('no-sidebar'); localStorage.setItem('sidebar', document.body.classList.contains('no-sidebar') ? 'off' : 'on'); }

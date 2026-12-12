@@ -19,10 +19,13 @@ export function create(tab, app) {
   const addr = h('input.input.addr', { placeholder: 'Search or enter an address', 'aria-label': 'Address', spellcheck: false });
   const star = iconBtn('star', 'Bookmark this page', () => toggleBookmark());
   const view = h('webview', { src: HOME, partition: 'persist:browser', allowpopups: false });
+  const shield = h('span.badge', { title: 'Trackers and ads blocked on this page (Settings > Privacy and network)' }, '0 blocked');
+  const offBlocked = api.on('browser:blocked', (b) => { try { if (b.id === view.getWebContentsId()) { shield.textContent = b.n + ' blocked'; shield.title = 'Last blocked: ' + b.host; } } catch { /* not attached yet */ } });
+  view.addEventListener('did-start-navigation', (e) => { if (e.isMainFrame) shield.textContent = '0 blocked'; });
   const bar = h('div.toolbar',
     iconBtn('arrowLeft', 'Back', () => view.canGoBack() && view.goBack()), iconBtn('arrowRight', 'Forward', () => view.canGoForward() && view.goForward()),
     iconBtn('refresh', 'Reload', () => view.reload()), addr, star, iconBtn('bookmark', 'Bookmarks', (e) => showBookmarks(e)),
-    iconBtn('chat', 'Ask about this page', () => askPage()), iconBtn('external', 'Open in your browser', () => { const u = view.getURL(); if (/^https?:/.test(u)) openLink(u); }));
+    shield, iconBtn('chat', 'Ask about this page', () => askPage()), iconBtn('external', 'Open in your browser', () => { const u = view.getURL(); if (/^https?:/.test(u)) openLink(u); }));
   const empty = h('div.home', h('h1', 'Browse'), h('p.muted', 'Pages open in an isolated browser session. "Ask about this page" sends the page text to a chat.'));
   el.append(bar, view);
   if (!tab.state.url) el.append(empty);
@@ -74,5 +77,6 @@ export function create(tab, app) {
     state: () => ({ url: tab.state.url || '' }),
     onShow: () => { if (!tab.state.url) addr.focus(); },
     focus: (st) => { if (st && st.url) go(st.url); },
+    dispose: offBlocked,
   };
 }

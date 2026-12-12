@@ -19,9 +19,15 @@ export function create(tab, app) {
     inner.append(section('Privacy and network',
       toggle('Offline mode', s.offline, (v) => set({ offline: v }, v ? 'Offline: nothing will leave this computer' : 'Online features enabled'), 'Blocks online models, web search, page reading and update checks. Local models keep working.'),
       toggle('Let Auto use online models when no local model fits', s.allowAutoCloud, (v) => set({ allowAutoCloud: v }), 'Off by default: online models are only used when you pick one in the chat.'),
-      h('div.row', h('span', 'Web search'), select([{ value: 'duckduckgo', label: 'DuckDuckGo (no key, may be rate limited)' }, { value: 'wikipedia', label: 'Wikipedia only' }, { value: 'searxng', label: 'SearXNG (your instance)' }, { value: 'brave', label: 'Brave Search API (your key)' }], s.searchProvider, (v) => set({ searchProvider: v }).then(render), 'Search provider')),
+      h('div.row', h('span', 'Web search'), select([{ value: 'duckduckgo', label: 'Automatic, no key (DuckDuckGo, Wikipedia, Stack Overflow, arXiv, GitHub)' }, { value: 'wikipedia', label: 'Wikipedia only' }, { value: 'searxng', label: 'SearXNG (your instance)' }, { value: 'brave', label: 'Brave Search API (your key)' }], s.searchProvider, (v) => set({ searchProvider: v }).then(render), 'Search provider')),
       s.searchProvider === 'searxng' ? h('label.field', h('span', 'SearXNG address'), h('input.input', { value: s.searxngUrl, placeholder: 'https://searx.example.org', onchange: (e) => set({ searxngUrl: e.target.value.trim() }) })) : null,
-      s.searchProvider === 'brave' ? keyRow('brave', 'Brave Search API key', keys, 'https://api-dashboard.search.brave.com/app/keys') : null));
+      s.searchProvider === 'brave' ? keyRow('brave', 'Brave Search API key', keys, 'https://api-dashboard.search.brave.com/app/keys') : null,
+      h('h3', { style: { marginTop: '14px' } }, 'Browser tabs (protection from CrbHub)'),
+      toggle('Block trackers and ads', s.browserBlockTrackers, (v) => set({ browserBlockTrackers: v })),
+      toggle('HTTPS only', s.browserHttpsOnly, (v) => set({ browserHttpsOnly: v }), 'Upgrades plain http links to https.'),
+      toggle('Strip third-party cookies', s.browserBlockThirdPartyCookies, (v) => set({ browserBlockThirdPartyCookies: v }), 'Also trims cross-site referrers and sends Do-Not-Track and Global Privacy Control.'),
+      toggle('Hide cookie banners', s.browserHideBanners, (v) => set({ browserHideBanners: v }), 'Hidden with CSS only; nothing is accepted for you.'),
+      h('p.muted.small', 'Panic (top right, Ctrl+Shift+P) stops all AI, turns off the microphone, forgets private chats and wipes browser-tab data.')));
 
     const modeNotes = { read: 'The agent can read files in your workspaces and search the web. It cannot change anything.', ask: 'Reading is allowed; every change, command and web request asks you first.', workspace: 'The agent may read and change files inside your workspace folders. Commands ask first.', full: 'The agent may act anywhere on this computer. Destructive commands and writes outside workspaces still ask.', custom: 'Choose for each kind of action.' };
     const perm = section('Agent permissions',

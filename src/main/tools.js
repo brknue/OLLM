@@ -50,6 +50,9 @@ const TOOL_DEFS = [
   { name: 'run_command', kind: 'command', description: 'Run a shell command (PowerShell on Windows, bash elsewhere) and return its output. Times out after 120 seconds.', parameters: { command: { type: 'string' }, cwd: { type: 'string', description: 'Working directory, default the workspace' } }, required: ['command'] },
   { name: 'web_search', kind: 'web', description: 'Search the web. Returns titles, URLs and snippets.', parameters: { query: { type: 'string' } }, required: ['query'] },
   { name: 'fetch_url', kind: 'web', description: 'Fetch a web page and return its readable text.', parameters: { url: { type: 'string' } }, required: ['url'] },
+  { name: 'hash_file', kind: 'fs_read', description: 'Compute SHA-256, SHA-1 and MD5 of a file (to verify downloads).', parameters: { path: { type: 'string' } }, required: ['path'] },
+  { name: 'dns_lookup', kind: 'web', description: 'Read the public DNS records (A, AAAA, MX, TXT, NS, CNAME, SOA, CAA) of a domain.', parameters: { host: { type: 'string' } }, required: ['host'] },
+  { name: 'inspect_website', kind: 'web', description: 'Security check of a public website: security headers grade, cookie flags, technologies, TLS certificate and expiry.', parameters: { url: { type: 'string' } }, required: ['url'] },
   { name: 'use_skill', kind: 'skill', description: 'Load the full instructions of one of the enabled skills listed in the system prompt.', parameters: { name: { type: 'string' } }, required: ['name'] },
   { name: 'remember', kind: 'memory', description: 'Save a short fact about the user or project to long-term memory.', parameters: { text: { type: 'string' } }, required: ['text'] },
 ];
@@ -273,6 +276,25 @@ class ToolRunner {
     const page = await this.ctx.research.fetchPage(String(url), { signal: this.ctx.signal });
     this.tainted = true;
     return wrapUntrusted('web page ' + page.url, `Title: ${page.title}\n\n${page.text.slice(0, 30000)}`);
+  }
+
+  async _hash_file({ path: p }) {
+    const { abs } = this.resolvePath(p);
+    const algos = ['sha256', 'sha1', 'md5'].map((a) => crypto.createHash(a));
+    await new Promise((res, rej) => fs.createReadStream(abs).on('data', (d) => algos.forEach((h) => h.update(d))).on('error', rej).on('end', res));
+    return `${abs}\nSHA-256 ${algos[0].digest('hex')}\nSHA-1   ${algos[1].digest('hex')}\nMD5     ${algos[2].digest('hex')}`;
+  }
+
+  async _dns_lookup({ host }) {
+    const r = await require('./crbtools').dnsLookup(host);
+    this.tainted = true;
+    return wrapUntrusted('DNS ' + r.host, Object.entries(r.records).filter(([, v]) => v.length).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join('\n') || 'No records');
+  }
+
+  async _inspect_website({ url }) {
+    const r = await require('./crbtools').inspectWebsite(String(url));
+    this.tainted = true;
+    return wrapUntrusted('website check ' + url, JSON.stringify(r, null, 1).slice(0, 12000));
   }
 
   _use_skill({ name }) {
