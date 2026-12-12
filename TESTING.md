@@ -7,12 +7,19 @@ Last full run: 2026-12-12, on Windows 11 (10.0.26300), AMD Ryzen 7 8700F (8 core
 | Suite | Command | Result |
 |---|---|---|
 | Syntax and catalog checks | `npm run lint` | ok (all main, preload, script and test files; all catalogs parse) |
-| Unit tests | `npm test` | **41 / 41 pass** |
-| End-to-end (real app window) | `OLLM_E2E=test/e2e/smoke.e2e.js npx electron .` | **17 / 17 pass** |
+| Unit tests | `npm test` | **52 / 52 pass** |
+| End-to-end (real app window) | `OLLM_E2E=test/e2e/smoke.e2e.js npx electron .` | **23 / 23 pass** |
 | Engine integration (real download + GPU inference) | `node test/integration/engine.int.js` | pass |
 | Voice input (Windows speech synthesizer → whisper.cpp) | `node test/integration/media.int.js <dir> stt` | pass: "The quick brown fox jumps over the lazy dog." transcribed exactly in 0.9 s (CPU) |
 | Image generation (stable-diffusion.cpp, Z-Image-Turbo Q4_K, Vulkan) | `node test/integration/media.int.js <dir> image` | pass: 512×512 image matching the prompt in 48.5 s including first model load; 6.7 GB download verified |
-| Packaged app self-test | `OLLM_SMOKE=1 release/win-unpacked/OLLM.exe` | pass: terminal, UI, 17 models, 4 engines, secure key storage |
+| Packaged app self-test | `OLLM_SMOKE=1 <packaged app>` | pass on Windows, Linux (AppImage, CI) and macOS (dmg, CI): speech engine, terminal, UI, catalog, engines |
+| Engines on this PC | `node test/integration/engine.int.js <dir> vulkan\|cpu` | Vulkan 158 tok/s, CPU-only 132 tok/s (Qwen3 0.6B), CUDA 13 262 tok/s |
+| Provider protocols | `node test/integration/providers.int.js` | 8/8: OpenAI and Anthropic protocols against llama-server — streaming, usage, tool calls, tool-result round trip, wrong-key error |
+| Speech | `ELECTRON_RUN_AS_NODE=1 npx electron test/integration/speech.int.js` | Kokoro speech transcribed back word for word by whisper; wake phrase detected, unrelated sentence ignored; denoiser runs |
+| Video | `node test/integration/create.int.js <dir> video` | Wan 2.2 TI2V 5B: valid WebM (25 frames, 512×320) in 7.7 min on RTX 5060 |
+| 3D | `node test/integration/create.int.js <dir> model3d` | TRELLIS.2: valid textured GLB (6.2 MB) in 109 s |
+| Conversion and fine-tuning | `node test/integration/tune.int.js <dir> <model> finetune` | Q4_0 → Q8_0 in 3 s; fine-tune of Qwen3 0.6B (1 epoch, CPU) in 69 s, loss 0.36 → 0.28, output measurably shifted toward the training text |
+| LoRA | adapter test | scale 0 reproduces the base model exactly, scale 1 changes the output |
 | Installer | silent install, run, uninstall (see below) | pass |
 | Dependency audit | `npm audit --omit=dev` | 0 vulnerabilities |
 
@@ -36,6 +43,14 @@ Boot and welcome dialog; home screen; opening Models, Images, Code, Terminal, Br
 
 ### Installer test (this PC)
 `OLLM-Setup-0.1.0.exe /S /D=%LOCALAPPDATA%\OLLM-installtest`: exit 0, `OLLM.exe` present, desktop shortcut (OneDrive Desktop) and Start menu shortcut created, uninstall entry registered in HKCU, installed app self-test passed. Uninstall `/S`: exit 0, program, shortcuts and registry entry removed, user data kept (the default answer to "delete your data?" is No).
+
+## Bugs found and fixed in 0.2 testing
+11. Chat events that arrived before the run id was known were dropped (new chats lost their id; Team answers did not show) → the page now creates the run id.
+12. Electron forbids external buffers, so sherpa-onnx audio failed inside the app → request copies (`enableExternalBuffer: false`).
+13. `--lora-scaled FNAME:SCALE` is ambiguous with Windows drive letters → adapters load with `--lora` and scales are set over HTTP.
+14. CI tool builds would have used the runner's CPU features (crash risk on other CPUs) → portable builds with runtime CPU variants.
+15. pdf.js 6 moved `destroy()` to the loading task → fixed.
+16. Unknown model names on the local API returned 500 → 400.
 
 ## Bugs found and fixed during testing
 1. Engine archives failed to unpack when Git's GNU `tar` came first in PATH (it reads `C:` as a host) → always use Windows' own `System32\tar.exe`.
@@ -68,10 +83,10 @@ Boot and welcome dialog; home screen; opening Models, Images, Code, Terminal, Br
 Downloads through OLLM's verified downloader on this connection: Qwen3.5 9B (6.6 GB incl. projector) in 177 s, including SHA-256 verification. The packaged app's interface bundle is 1.16 MB; the installer is 123 MB.
 
 ## Not verified (no hardware or not run)
-- AMD and Intel GPUs (Vulkan path is chosen by rule; Vulkan engine itself was run on this NVIDIA card), CPU-only PCs with little RAM, Windows 10, ARM64 Windows.
-- Linux and macOS (code paths exist, no packaging, not run).
+- AMD and Intel GPUs themselves: the Vulkan engine (their path) and the CPU-only engine were both verified on this PC, but not on that hardware. CPU-only PCs with little RAM, Windows 10, ARM64 Windows.
+- Linux and macOS beyond the packaged self-test in CI (no desktop testing on those systems); video, music and 3D components are Windows-only.
 - FLUX.2 klein 4B image model (Z-Image-Turbo was tested), larger Whisper models (base was tested).
-- Online providers with real keys (no keys available; protocol code is unit-tested, connection test is in Settings).
+- Online providers with real cloud keys (no keys available). Both wire protocols were verified end to end against a real server (llama-server); the connection test in Settings checks a real key.
 - Auto-update from one published version to the next (needs two releases).
 - Very large knowledge bases (tens of thousands of files) and multi-hour agent runs.
 - Memory usage over long sessions was observed only informally.

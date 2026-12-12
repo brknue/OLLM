@@ -30,6 +30,16 @@
           dl.textContent = 'Download OLLM ' + latest.tag_name.replace(/^v/, '') + ' for Windows';
           note.textContent = 'Windows 10 and 11, 64-bit · ' + Math.round(exe.size / 1048576) + ' MB installer · free and open source (Apache 2.0) · no account, no telemetry.';
         }
+        var other = document.getElementById('dlother');
+        var extra = (latest.assets || []).filter(function (a) { return /\.(AppImage|dmg)$/.test(a.name); });
+        if (other && extra.length) {
+          other.appendChild(document.createTextNode('Also for '));
+          extra.forEach(function (a, i) {
+            var l = document.createElement('a'); l.href = a.browser_download_url;
+            l.textContent = /AppImage/.test(a.name) ? 'Linux (AppImage)' : /arm64/.test(a.name) ? 'macOS Apple Silicon' : 'macOS Intel';
+            other.appendChild(l); other.appendChild(document.createTextNode(i < extra.length - 1 ? ' · ' : ''));
+          });
+        }
       }
       if (list) rels.filter(function (r) { return !r.draft; }).slice(0, 5).forEach(function (r) {
         var li = document.createElement('li');
