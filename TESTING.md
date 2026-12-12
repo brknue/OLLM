@@ -17,6 +17,7 @@ Last full run: 2026-12-12, on Windows 11 (10.0.26300), AMD Ryzen 7 8700F (8 core
 | Provider protocols | `node test/integration/providers.int.js` | 8/8: OpenAI and Anthropic protocols against llama-server — streaming, usage, tool calls, tool-result round trip, wrong-key error |
 | Speech | `ELECTRON_RUN_AS_NODE=1 npx electron test/integration/speech.int.js` | Kokoro speech transcribed back word for word by whisper; wake phrase detected, unrelated sentence ignored; denoiser runs |
 | Video | `node test/integration/create.int.js <dir> video` | Wan 2.2 TI2V 5B: valid WebM (25 frames, 512×320) in 7.7 min on RTX 5060 |
+| Music | `node test/integration/create.int.js <dir> music` | ACE-Step 1.5 (CI-built acestep.cpp): valid 20 s MP3 instrumental in 68 s |
 | 3D | `node test/integration/create.int.js <dir> model3d` | TRELLIS.2: valid textured GLB (6.2 MB) in 109 s |
 | Conversion and fine-tuning | `node test/integration/tune.int.js <dir> <model> finetune` | Q4_0 → Q8_0 in 3 s; fine-tune of Qwen3 0.6B (1 epoch, CPU) in 69 s, loss 0.36 → 0.28, output measurably shifted toward the training text |
 | LoRA | adapter test | scale 0 reproduces the base model exactly, scale 1 changes the output |
