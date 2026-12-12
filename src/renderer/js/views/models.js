@@ -104,6 +104,11 @@ export function create(tab, app) {
       h('div.muted', 'Speech to text on this computer. Read-aloud uses your system voices.'), ...dlBar('media:whisper'), ...dlBar('media:ggml')),
       mediaSt.stt.installed ? null : select(mediaSt.stt.catalog.map((c) => ({ value: c.id, label: `${c.name} (${fmtBytes(c.size)})` })), 'whisper-base', (v) => { med.dataset.stt = v; }, 'Speech model'),
       mediaSt.stt.installed ? null : btn('Install', async () => { toast('Installing voice input…'); setTimeout(render, 600); await guard(() => api['media:installStt'](med.dataset.stt || 'whisper-base'), 'Voice input installed'); render(); }, { small: true })));
+    const sp = await api['speech:status']();
+    for (const c of sp.components) med.append(h('div.list-item', h('div.list-main', h('strong', c.name), ' ', c.installed ? h('span.badge.ok', 'installed') : null,
+      h('div.muted', `${fmtBytes(c.size)} · ${LICENSE[c.license] || c.license} · ` + ({ kokoro: 'natural read-aloud voices', vad: 'needed for voice conversation', kws: 'optional wake word', gtcrn: 'noise removal for recordings' }[c.id] || '')), ...dlBar('speech:' + c.id)),
+      c.installed ? (c.id === 'gtcrn' ? btn('Clean a recording', async () => { const out = await guard(() => api['speech:denoiseFile']()); if (out) toast('Saved ' + out); }, { small: true }) : null)
+        : btn('Install', async () => { setTimeout(render, 500); await guard(() => api['speech:install']([c.id]), c.name + ' installed'); render(); }, { small: true, disabled: !sp.available })));
     med.append(h('div.list-item', h('div.list-main', h('strong', 'Image generation (stable-diffusion.cpp)'), ' ', mediaSt.image.installed ? h('span.badge.ok', 'installed') : null,
       h('div.muted', mediaSt.image.catalog.map((c) => `${c.name}: ${fmtBytes(c.size)}, ${LICENSE[c.license] || c.license}, ~${c.recVramGB} GB video memory recommended`).join(' · ')), ...dlBar('media:sd'), ...dlBar('media:cudart'), ...dlBar('media:z-image'), ...dlBar('media:flux')),
       mediaSt.image.installed ? btn('Open image studio', () => app.open('images'), { small: true }) : select(mediaSt.image.catalog.map((c) => ({ value: c.id, label: c.name })), 'z-image-turbo', (v) => { med.dataset.img = v; }, 'Image model'),

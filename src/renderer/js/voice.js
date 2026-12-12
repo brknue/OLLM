@@ -33,3 +33,21 @@ export function toWav(samples, rate) {
   for (let i = 0; i < n; i++) { const v = Math.max(-1, Math.min(1, samples[i])); view.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true); }
   return new Uint8Array(view.buffer);
 }
+
+// Streams the microphone as 16 kHz mono Float32 chunks (as bytes) until the returned stop() is called.
+export async function startMicStream(onChunk) {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+  const ctx = new AudioContext({ sampleRate: 16000 });
+  const src = ctx.createMediaStreamSource(stream);
+  const proc = ctx.createScriptProcessor(4096, 1, 1); // shortcut: deprecated but universal; move to AudioWorklet if Chromium drops it
+  proc.onaudioprocess = (e) => { const f = Float32Array.from(e.inputBuffer.getChannelData(0)); onChunk(new Uint8Array(f.buffer)); };
+  src.connect(proc); proc.connect(ctx.destination);
+  return () => { proc.disconnect(); src.disconnect(); stream.getTracks().forEach((t) => t.stop()); ctx.close(); };
+}
+
+// Plays WAV bytes; resolves when playback ends.
+export function playWav(bytes) {
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
+  const a = new Audio(url);
+  return new Promise((resolve) => { const done = () => { URL.revokeObjectURL(url); resolve(); }; a.onended = done; a.onerror = done; a.play().catch(done); });
+}

@@ -83,6 +83,16 @@ export function create(tab, app) {
     keysSec.append(btn('Reset to defaults', () => set({ shortcuts: {} }).then(render), { small: true }));
     inner.append(keysSec);
 
+    const sp = await api['speech:status']();
+    const kokoro = sp.components.find((c) => c.id === 'kokoro');
+    inner.append(section('Voice',
+      h('p.muted.small', kokoro && kokoro.installed ? 'Answers are read aloud with Kokoro, on this computer.' : 'Install "Kokoro voices" in Models > Voice and images for natural local voices; until then the Windows voices are used.'),
+      h('div.row', h('span', 'Voice number (0–102)'), h('input.input', { type: 'number', min: 0, max: 102, value: s.ttsVoice, style: { width: '90px' }, onchange: (e) => set({ ttsVoice: parseInt(e.target.value, 10) || 0 }) }),
+        h('span', 'Speed'), h('input.input', { type: 'number', min: 0.5, max: 2, step: 0.1, value: s.ttsSpeed, style: { width: '90px' }, onchange: (e) => set({ ttsSpeed: Number(e.target.value) || 1 }) }),
+        btn('Test voice', async () => { const w = await guard(() => api['speech:speak']('Hello. This is how I sound.')); if (w) { const { playWav } = await import('../voice.js'); playWav(w); } }, { small: true, disabled: !(kokoro && kokoro.installed) })),
+      toggle('Wake word', s.wakeWordEnabled, (v) => set({ wakeWordEnabled: v }, v ? 'Wake word on: it listens only while voice conversation is active in a chat' : 'Wake word off'), 'Off by default. When on, voice conversation waits for the wake phrase before each request. Detection runs on this computer; audio is never saved or sent.'),
+      h('label.field', h('span', 'Wake phrase (English words)'), h('input.input', { value: s.wakePhrase, onchange: (e) => set({ wakePhrase: e.target.value.trim() }) }))));
+
     const la = await api['localapi:status']();
     const keyBox = h('code', { style: { userSelect: 'all', wordBreak: 'break-all' } }, la.key);
     const portIn = h('input.input', { type: 'number', min: 1024, max: 65535, value: la.port, style: { width: '120px' } });

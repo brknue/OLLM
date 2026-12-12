@@ -43,7 +43,7 @@ jobs:
       - run: npm run dist:win
       - name: Self-test the packaged app
         shell: bash
-        run: OLLM_SMOKE=1 ./release/win-unpacked/OLLM.exe | grep -a 'OLLM_SMOKE {"pty":true,"ui":true'
+        run: OLLM_SMOKE=1 ./release/win-unpacked/OLLM.exe | grep -a 'OLLM_SMOKE {"speech":true,"pty":true,"ui":true'
       - uses: actions/upload-artifact@v7
         with:
           name: OLLM-windows-test-build

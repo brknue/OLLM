@@ -3,7 +3,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 const call = (ch) => (...a) => ipcRenderer.invoke(ch, ...a);
-const EVENTS = new Set(['downloads:update', 'engine:status', 'chat:event', 'agent:confirm', 'log:entry', 'terminal:data', 'terminal:exit', 'models:changed', 'kb:progress', 'media:progress', 'toast', 'update:available', 'update:progress']);
+const EVENTS = new Set(['downloads:update', 'engine:status', 'chat:event', 'agent:confirm', 'log:entry', 'terminal:data', 'terminal:exit', 'models:changed', 'kb:progress', 'media:progress', 'toast', 'update:available', 'update:progress', 'speech:event']);
 
 const channels = [
   'app:info', 'link:open', 'app:reveal', 'hw:get', 'hw:detect', 'settings:get', 'settings:set',
@@ -21,6 +21,7 @@ const channels = [
   'media:status', 'media:installStt', 'media:transcribe', 'media:installImage', 'media:generate', 'media:stop',
   'screen:sources', 'screen:capture', 'files:pick', 'files:extract',
   'ext:mcpList', 'ext:mcpAdd', 'ext:mcpRemove', 'ext:mcpSet', 'ext:mcpStart', 'ext:mcpStop', 'ext:skills', 'ext:skillSet', 'ext:skillRemove', 'ext:skillInstall',
+  'speech:status', 'speech:install', 'speech:speak', 'speech:start', 'speech:stop', 'speech:audio', 'speech:busy', 'speech:sleep', 'speech:denoiseFile',
   'localapi:status', 'localapi:set', 'localapi:regenerate',
   'log:recent', 'session:save', 'session:load', 'update:check', 'update:install',
 ];

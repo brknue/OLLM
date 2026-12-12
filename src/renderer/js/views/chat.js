@@ -1,7 +1,7 @@
 // Chat tab: conversation, streaming answers, agent tool calls, branches, attachments, voice and screen input.
 import { api, h, icon, iconBtn, btn, toast, modal, guard, markdown, cleanErr, select } from '../ui.js';
 import { setRunning } from '../app.js';
-import { recordVoice } from '../voice.js';
+import { recordVoice, startMicStream, playWav } from '../voice.js';
 
 const SUGGESTIONS = [
   'Explain how vector databases work, simply',
@@ -29,10 +29,11 @@ export function create(tab, app) {
   const researchChip = chip('Deep research', 'research', 'Search the web in several steps and write a cited report');
   const privateChip = chip('Private', 'isPrivate', 'Nothing is saved to disk and memory is not used');
   const micBtn = iconBtn('mic', 'Voice input', () => voice());
+  const talkBtn = iconBtn('volume', 'Voice conversation: talk and listen hands-free', () => toggleTalk());
   const composer = h('div.composer',
     attachBox, textarea,
     h('div.composer-row',
-      h('div.composer-tools', iconBtn('paperclip', 'Attach files', () => attach()), micBtn, iconBtn('monitor', 'Share a screenshot', () => shareScreen()), iconBtn('grid', 'Compare models: ask several installed models the same question', () => compare()),
+      h('div.composer-tools', iconBtn('paperclip', 'Attach files', () => attach()), micBtn, talkBtn, iconBtn('monitor', 'Share a screenshot', () => shareScreen()), iconBtn('grid', 'Compare models: ask several installed models the same question', () => compare()),
         modelSel, kbSel, personaSel, agentChip, researchChip, privateChip), sendBtn));
   const composerWrap = h('div.composer-wrap', composer);
   const home = h('div.home', h('h1', 'OLLM'), composerWrap, h('div.suggest', SUGGESTIONS.map((t) => h('button', { type: 'button', onclick: () => { textarea.value = t; autosize(); textarea.focus(); } }, t))),
@@ -202,10 +203,47 @@ export function create(tab, app) {
     } catch (e) { toast(cleanErr(e), 'error'); } finally { micBtn.classList.remove('on'); micBtn.title = 'Voice input'; }
   }
 
-  function speak(text) {
+  // Kokoro (local model) when installed, otherwise the system voices. Resolves when finished.
+  async function speak(text) {
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(String(text || '').replace(/```[\s\S]*?```/g, ' code block ').replace(/[#*_`>]/g, ''));
-    speechSynthesis.speak(u);
+    const st = await api['speech:status']().catch(() => null);
+    if (st && st.available && st.components.find((c) => c.id === 'kokoro' && c.installed)) {
+      const wav = await guard(() => api['speech:speak'](text));
+      if (wav) return playWav(wav);
+    }
+    return new Promise((resolve) => {
+      const u = new SpeechSynthesisUtterance(String(text || '').replace(/```[\s\S]*?```/g, ' code block ').replace(/[#*_`>]/g, ''));
+      u.onend = resolve; u.onerror = resolve;
+      speechSynthesis.speak(u);
+    });
+  }
+
+  // Voice conversation: speech is detected and transcribed on this PC, answers are read aloud.
+  // With the wake word switched on in Settings, each turn starts with the wake phrase.
+  let talk = null;
+  async function toggleTalk() {
+    if (talk) { stopTalk(); return; }
+    const st = await api['speech:status']();
+    if (!st.available || !st.components.find((c) => c.id === 'vad' && c.installed)) return toast('Voice conversation needs the voice activity model. Install it in Models > Voice and images.', 'error');
+    const settings = await api['settings:get']();
+    try {
+      const sess = await api['speech:start'](!!settings.wakeWordEnabled);
+      const stopMic = await startMicStream((chunk) => api['speech:audio'](chunk).catch(() => {}));
+      const off = api.on('speech:event', onSpeech);
+      talk = { stopMic, off, wake: sess.wake };
+      talkBtn.classList.add('on');
+      toast(sess.wake ? `Listening for "${settings.wakePhrase}"` : 'Listening: just talk');
+    } catch (e) { toast(cleanErr(e), 'error'); stopTalk(); }
+  }
+  function stopTalk() {
+    if (!talk) { talkBtn.classList.remove('on'); return; }
+    talk.stopMic(); talk.off(); api['speech:stop']();
+    talk = null; talkBtn.classList.remove('on');
+  }
+  function onSpeech(e) {
+    if (e.type === 'wake') toast('Yes? Listening');
+    if (e.type === 'error') toast(e.error, 'error');
+    if (e.type === 'utterance' && !s.runId) { api['speech:busy'](true); send({ text: e.text }); }
   }
 
   function startLive(route) {
@@ -249,8 +287,9 @@ export function create(tab, app) {
       case 'tool-output': break;
       case 'tool-result': { const old = findTool(ev.id); if (old) old.replaceWith(toolBlock(ev.name, old.dataset.args, { ok: ev.ok, preview: ev.preview }, ev.id)); break; }
       case 'sources': messages.append(h('div.route', icon('book', 13), 'Using ' + ev.sources.length + ' excerpts from your documents')); break;
-      case 'error': if (live) live.el.remove(); live = null; messages.append(h('div.msg', h('div.card', { style: { borderColor: 'var(--danger)' } }, h('strong', 'Something went wrong. '), ev.error))); break;
+      case 'error': if (talk) api['speech:busy'](false); if (live) live.el.remove(); live = null; messages.append(h('div.msg', h('div.card', { style: { borderColor: 'var(--danger)' } }, h('strong', 'Something went wrong. '), ev.error))); break;
       case 'done':
+        if (talk) { const say = ev.message && ev.message.content; (say ? speak(say) : Promise.resolve()).then(() => { api['speech:busy'](false); if (talk && talk.wake) api['speech:sleep'](); }); }
         if (live && live.content) { live.status.remove(); } else if (live) live.el.remove();
         live = null;
         if (ev.note) messages.append(h('p.muted', ev.note));
@@ -303,7 +342,7 @@ export function create(tab, app) {
     focus: (st) => { if (st && st.prompt) { textarea.value = st.prompt; autosize(); } textarea.focus(); },
     setPrompt: (text, attachments = []) => { textarea.value = text; for (const a of attachments) addAttachment(a); autosize(); textarea.focus(); },
     sendNow: (text, attachments = []) => { for (const a of attachments) addAttachment(a); send({ text }); },
-    dispose: () => { if (s.runId) stop(); if (unsub) unsub(); if (s.isPrivate) api['chat:forgetPrivate'](s.privateId); window.removeEventListener('ollm-models', fillSelectors); window.removeEventListener('ollm-settings', fillSelectors); },
+    dispose: () => { stopTalk(); if (s.runId) stop(); if (unsub) unsub(); if (s.isPrivate) api['chat:forgetPrivate'](s.privateId); window.removeEventListener('ollm-models', fillSelectors); window.removeEventListener('ollm-settings', fillSelectors); },
   };
 }
 

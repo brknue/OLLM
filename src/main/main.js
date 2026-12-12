@@ -27,6 +27,7 @@ const { Extensions, MCP_SUGGESTIONS } = require('./extensions');
 const links = require('../shared/links');
 const { extractText, DOC_EXT } = require('./documents');
 const { LocalApi } = require('./localapi');
+const { Speech } = require('./speech');
 
 if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
 app.enableSandbox();
@@ -53,6 +54,7 @@ const terminals = new Terminals(log);
 const workspace = new Workspace({ get: () => settings.get('workspaces'), set: (list) => settings.set({ workspaces: list }) });
 let hw = readJson(P('hardware.json'), null);
 const media = new Media({ dir: P('media'), downloads, log, hwRef: () => hw });
+const speech = new Speech({ dir: P('speech'), downloads, log, media });
 const extensions = new Extensions({ dir: P('extensions'), builtinSkillsDir: path.join(__dirname, '..', '..', 'skills'), log });
 
 let win = null;
@@ -83,6 +85,7 @@ function localApiKey(regenerate) {
 const localApi = new LocalApi({ assistant, models, router, log, getKey: () => localApiKey(false) });
 
 downloads.on('update', (info) => send('downloads:update', info));
+speech.on('event', (e) => send('speech:event', e));
 engine.on('status', (s) => send('engine:status', s));
 log.onEntry((e) => send('log:entry', e));
 terminals.on('data', (id, data) => send('terminal:data', { id, data }));
@@ -328,6 +331,27 @@ function registerIpc() {
     return localApi.status();
   });
   handle('localapi:regenerate', () => { const k = localApiKey(true); log.add('security', 'Local API key regenerated'); return k; });
+  handle('speech:status', () => speech.status());
+  handle('speech:install', (ids) => speech.install((Array.isArray(ids) ? ids : []).map((x) => str(x, 20))));
+  handle('speech:speak', async (text) => new Uint8Array(await speech.speak(str(text, 20000), { voice: settings.get('ttsVoice'), speed: settings.get('ttsSpeed') })));
+  handle('speech:start', (wake) => {
+    // The wake word listens continuously, so it needs its own explicit opt-in in Settings.
+    if (wake && !settings.get('wakeWordEnabled')) throw new Error('Turn on the wake word in Settings first');
+    return speech.startListening({ wake: !!wake, phrase: settings.get('wakePhrase') });
+  });
+  handle('speech:stop', () => speech.stopListening());
+  handle('speech:audio', (chunk) => { if (chunk instanceof Uint8Array && chunk.length <= 64000) speech.feed(chunk); });
+  handle('speech:busy', (b) => speech.setBusy(!!b));
+  handle('speech:sleep', () => speech.sleep());
+  handle('speech:denoiseFile', async () => {
+    const r = await dialog.showOpenDialog(win, { title: 'Remove noise from a recording', properties: ['openFile'], filters: [{ name: 'WAV audio (16-bit)', extensions: ['wav'] }] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    const out = r.filePaths[0].replace(/\.wav$/i, '') + '-clean.wav';
+    fs.writeFileSync(out, speech.denoise(fs.readFileSync(r.filePaths[0])));
+    log.add('speech', 'Removed noise: ' + out);
+    shell.showItemInFolder(out);
+    return out;
+  });
   handle('log:recent', (n) => log.recent(Math.min(1000, Number(n) || 300)));
   handle('session:save', (state) => { const s = JSON.stringify(state || {}); if (s.length > 2e6) throw new Error('Session too large'); fs.writeFileSync(P('session.json'), s); return true; });
   handle('session:load', () => readJson(P('session.json'), null));
@@ -431,9 +455,9 @@ function hardenSessions() {
 app.whenReady().then(async () => {
   // Packaged-build self test (CI): checks that every component loads, prints one line and exits.
   if (process.env.OLLM_SMOKE === '1') {
-    const ok = { pty: terminals.available().ok, ui: fs.existsSync(path.join(__dirname, '..', '..', 'dist', 'app.js')), models: models.catalog().length, engines: engine.status().available.length, keys: keys.available() };
+    const ok = { speech: speech.status().available, pty: terminals.available().ok, ui: fs.existsSync(path.join(__dirname, '..', '..', 'dist', 'app.js')), models: models.catalog().length, engines: engine.status().available.length, keys: keys.available() };
     console.log('OLLM_SMOKE ' + JSON.stringify(ok));
-    app.exit(ok.pty && ok.ui && ok.models > 0 && ok.engines > 0 ? 0 : 1);
+    app.exit(ok.speech && ok.pty && ok.ui && ok.models > 0 && ok.engines > 0 ? 0 : 1);
     return;
   }
   Menu.setApplicationMenu(null);
@@ -459,6 +483,7 @@ app.on('before-quit', (e) => {
   terminals.closeAll();
   extensions.stopAll();
   localApi.stop();
+  speech.stopListening();
   engine.stopAll().finally(() => app.quit());
 });
 app.on('window-all-closed', () => app.quit());

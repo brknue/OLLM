@@ -32,12 +32,18 @@ const DEFAULTS = {
   personas: [],
   prompts: [],
   localApiEnabled: false,
+  wakeWordEnabled: false,
+  wakePhrase: 'hey computer',
+  ttsVoice: 0,
+  ttsSpeed: 1,
   localApiPort: 11535,
 };
 
 const oneOf = (...v) => (x) => v.includes(x);
 const bool = (x) => typeof x === 'boolean';
 const VALID = {
+  wakeWordEnabled: bool, wakePhrase: (x) => typeof x === 'string' && /^[A-Za-z' ]{2,60}$/.test(x),
+  ttsVoice: (x) => Number.isInteger(x) && x >= 0 && x <= 102, ttsSpeed: (x) => typeof x === 'number' && x >= 0.5 && x <= 2,
   localApiEnabled: bool, localApiPort: (x) => Number.isInteger(x) && x >= 1024 && x <= 65535,
   firstRunDone: bool, offline: bool, allowAutoCloud: bool, memoryEnabled: bool, encryptAtRest: bool, launchAtStartup: bool, checkUpdatesOnStart: bool, fullAccessConfirmed: bool,
   theme: oneOf('system', 'dark', 'light'),
