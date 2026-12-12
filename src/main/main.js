@@ -29,6 +29,7 @@ const { extractText, DOC_EXT } = require('./documents');
 const { LocalApi } = require('./localapi');
 const { Speech } = require('./speech');
 const { Automation, TEMPLATES } = require('./automation');
+const { Tune } = require('./tune');
 
 if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
 app.enableSandbox();
@@ -56,6 +57,7 @@ const workspace = new Workspace({ get: () => settings.get('workspaces'), set: (l
 let hw = readJson(P('hardware.json'), null);
 const media = new Media({ dir: P('media'), downloads, log, hwRef: () => hw });
 const speech = new Speech({ dir: P('speech'), downloads, log, media });
+const tune = new Tune({ engine, models, log, media });
 const extensions = new Extensions({ dir: P('extensions'), builtinSkillsDir: path.join(__dirname, '..', '..', 'skills'), log });
 
 let win = null;
@@ -388,6 +390,25 @@ function registerIpc() {
   handle('auto:saveTask', (t) => automation.saveTask(t));
   handle('auto:removeTask', (id) => automation.removeTask(str(id, 20)));
   handle('auto:runTask', (id) => automation.runTask(str(id, 20)));
+  let tuneAbort = null;
+  const tuneRun = async (fn) => { tuneAbort = new AbortController(); try { return await fn({ signal: tuneAbort.signal, onProgress: (t) => send('media:progress', t) }); } finally { tuneAbort = null; send('models:changed'); } };
+  handle('tune:status', () => tune.status());
+  handle('tune:installFinetune', () => tune.installFinetune());
+  handle('tune:stop', () => { if (tuneAbort) tuneAbort.abort(); return true; });
+  handle('models:quantize', (id, type) => tuneRun((o) => tune.quantizeAndRegister(str(id, 100), str(type, 10), o)));
+  handle('models:finetune', async (id, epochs) => {
+    const r = await dialog.showOpenDialog(win, { title: 'Choose the training text (plain text or Markdown)', properties: ['openFile'], filters: [{ name: 'Text', extensions: ['txt', 'md'] }] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    return tuneRun((o) => tune.finetune(str(id, 100), r.filePaths[0], { ...o, epochs: Number(epochs) || 2 }));
+  });
+  handle('models:addAdapter', async (id) => {
+    const r = await dialog.showOpenDialog(win, { title: 'Choose a LoRA adapter (GGUF)', properties: ['openFile'], filters: [{ name: 'GGUF', extensions: ['gguf'] }] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    await engine.stopAll();
+    return models.addAdapter(str(id, 100), r.filePaths[0]);
+  });
+  handle('models:setAdapter', async (id, p, patch) => { await engine.stopAll(); return models.setAdapter(str(id, 100), str(p, 2000), patch || {}); });
+  handle('models:removeAdapter', async (id, p) => { await engine.stopAll(); return models.removeAdapter(str(id, 100), str(p, 2000)); });
   handle('log:recent', (n) => log.recent(Math.min(1000, Number(n) || 300)));
   handle('session:save', (state) => { const s = JSON.stringify(state || {}); if (s.length > 2e6) throw new Error('Session too large'); fs.writeFileSync(P('session.json'), s); return true; });
   handle('session:load', () => readJson(P('session.json'), null));

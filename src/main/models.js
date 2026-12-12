@@ -100,6 +100,7 @@ class Models {
     // Only delete files OLLM downloaded into its own folder; imported files are just forgotten.
     const own = path.resolve(path.join(this.dir, id));
     if (m.source === 'catalog' && path.resolve(m.path).startsWith(own + path.sep)) fs.rmSync(own, { recursive: true, force: true });
+    if (m.source === 'derived' && path.resolve(m.path).startsWith(path.resolve(this.dir) + path.sep)) fs.rmSync(m.path, { force: true });
     delete reg[id];
     this._save(reg);
     this.log.add('models', 'Removed ' + m.name + (m.source === 'catalog' ? ' (files deleted)' : ' (file kept on disk)'));
@@ -129,6 +130,51 @@ class Models {
     reg[id] = { id, name: name || meta.name || path.basename(file), family: meta.arch, tasks, tier: null, params: meta.sizeLabel, quant: null, license: meta.license, openSource: null, path: dest, mmproj: destProj, size: meta.size, sha256: null, context: meta.contextLength, source: copy ? 'catalog' : 'import', installedAt: new Date().toISOString() };
     this._save(reg);
     this.log.add('models', 'Imported ' + reg[id].name + ' from ' + file);
+    return reg[id];
+  }
+
+  // LoRA adapters (GGUF) attached to a model; llama-server applies enabled ones at the given scale.
+  addAdapter(id, file) {
+    const reg = this._reg();
+    const m = reg[id];
+    if (!m) throw new Error('Model not installed');
+    if (file.includes(',')) throw new Error('Rename the adapter file or folder so its path has no commas');
+    const meta = readMeta(file);
+    if (!meta.isAdapter || meta.adapterType !== 'lora') throw new Error('This is not a LoRA adapter in GGUF format (convert it with llama.cpp\'s convert_lora_to_gguf.py)');
+    if (meta.arch !== m.family && m.family) throw new Error(`The adapter is for "${meta.arch}" models, but ${m.name} is "${m.family}"`);
+    m.adapters = (m.adapters || []).filter((a) => a.path !== file).concat({ name: path.basename(file, '.gguf'), path: file, scale: 1, enabled: true });
+    this._save(reg);
+    this.log.add('models', `Added LoRA ${path.basename(file)} to ${m.name}`);
+    return m.adapters;
+  }
+
+  setAdapter(id, adapterPath, { scale, enabled }) {
+    const reg = this._reg();
+    const a = ((reg[id] || {}).adapters || []).find((x) => x.path === adapterPath);
+    if (!a) throw new Error('Adapter not found');
+    if (Number.isFinite(scale)) a.scale = Math.max(-2, Math.min(2, scale));
+    if (typeof enabled === 'boolean') a.enabled = enabled;
+    this._save(reg);
+    return reg[id].adapters;
+  }
+
+  removeAdapter(id, adapterPath) {
+    const reg = this._reg();
+    if (!reg[id]) throw new Error('Model not installed');
+    reg[id].adapters = (reg[id].adapters || []).filter((x) => x.path !== adapterPath);
+    this._save(reg);
+    return reg[id].adapters;
+  }
+
+  // Registers a model file OLLM produced itself (quantized or fine-tuned copies).
+  registerDerived(baseId, file, suffix) {
+    const reg = this._reg();
+    const base = reg[baseId];
+    const meta = readMeta(file);
+    const id = slug(baseId + '-' + suffix);
+    reg[id] = { ...base, id, name: base.name + ' (' + suffix + ')', path: file, mmproj: base.mmproj, size: meta.size, sha256: null, source: 'derived', derivedFrom: baseId, adapters: [], installedAt: new Date().toISOString() };
+    this._save(reg);
+    this.log.add('models', 'Created ' + reg[id].name);
     return reg[id];
   }
 

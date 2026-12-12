@@ -74,7 +74,7 @@ class Assistant {
     for (const b of order) {
       try {
         if (!this.engine.serverPath(b)) await this.engine.install(b);
-        const inst = await this.engine.ensure(role, { backend: b, modelId: entry.id, modelPath: entry.path, mmprojPath: role === 'chat' && needVision ? entry.mmproj : null, embedding: role === 'embed', ...plan, ctx: role === 'embed' ? 2048 : plan.ctx });
+        const inst = await this.engine.ensure(role, { backend: b, modelId: entry.id, modelPath: entry.path, mmprojPath: role === 'chat' && needVision ? entry.mmproj : null, embedding: role === 'embed', loras: role === 'chat' ? (entry.adapters || []).filter((a) => a.enabled).map((a) => ({ path: a.path, scale: a.scale })) : [], ...plan, ctx: role === 'embed' ? 2048 : plan.ctx });
         if (b !== backend) this.log.add('engine', `Fell back from ${backend} to ${b}`);
         inst.ctx = plan.ctx;
         return inst;

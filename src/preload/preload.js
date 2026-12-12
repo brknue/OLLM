@@ -24,6 +24,7 @@ const channels = [
   'speech:status', 'speech:install', 'speech:speak', 'speech:start', 'speech:stop', 'speech:audio', 'speech:busy', 'speech:sleep', 'speech:denoiseFile',
   'localapi:status', 'localapi:set', 'localapi:regenerate',
   'auto:workflows', 'auto:templates', 'auto:saveWorkflow', 'auto:removeWorkflow', 'auto:runWorkflow', 'auto:stop', 'auto:tasks', 'auto:saveTask', 'auto:removeTask', 'auto:runTask',
+  'tune:status', 'tune:installFinetune', 'tune:stop', 'models:quantize', 'models:finetune', 'models:addAdapter', 'models:setAdapter', 'models:removeAdapter',
   'log:recent', 'session:save', 'session:load', 'update:check', 'update:install',
 ];
 

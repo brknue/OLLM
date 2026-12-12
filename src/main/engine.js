@@ -118,7 +118,7 @@ class Engine extends EventEmitter {
   // opts: { backend, modelId, modelPath, mmprojPath, ctx, threads, batch, gpuLayers, fitTargetMiB, idleMinutes, embedding }
   async ensure(role, opts) {
     const cur = this.instances.get(role);
-    const sig = JSON.stringify([opts.backend, opts.modelPath, opts.mmprojPath || '', opts.ctx, opts.threads, opts.batch, opts.gpuLayers, opts.fitTargetMiB, !!opts.embedding]);
+    const sig = JSON.stringify([opts.backend, opts.modelPath, opts.mmprojPath || '', opts.ctx, opts.threads, opts.batch, opts.gpuLayers, opts.fitTargetMiB, !!opts.embedding, opts.loras || []]);
     if (cur && cur.sig === sig && cur.state !== 'stopped') {
       if (cur.ready) await cur.ready;
       cur.lastUsed = Date.now();
@@ -139,6 +139,9 @@ class Engine extends EventEmitter {
       '-ngl', String(opts.gpuLayers || 'auto'), '--fit-target', String(opts.fitTargetMiB || 1024), '-np', '1'];
     if (opts.mmprojPath) args.push('--mmproj', opts.mmprojPath);
     if (opts.embedding) args.push('--embeddings', '--pooling', 'mean');
+    // LoRA: load without applying, then set scales over HTTP (FNAME:SCALE is ambiguous with C:\ paths).
+    const loras = (opts.loras || []).filter((l) => fs.existsSync(l.path) && !l.path.includes(','));
+    if (loras.length) args.push('--lora', loras.map((l) => l.path).join(','), '--lora-init-without-apply');
     // The key goes through the environment, not argv, so it doesn't show in process listings.
     const env = { ...process.env, LLAMA_API_KEY: apiKey, LLAMA_ARG_API_KEY: apiKey };
     const proc = spawn(exe, args, { cwd: path.dirname(exe), env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -162,7 +165,13 @@ class Engine extends EventEmitter {
         if (exited !== null) throw new Error(this._explain(inst.tail, exited));
         try {
           const r = await fetch(inst.baseUrl + '/health', { headers: { Authorization: 'Bearer ' + apiKey }, signal: AbortSignal.timeout(2000) });
-          if (r.ok) { inst.state = 'ready'; this.emit('status', this.status()); return inst; }
+          if (r.ok) {
+            if (loras.length) {
+              const set = await fetch(inst.baseUrl + '/lora-adapters', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiKey }, body: JSON.stringify(loras.map((l, id) => ({ id, scale: l.scale }))) });
+              if (!set.ok) throw new Error('Could not apply the LoRA adapters (HTTP ' + set.status + ')');
+            }
+            inst.state = 'ready'; this.emit('status', this.status()); return inst;
+          }
         } catch { /* not up yet */ }
         await new Promise((r) => setTimeout(r, 400));
       }

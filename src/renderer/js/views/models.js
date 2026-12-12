@@ -78,6 +78,7 @@ export function create(tab, app) {
       ins.append(h('div.list-item', h('div.list-main', h('strong', m.name), ' ', m.missing ? h('span.badge.bad', 'file missing') : null, ' ', (m.tasks || []).map((t) => h('span.badge', t)),
         h('div.muted', [m.params, m.quant, fmtBytes(m.size), m.source === 'import' ? 'imported: ' + m.path : null, st && st.tps ? Math.round(st.tps) + ' tok/s measured' : null, st && (st.up || st.down) ? `${st.up} up / ${st.down} down` : null].filter(Boolean).join(' · '))),
       btn('Verify', async () => { const r = await guard(() => api['models:verify'](m.id)); if (r) toast(r.reason, r.ok ? '' : 'error'); }, { small: true, title: 'Check the file against its published checksum' }),
+      (m.tasks || []).includes('embedding') ? null : btn('Tools', () => modelTools(m), { small: true, title: 'LoRA adapters, conversion and fine-tuning' }),
       (m.tasks || []).includes('embedding') ? null : btn('Benchmark', async (e) => { e.currentTarget.disabled = true; toast('Benchmarking ' + m.name + '…'); const r = await guard(() => api['models:benchmark'](m.id)); if (r) modal('Benchmark: ' + r.model, h('div.stats', stat(r.genTps + ' tok/s', 'generation'), stat(r.promptTps + ' tok/s', 'prompt processing'), stat((r.loadMs / 1000).toFixed(1) + ' s', 'load time'), stat(r.backend, 'engine'))); render(); }, { small: true }),
       btn('Remove', async () => { if (await confirmBox('Remove model', m.source === 'catalog' ? `Delete ${m.name} (${fmtBytes(m.size)}) from this computer?` : `Remove ${m.name} from OLLM? The file itself stays where it is.`, 'Remove', true)) { await guard(() => api['models:remove'](m.id)); render(); window.dispatchEvent(new Event('ollm-models')); } }, { small: true })));
     }
@@ -126,6 +127,32 @@ export function create(tab, app) {
     const num = (k, label, min, max) => h('label.field', h('span', label), h('input.input', { type: 'number', min, max, value: c[k] ?? '', placeholder: 'automatic', onchange: (e) => { const v = e.target.value === '' ? undefined : parseInt(e.target.value, 10); guard(() => api['settings:set']({ custom: { ...c, [k]: v } })); c[k] = v; } }));
     return h('div.row', num('threads', 'CPU threads', 1, 256), num('ctx', 'Context length', 512, 1048576), num('batch', 'Batch size', 32, 8192), num('idleMinutes', 'Unload after idle minutes', 0, 1440),
       h('label.field', h('span', 'GPU layers'), h('input.input', { value: c.gpuLayers || '', placeholder: 'auto', onchange: (e) => guard(() => api['settings:set']({ custom: { ...c, gpuLayers: e.target.value || undefined } })) })));
+  }
+
+  // LoRA adapters, conversion (quantization) and fine-tuning for one model.
+  async function modelTools(m) {
+    const ts = await api['tune:status']();
+    const progress = h('p.muted.small');
+    const off = api.on('media:progress', (t) => { progress.textContent = t; });
+    const adapters = h('div');
+    const drawAdapters = (list) => adapters.replaceChildren(...(list || []).map((a) => h('div.list-item', h('div.list-main', h('strong', a.name), h('div.muted.small', a.path)),
+      h('label.toggle', { style: { margin: 0 } }, h('input', { type: 'checkbox', checked: a.enabled, onchange: async (e) => drawAdapters(await guard(() => api['models:setAdapter'](m.id, a.path, { enabled: e.target.checked }))) }), h('span', 'On')),
+      h('input.input', { type: 'number', step: 0.1, min: -2, max: 2, value: a.scale, style: { width: '80px' }, title: 'Strength', onchange: async (e) => drawAdapters(await guard(() => api['models:setAdapter'](m.id, a.path, { scale: Number(e.target.value) }))) }),
+      btn('Remove', async () => drawAdapters(await guard(() => api['models:removeAdapter'](m.id, a.path))), { small: true }))), (list || []).length ? null : h('p.muted.small', 'No adapters.'));
+    drawAdapters(m.adapters);
+    const qSel = select(ts.quants.map((q) => ({ value: q, label: q })), 'Q4_K_M', () => {}, 'Format');
+    const epochs = h('input.input', { type: 'number', min: 1, max: 20, value: 2, style: { width: '70px' } });
+    const runTool = async (b, fn, okMsg) => { b.disabled = true; try { const r = await guard(fn); if (r) { toast(okMsg(r)); render(); window.dispatchEvent(new Event('ollm-models')); } } finally { b.disabled = false; } };
+    await modal('Tools: ' + m.name, h('div',
+      h('h3', 'LoRA adapters'), h('p.muted.small', 'Adapters (GGUF) change a model\'s style or skills without replacing it. They must be made for this model family.'), adapters,
+      btn('Add adapter', async () => drawAdapters(await guard(() => api['models:addAdapter'](m.id)) || m.adapters), { small: true }),
+      h('h3', { style: { marginTop: '16px' } }, 'Convert'), h('p.muted.small', 'Makes a copy in another format: smaller and faster (Q4_K_M) or closer to the original (Q8_0). The original stays.'),
+      h('div.row', qSel, btn('Convert', (e) => runTool(e.currentTarget, () => api['models:quantize'](m.id, qSel.value), (r) => 'Created ' + r.name), { small: true })),
+      h('h3', { style: { marginTop: '16px' } }, 'Fine-tune'), h('p.muted.small', 'Trains a copy of this model on your own text, on the CPU (llama.cpp training: small models of about 1B parameters or less; can take hours). The original stays.'),
+      ts.finetune.installed ? h('div.row', h('span.muted', 'Epochs'), epochs, btn('Choose text file and train', (e) => runTool(e.currentTarget, () => api['models:finetune'](m.id, Number(epochs.value)), (r) => 'Created ' + r.name), { small: true }), btn('Stop', () => api['tune:stop'](), { small: true, danger: true }))
+        : btn(ts.finetune.available ? 'Install the fine-tuning tool' : 'Fine-tuning tool not published yet', async (e) => runTool(e.currentTarget, () => api['tune:installFinetune'](), () => 'Fine-tuning tool installed. Reopen this window.'), { small: true, disabled: !ts.finetune.available }),
+      progress), [{ label: 'Close', value: true }]);
+    off();
   }
 
   async function discover() {
