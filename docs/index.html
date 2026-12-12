@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="/apps/intro/intro.js"></script>
+<meta name="description" content="OLLM — an open-source, privacy-first AI workspace for Windows. Local language models, agents, web research, coding, a terminal, voice and images in one app. Free, no account, no telemetry.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light dark">
+<title>OLLM — CRB</title>
+<link rel="icon" href="img/icon.png" type="image/png">
+<script>
+(function () { var t = null; try { t = localStorage.getItem('plain.theme'); } catch (e) {}
+  if (t !== 'dark' && t !== 'light') t = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', t); })();
+</script>
+<style>
+:root{--bg:#fff;--fg:#111;--mut:#666;--line:#e5e5e5;--hover:#f6f6f6;--btn:#111;--btnfg:#fff}
+[data-theme=dark]{--bg:#000;--fg:#eee;--mut:#9a9a9a;--line:#2a2a2a;--hover:#111;--btn:#eee;--btnfg:#000}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Helvetica,Arial,sans-serif}
+a{color:inherit}
+.wrap{max-width:980px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left)) 40px max(16px,env(safe-area-inset-right))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;flex-wrap:wrap}
+.logo{font-weight:800;font-size:20px;letter-spacing:.06em;text-decoration:none}
+.right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.navbtn{height:40px;border:1px solid var(--line);border-radius:8px;padding:0 12px;display:inline-flex;align-items:center;text-decoration:none;font-weight:600}
+.navbtn:hover{background:var(--hover)}
+.iconbtn{height:40px;width:40px;border:1px solid var(--line);background:var(--bg);border-radius:8px;cursor:pointer;display:inline-grid;place-items:center;color:inherit}
+nav.toc{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:14px;color:var(--mut);padding:4px 0 8px;border-bottom:1px solid var(--line)}
+nav.toc a{text-decoration:none}nav.toc a:hover{color:var(--fg)}
+.hero{padding:36px 0 10px}
+h1{font-size:clamp(40px,8vw,64px);margin:0 0 6px;font-weight:800;letter-spacing:.04em}
+.tag{color:var(--mut);font-size:19px;margin:0 0 20px;max-width:62ch}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.actions a{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border:1px solid var(--line);border-radius:10px;text-decoration:none;font-weight:600}
+.actions a.primary{background:var(--btn);color:var(--btnfg);border-color:var(--btn)}
+.actions a:hover{background:var(--hover)}.actions a.primary:hover{opacity:.9;background:var(--btn)}
+.note{color:var(--mut);font-size:13px}
+h2{font-size:24px;margin:44px 0 12px;scroll-margin-top:80px}
+h3{font-size:17px;margin:18px 0 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card h3{margin:0 0 4px}.card p{margin:0;color:var(--mut);font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}th{font-weight:650}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.shots figure{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.shots img{width:100%;display:block;height:auto}.shots figcaption{padding:8px 10px;font-size:14px;color:var(--mut)}
+pre{background:var(--hover);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow:auto;font-size:13px}
+code{font-family:ui-monospace,Consolas,monospace}
+details{border-bottom:1px solid var(--line);padding:10px 0}summary{cursor:pointer;font-weight:600}details p{color:var(--mut);margin:8px 0 0}
+footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap:wrap;gap:6px 16px;border-top:1px solid var(--line);margin-top:40px}
+:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+@media (max-width:480px){header{gap:8px}.right{gap:6px}.navbtn{padding:0 10px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<link rel="stylesheet" href="/apps/crb.css?v=1">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="./" aria-label="OLLM home">CRB</a>
+    <div class="right">
+      <a class="navbtn" href="/Claude/">Projects</a>
+      <a class="navbtn" href="/apps/">Apps</a>
+      <a class="navbtn" href="/websites/">Websites</a>
+      <a class="navbtn" href="/learning/">Learning</a>
+      <a class="navbtn" href="/research/">Research</a>
+      <a class="navbtn" href="/games/">Games</a>
+      <a class="navbtn" href="/apps/crimson/renderer/" title="Crimson in your browser">Crimson</a>
+      <a class="navbtn" href="/OLLM/" aria-current="page" style="border-color:currentColor" title="OLLM, the local AI workspace">OLLM</a>
+      <button class="iconbtn" id="theme" type="button" aria-label="Dark mode"></button>
+    </div>
+  </header>
+  <nav class="toc" aria-label="On this page">
+    <a href="#download">Download</a><a href="#features">Features</a><a href="#screenshots">Screenshots</a><a href="#models">Models</a><a href="#requirements">Requirements</a>
+    <a href="#install">Install</a><a href="#benchmarks">Benchmarks</a><a href="#privacy">Privacy and security</a><a href="#faq">FAQ</a><a href="#roadmap">Roadmap</a><a href="docs.html">Documentation</a><a href="#community">Contribute</a>
+  </nav>
+  <main>
+    <section class="hero" id="download">
+      <h1>OLLM</h1>
+      <p class="tag">An AI workspace that runs on your own computer. Chat, research, code and automate with open models, privately. Online AI is optional and only used when you choose it.</p>
+      <div class="actions">
+        <a class="primary" id="dl" href="https://github.com/brknue/OLLM/releases/latest">Download for Windows</a>
+        <a href="https://github.com/brknue/OLLM">Source code</a>
+        <a href="docs.html">Documentation</a>
+      </div>
+      <p class="note" id="dlnote">Windows 10 and 11, 64-bit. Free and open source (Apache 2.0). No account, no telemetry.</p>
+    </section>
+
+    <h2 id="features">Features</h2>
+    <div class="grid">
+      <div class="card"><h3>Local models</h3><p>Runs open models with llama.cpp on NVIDIA (CUDA), AMD and Intel (Vulkan) or the CPU. Picks the right engine and falls back if a GPU engine fails.</p></div>
+      <div class="card"><h3>Automatic model choice</h3><p>Each request is classified (code, maths, vision, translation…) and sent to the best installed model. Learns from speed and your feedback.</p></div>
+      <div class="card"><h3>Agents with permissions</h3><p>Reads and edits files, runs commands and searches the web — under Read Only, Ask First, Workspace or Full access. Every change can be undone; one button stops everything.</p></div>
+      <div class="card"><h3>Deep research</h3><p>Plans searches, reads sources and writes a cited report that separates confirmed facts, single-source claims, conflicts and open questions.</p></div>
+      <div class="card"><h3>Your documents and memory</h3><p>Index folders for answers with citations. Long-term memory you can see, edit, export and delete. Optional encryption.</p></div>
+      <div class="card"><h3>Code and terminal</h3><p>Editor with git, diffs and commits, AI review and commit messages. A real terminal with PowerShell, Command Prompt, Git Bash and WSL.</p></div>
+      <div class="card"><h3>Browser tabs</h3><p>Isolated browsing with bookmarks and "Ask about this page". Tabs can be pinned, duplicated, reordered and shown side by side.</p></div>
+      <div class="card"><h3>Voice and images</h3><p>Speech to text with whisper.cpp. Image generation with stable-diffusion.cpp and Apache-licensed models.</p></div>
+      <div class="card"><h3>Skills and MCP</h3><p>Model Context Protocol servers add tools, each with its own permission. Skills give the agent tested instructions for common jobs.</p></div>
+      <div class="card"><h3>Hardware tuning</h3><p>Detects CPU, RAM and video memory, recommends models that fit, and offers Performance, Balanced, Quality, Low Resource and Battery profiles.</p></div>
+      <div class="card"><h3>Online models, optional</h3><p>Bring your own key for OpenAI, Anthropic, Gemini, OpenRouter, Mistral, Groq, Hugging Face or any compatible server. Costs, limits and an offline switch.</p></div>
+      <div class="card"><h3>Open and extensible</h3><p>Apache 2.0. Add models, providers, tools, skills and views without rewriting the app. Documented for contributors.</p></div>
+    </div>
+
+    <h2 id="screenshots">Screenshots</h2>
+    <div class="shots">
+      <figure><img src="img/chat.png" alt="Chat answered by a local model, showing the model and its speed" loading="lazy" width="1264" height="781"><figcaption>Chat with a local model (Auto routing)</figcaption></figure>
+      <figure><img src="img/agent.png" alt="Agent listing files in a workspace folder" loading="lazy" width="1264" height="781"><figcaption>Agent mode with a tool call</figcaption></figure>
+      <figure><img src="img/models.png" alt="Models page with hardware detection and engines" loading="lazy" width="1264" height="781"><figcaption>Hardware detection and engines</figcaption></figure>
+      <figure><img src="img/skills.png" alt="Skills and MCP servers" loading="lazy" width="1264" height="781"><figcaption>Skills and MCP servers</figcaption></figure>
+    </div>
+
+    <h2 id="models">Supported models</h2>
+    <p>The built-in library lists openly licensed models (Apache 2.0 or MIT), downloaded from Hugging Face and checked against their published SHA-256. You can also import any GGUF model or reuse models from LM Studio, Ollama, Jan or GPT4All.</p>
+    <table>
+      <thead><tr><th>Use</th><th>Models</th><th>Runs well on</th></tr></thead>
+      <tbody>
+        <tr><td>Everyday chat (starters)</td><td>Qwen3.5 2B · 4B (sees images) · 9B (sees images) · Qwen3.6 35B-A3B</td><td>4 GB RAM · 8 GB · 16 GB / 8 GB GPU · 32 GB / 12 GB GPU</td></tr>
+        <tr><td>Reasoning and maths</td><td>Qwen3.8 27B</td><td>24 GB GPU</td></tr>
+        <tr><td>Code</td><td>Ornith 1.5 9B and 35B-A3B, Qwen2.5-Coder 1.5B</td><td>8 GB+ GPU</td></tr>
+        <tr><td>Vision and OCR</td><td>Gemma 4 12B, GLM-OCR</td><td>8 GB+ GPU</td></tr>
+        <tr><td>Translation</td><td>Hy-MT3 1.8B and 7B (102 languages), Gemma 4 E4B</td><td>8 GB RAM+</td></tr>
+        <tr><td>Embeddings (document search)</td><td>Qwen3 Embedding 0.6B, EmbeddingGemma 2, nomic-embed v1.5</td><td>any PC</td></tr>
+        <tr><td>Speech to text</td><td>Whisper tiny to large-v3-turbo</td><td>any PC</td></tr>
+        <tr><td>Images</td><td>Z-Image-Turbo, FLUX.2 klein 4B</td><td>6 GB+ GPU</td></tr>
+      </tbody>
+    </table>
+    <p class="note">How each model was chosen, with benchmarks and licences: <a href="https://github.com/brknue/OLLM/blob/main/MODELS.md">MODELS.md</a>.</p>
+
+    <h2 id="requirements">System requirements and hardware</h2>
+    <table>
+      <tbody>
+        <tr><th>System</th><td>Windows 10 or 11, 64-bit</td></tr>
+        <tr><th>Memory</th><td>4 GB RAM minimum (tiny models), 16 GB recommended</td></tr>
+        <tr><th>Graphics</th><td>Optional. NVIDIA: CUDA 13 (driver 580+, includes RTX 50) or CUDA 12. AMD, Intel Arc and integrated graphics: Vulkan. Otherwise the CPU.</td></tr>
+        <tr><th>Disk</th><td>3 GB free minimum; 20 GB+ for several models</td></tr>
+        <tr><th>Linux and macOS</th><td>Code is cross-platform and runs from source; installers are planned</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="install">Installation</h2>
+    <ol>
+      <li>Download <code>OLLM-Setup-&lt;version&gt;.exe</code> from the <a href="https://github.com/brknue/OLLM/releases/latest">latest release</a>. Optionally compare <code>Get-FileHash</code> with <code>SHA256SUMS.txt</code>.</li>
+      <li>Run it. Because the installer is not code-signed yet, Windows may warn: <em>More info → Run anyway</em>.</li>
+      <li>On first start, OLLM shows your hardware and recommends a starter set. Nothing downloads until you click <em>Install</em>.</li>
+    </ol>
+    <p>Already using <a href="/apps/crimson/">Crimson</a>? Open the eye menu, <em>Apps → OLLM</em>, and Crimson downloads and starts the installer. Full guide: <a href="https://github.com/brknue/OLLM/blob/main/INSTALLATION.md">INSTALLATION.md</a>.</p>
+
+    <h2 id="benchmarks">Performance</h2>
+    <p>Measured with OLLM's own benchmark on an AMD Ryzen 7 8700F, 32 GB RAM and an NVIDIA RTX 5060 (8 GB), engine CUDA 13, 200-token answers. Your numbers will differ.</p>
+    <table id="bench">
+      <thead><tr><th>Model</th><th>Profile</th><th class="num">Load</th><th class="num">Prompt tok/s</th><th class="num">Generation tok/s</th></tr></thead>
+      <tbody>
+        <tr><td>Qwen3.5 2B</td><td>Balanced (GPU)</td><td class="num">1.7 s</td><td class="num">565</td><td class="num">222</td></tr>
+        <tr><td>Qwen3.5 2B</td><td>Battery Saver (CPU only)</td><td class="num">1.7 s</td><td class="num">115</td><td class="num">36</td></tr>
+        <tr><td>Qwen3.5 9B</td><td>Balanced (GPU)</td><td class="num">3.3 s</td><td class="num">371</td><td class="num">70</td></tr>
+        <tr><td>Qwen3.5 9B</td><td>Low Resource (GPU, 2 GB kept free)</td><td class="num">4.5 s</td><td class="num">277</td><td class="num">57</td></tr>
+        <tr><td>Qwen3.5 9B</td><td>Battery Saver (CPU only)</td><td class="num">2.5 s</td><td class="num">27</td><td class="num">9</td></tr>
+      </tbody>
+    </table>
+    <p class="note">More results, including larger models: <a href="https://github.com/brknue/OLLM/blob/main/TESTING.md">TESTING.md</a>.</p>
+
+    <h2 id="privacy">Privacy and security</h2>
+    <div class="grid">
+      <div class="card"><h3>Stays on your PC</h3><p>No telemetry, accounts, ads or background services. OLLM goes online only to download what you choose, search when you ask, use an online model you picked, or check for updates.</p></div>
+      <div class="card"><h3>Locked-down model server</h3><p>The local engine listens on 127.0.0.1 only, on a random port with a random key, so other programs and websites can't use it.</p></div>
+      <div class="card"><h3>Verified downloads</h3><p>Engines and models come from pinned sources and must match their SHA-256 before use. Updates are verified too.</p></div>
+      <div class="card"><h3>Agent safeguards</h3><p>Permission modes, approvals with previews, credential files protected, destructive commands always confirmed, and extra confirmation after the agent reads web pages or files.</p></div>
+    </div>
+    <p class="note">Threat model and remaining risks: <a href="https://github.com/brknue/OLLM/blob/main/SECURITY.md">SECURITY.md</a>. Report vulnerabilities privately via <a href="https://github.com/brknue/OLLM/security/advisories/new">GitHub</a>.</p>
+
+    <h2 id="faq">Frequently asked questions</h2>
+    <details><summary>Is OLLM free?</summary><p>Yes. OLLM is open source under the Apache 2.0 licence, with no subscriptions, limits or ads. Online providers you connect with your own key bill you directly.</p></details>
+    <details><summary>Does it work without internet?</summary><p>Yes, once models are downloaded. Turn on Offline mode in Settings and nothing leaves your computer.</p></details>
+    <details><summary>Which model should I use?</summary><p>Leave the model menu on Auto. OLLM recommends a starter set for your hardware and routes each request to the best installed model.</p></details>
+    <details><summary>Is it safe to let the agent run commands?</summary><p>The default mode asks before every change or command and shows exactly what will run. You can undo file changes and stop everything with one button. Use Full access only if you understand the risk.</p></details>
+    <details><summary>How is this different from Ollama or LM Studio?</summary><p>OLLM uses the same open engine (llama.cpp) but adds automatic model routing, agents with permissions, research, documents, code, terminal, browser and extensions in one open-source app, without a background service.</p></details>
+    <details><summary>Why does Windows warn about the installer?</summary><p>The installer is not code-signed yet. Check its SHA-256 against the release, then choose More info → Run anyway.</p></details>
+    <details><summary>Can I use my existing models?</summary><p>Yes. Import any GGUF file, or let OLLM find models from LM Studio, Ollama, Jan, GPT4All and the Hugging Face cache without copying them.</p></details>
+
+    <h2 id="roadmap">Roadmap and releases</h2>
+    <p>Next: PDF and Office files, local text-to-speech, split model files, Linux and macOS installers, code signing. See the <a href="https://github.com/brknue/OLLM/blob/main/ROADMAP.md">roadmap</a>, the <a href="https://github.com/brknue/OLLM/blob/main/CHANGELOG.md">changelog</a> and <a href="https://github.com/brknue/OLLM/releases">all releases</a>.</p>
+    <ul id="releases" class="note"></ul>
+
+    <h2 id="community">Contribute</h2>
+    <p>Bug reports, ideas and pull requests are welcome. Read <a href="https://github.com/brknue/OLLM/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>, then <a href="https://github.com/brknue/OLLM/issues/new/choose">open an issue</a> or a pull request. The <a href="https://github.com/brknue/OLLM/blob/main/guides/DEVELOPER_GUIDE.md">developer guide</a> explains how to add models, providers, tools and skills.</p>
+  </main>
+  <footer>
+    <span>OLLM by CRB</span>
+    <a href="https://github.com/brknue">GitHub profile</a>
+    <a href="https://github.com/brknue/OLLM">OLLM on GitHub</a>
+    <a href="/crbhub/">CrbHub</a>
+    <a href="/apps/crimson/">Crimson</a>
+    <a href="https://github.com/brknue/OLLM/blob/main/LICENSE">Apache 2.0</a>
+  </footer>
+</div>
+<script src="site.js"></script>
+</body>
+</html>

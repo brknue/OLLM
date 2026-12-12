@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="/apps/intro/intro.js"></script>
+<meta name="description" content="OLLM documentation — an open-source, privacy-first AI workspace for Windows. Local language models, agents, web research, coding, a terminal, voice and images in one app. Free, no account, no telemetry.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light dark">
+<title>OLLM documentation — CRB</title>
+<link rel="icon" href="img/icon.png" type="image/png">
+<script>
+(function () { var t = null; try { t = localStorage.getItem('plain.theme'); } catch (e) {}
+  if (t !== 'dark' && t !== 'light') t = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', t); })();
+</script>
+<style>
+:root{--bg:#fff;--fg:#111;--mut:#666;--line:#e5e5e5;--hover:#f6f6f6;--btn:#111;--btnfg:#fff}
+[data-theme=dark]{--bg:#000;--fg:#eee;--mut:#9a9a9a;--line:#2a2a2a;--hover:#111;--btn:#eee;--btnfg:#000}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Helvetica,Arial,sans-serif}
+a{color:inherit}
+.wrap{max-width:980px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left)) 40px max(16px,env(safe-area-inset-right))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;flex-wrap:wrap}
+.logo{font-weight:800;font-size:20px;letter-spacing:.06em;text-decoration:none}
+.right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.navbtn{height:40px;border:1px solid var(--line);border-radius:8px;padding:0 12px;display:inline-flex;align-items:center;text-decoration:none;font-weight:600}
+.navbtn:hover{background:var(--hover)}
+.iconbtn{height:40px;width:40px;border:1px solid var(--line);background:var(--bg);border-radius:8px;cursor:pointer;display:inline-grid;place-items:center;color:inherit}
+nav.toc{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:14px;color:var(--mut);padding:4px 0 8px;border-bottom:1px solid var(--line)}
+nav.toc a{text-decoration:none}nav.toc a:hover{color:var(--fg)}
+.hero{padding:36px 0 10px}
+h1{font-size:clamp(40px,8vw,64px);margin:0 0 6px;font-weight:800;letter-spacing:.04em}
+.tag{color:var(--mut);font-size:19px;margin:0 0 20px;max-width:62ch}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.actions a{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border:1px solid var(--line);border-radius:10px;text-decoration:none;font-weight:600}
+.actions a.primary{background:var(--btn);color:var(--btnfg);border-color:var(--btn)}
+.actions a:hover{background:var(--hover)}.actions a.primary:hover{opacity:.9;background:var(--btn)}
+.note{color:var(--mut);font-size:13px}
+h2{font-size:24px;margin:44px 0 12px;scroll-margin-top:80px}
+h3{font-size:17px;margin:18px 0 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card h3{margin:0 0 4px}.card p{margin:0;color:var(--mut);font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}th{font-weight:650}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.shots figure{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.shots img{width:100%;display:block;height:auto}.shots figcaption{padding:8px 10px;font-size:14px;color:var(--mut)}
+pre{background:var(--hover);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow:auto;font-size:13px}
+code{font-family:ui-monospace,Consolas,monospace}
+details{border-bottom:1px solid var(--line);padding:10px 0}summary{cursor:pointer;font-weight:600}details p{color:var(--mut);margin:8px 0 0}
+footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap:wrap;gap:6px 16px;border-top:1px solid var(--line);margin-top:40px}
+:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+@media (max-width:480px){header{gap:8px}.right{gap:6px}.navbtn{padding:0 10px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<link rel="stylesheet" href="/apps/crb.css?v=1">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="./" aria-label="OLLM home">CRB</a>
+    <div class="right">
+      <a class="navbtn" href="/Claude/">Projects</a>
+      <a class="navbtn" href="/apps/">Apps</a>
+      <a class="navbtn" href="/websites/">Websites</a>
+      <a class="navbtn" href="/learning/">Learning</a>
+      <a class="navbtn" href="/research/">Research</a>
+      <a class="navbtn" href="/games/">Games</a>
+      <a class="navbtn" href="/apps/crimson/renderer/" title="Crimson in your browser">Crimson</a>
+      <a class="navbtn" href="/OLLM/" aria-current="page" style="border-color:currentColor" title="OLLM, the local AI workspace">OLLM</a>
+      <button class="iconbtn" id="theme" type="button" aria-label="Dark mode"></button>
+    </div>
+  </header>
+  <main>
+    <h1 style="font-size:40px;margin-top:24px">Documentation</h1>
+    <p class="tag">Everything you need to use, build and extend OLLM. The guides live in the repository so they always match the code.</p>
+    <div class="grid">
+      <a class="card" href="https://github.com/brknue/OLLM/blob/main/guides/USER_GUIDE.md" style="text-decoration:none"><h3>User guide</h3><p>Chatting, agent mode and permissions, deep research, documents, memory, models, code, terminal, images, online providers, shortcuts and troubleshooting.</p></a>
+      <a class="card" href="https://github.com/brknue/OLLM/blob/main/INSTALLATION.md" style="text-decoration:none"><h3>Installation</h3><p>Requirements, install, silent install, updates, repair and uninstall.</p></a>
+      <a class="card" href="https://github.com/brknue/OLLM/blob/main/SECURITY.md" style="text-decoration:none"><h3>Security</h3><p>Architecture, threat model, remaining risks and how to report a vulnerability.</p></a>
+      <a class="card" href="https://github.com/brknue/OLLM/blob/main/MODELS.md" style="text-decoration:none"><h3>Model research</h3><p>Which models were chosen for each task and why: benchmarks, hardware needs and licences.</p></a>
+      <a class="card" href="https://github.com/brknue/OLLM/blob/main/ARCHITECTURE.md" style="text-decoration:none"><h3>Architecture</h3><p>How the app is built: processes, modules, the request pipeline and key decisions.</p></a>
+      <a class="card" href="https://github.com/brknue/OLLM/blob/main/guides/DEVELOPER_GUIDE.md" style="text-decoration:none"><h3>Developer guide</h3><p>Add models, providers, agent tools, skills, MCP servers and views.</p></a>
+      <a class="card" href="https://github.com/brknue/OLLM/blob/main/BUILDING.md" style="text-decoration:none"><h3>Building</h3><p>Run from source, tests, packaging, pinning the engine and releasing.</p></a>
+      <a class="card" href="https://github.com/brknue/OLLM/blob/main/TESTING.md" style="text-decoration:none"><h3>Testing and benchmarks</h3><p>What is tested, results, measured performance and what is not verified yet.</p></a>
+      <a class="card" href="https://github.com/brknue/OLLM/blob/main/PROJECT_STATUS.md" style="text-decoration:none"><h3>Project status</h3><p>Done, in progress and open tasks, decisions and known limitations.</p></a>
+      <a class="card" href="https://github.com/brknue/OLLM/blob/main/THIRD_PARTY_LICENSES.md" style="text-decoration:none"><h3>Licences</h3><p>OLLM is Apache 2.0; every bundled and downloaded component with its licence.</p></a>
+      <a class="card" href="https://github.com/brknue/OLLM/blob/main/CONTRIBUTING.md" style="text-decoration:none"><h3>Contributing</h3><p>Ground rules, workflow and coding standards.</p></a>
+      <a class="card" href="https://github.com/brknue/OLLM/blob/main/CHANGELOG.md" style="text-decoration:none"><h3>Changelog</h3><p>What changed in each version.</p></a>
+    </div>
+    <h2>Quick start</h2>
+    <ol>
+      <li><a href="./#download">Download</a> and run the installer.</li>
+      <li>On first start, click <em>Install starter set</em>.</li>
+      <li>Type a question. Leave the model on <em>Auto</em>.</li>
+      <li>Turn on <em>Agent</em> to let OLLM work with files in a workspace folder (Settings → Agent permissions).</li>
+    </ol>
+  </main>
+  <footer>
+    <span>OLLM by CRB</span>
+    <a href="./">OLLM home</a>
+    <a href="https://github.com/brknue">GitHub profile</a>
+    <a href="https://github.com/brknue/OLLM/issues/new/choose">Report an issue</a>
+  </footer>
+</div>
+<script src="site.js"></script>
+</body>
+</html>

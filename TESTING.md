@@ -1,0 +1,75 @@
+# Testing and benchmarks
+
+Last full run: 2026-12-12, on Windows 11 (10.0.26300), AMD Ryzen 7 8700F (8 cores), 32 GB RAM, NVIDIA GeForce RTX 5060 8 GB (driver 617.42).
+
+## Automated tests
+
+| Suite | Command | Result |
+|---|---|---|
+| Syntax and catalog checks | `npm run lint` | ok (all main, preload, script and test files; all catalogs parse) |
+| Unit tests | `npm test` | **41 / 41 pass** |
+| End-to-end (real app window) | `OLLM_E2E=test/e2e/smoke.e2e.js npx electron .` | **17 / 17 pass** |
+| Engine integration (real download + GPU inference) | `node test/integration/engine.int.js` | pass |
+| Packaged app self-test | `OLLM_SMOKE=1 release/win-unpacked/OLLM.exe` | pass: terminal, UI, 17 models, 4 engines, secure key storage |
+| Installer | silent install, run, uninstall (see below) | pass |
+| Dependency audit | `npm audit --omit=dev` | 0 vulnerabilities |
+
+### Unit tests cover
+- **Downloads:** SHA-256 verification, deletion on mismatch, resume after an interrupted connection (HTTP Range), servers that ignore Range, redirects only to allowed hosts, host allow list (no http, no look-alike domains, no credentials).
+- **GGUF:** metadata extraction with a 50,000-entry vocabulary skipped, rejection of non-GGUF and truncated files.
+- **Routing:** task classification; specialist preference; fallback to general models; never routing to embedding models; no vision model → no pick.
+- **Agent permissions:** read-only denies writes; workspace mode allows inside, denies outside and `../` traversal; ask mode asks and a declined action does nothing; full access still asks for destructive commands; credential files ask; prompt-injection defence (writes ask after a file was read); undo restores edits and removes created files; unique-match edits; invalid/unknown tool calls rejected; untrusted wrapper cannot be closed by content.
+- **Research safety:** HTML to text; loopback, private, link-local, CGNAT and IPv4-mapped addresses blocked; non-http schemes blocked.
+- **Knowledge:** BM25 ranking, rank fusion, chunking, memory add/search/update/export/import/delete (no duplicate imports), incremental folder indexing skipping `node_modules`.
+- **Conversations:** branches, switching, search, export, invalid ids.
+- **Settings:** validation, unknown keys ignored, remote http provider URLs rejected, localhost allowed.
+- **Providers:** SSE parser (split chunks, multi-line data, comments), OpenAI → Anthropic conversion (images, tool calls, tool results), key store refuses to save without OS encryption and never writes plaintext.
+- **Storage:** atomic writes, quarantine of corrupt JSON, encrypted files never replaced when they cannot be decrypted, secret redaction.
+- **Hardware:** backend choice for RTX 50 / older NVIDIA / AMD / Intel / CPU, tiers, plans leave a core free, small RAM caps context, battery mode uses no GPU, custom values validated.
+- **Extensions:** real MCP stdio server (fixture): start, tool list (invalid names dropped), calls, error results, OLLM environment not leaked to servers, ask/allow/deny through the agent; skills parse, load via tool, disable, install copies text files only.
+- **Catalogs and links:** every model, engine and whisper file pinned with SHA-256 on allowed hosts; links only to verified CRB sites and GitHub; the non-existent root site is not linked.
+
+### End-to-end test covers
+Boot and welcome dialog; home screen; opening Models, Images, Code, Terminal, Browser, Knowledge & memory, Skills and tools, Activity and Settings without errors; model catalog and hardware shown; a real PowerShell command in the terminal; tabs (new, close with Ctrl+W, reopen with Ctrl+Shift+T, exactly one pane visible); a streamed answer from a local model with route line and sidebar entry; agent mode listing a real workspace folder with the tool block finishing; light and dark themes. Screenshots of every step were reviewed.
+
+### Installer test (this PC)
+`OLLM-Setup-0.1.0.exe /S /D=%LOCALAPPDATA%\OLLM-installtest`: exit 0, `OLLM.exe` present, desktop shortcut (OneDrive Desktop) and Start menu shortcut created, uninstall entry registered in HKCU, installed app self-test passed. Uninstall `/S`: exit 0, program, shortcuts and registry entry removed, user data kept (the default answer to "delete your data?" is No).
+
+## Bugs found and fixed during testing
+1. Engine archives failed to unpack when Git's GNU `tar` came first in PATH (it reads `C:` as a host) → always use Windows' own `System32\tar.exe`.
+2. GGUF reader crashed when a skipped array jumped past its read window → clamp the buffer window.
+3. DuckDuckGo's HTML endpoint answered with a bot check → switched to the lite endpoint with automatic Wikipedia fallback; OLLM never tries to bypass bot checks.
+4. HTML-to-text kept attribute junk when attributes contained `>` → quote-aware tag stripping.
+5. Closing the active tab left its view on screen next to the new one → remove the view element on close (E2E now asserts one pane).
+6. Agent tool blocks stayed on "running" and could appear twice → the DOM helper silently ignored `dataset` (read-only property); fixed in `h()`, which also repaired download progress bars and message trimming.
+7. Encrypted files that could not be decrypted would have been replaced by empty data on the next save → reading now fails loudly and keeps the file.
+8. The vision projector was always loaded, wasting video memory → load it only when the conversation has images (see benchmarks: +67% generation speed for Qwen3.5 9B).
+9. An inline `onclick` in the interface would have been blocked by the app's own CSP → moved to script.
+10. A renderer IPC call could read any file path for dropped files → removed; dropped files are read in the page with FileReader.
+
+## Benchmarks (OLLM benchmark, 200-token answer, CUDA 13 engine)
+
+| Model | Profile | Load | Prompt tok/s | Generation tok/s |
+|---|---|---:|---:|---:|
+| Qwen3 0.6B Q4_0 | Balanced | 2.1 s | 1026 | 262 |
+| Qwen3.5 2B Q4_K_M | Balanced | 1.7 s | 565 | 222 |
+| Qwen3.5 2B | Maximum Performance | 1.6 s | 578 | 222 |
+| Qwen3.5 2B | Low Resource | 1.6 s | 627 | 222 |
+| Qwen3.5 2B | Battery Saver (CPU only, 3 threads) | 1.7 s | 115 | 36 |
+| Qwen3.5 9B Q4_K_M (text) | Balanced | 3.3 s | 371 | 70 |
+| Qwen3.5 9B (text) | Maximum Performance | 3.3 s | 390 | 70 |
+| Qwen3.5 9B (text) | Low Resource (keeps 2 GB VRAM free) | 4.5 s | 277 | 57 |
+| Qwen3.5 9B (text) | Battery Saver (CPU only) | 2.5 s | 27 | 9 |
+| Qwen3.5 9B + vision projector | Balanced | 6.6 s | 184 | 42 |
+| Qwen3.5 9B + vision projector | Maximum Performance | 4.1 s | 235 | 57 |
+
+Downloads through OLLM's verified downloader on this connection: Qwen3.5 9B (6.6 GB incl. projector) in 177 s, including SHA-256 verification. The packaged app's interface bundle is 1.16 MB; the installer is 123 MB.
+
+## Not verified (no hardware or not run)
+- AMD and Intel GPUs (Vulkan path is chosen by rule; Vulkan engine itself was run on this NVIDIA card), CPU-only PCs with little RAM, Windows 10, ARM64 Windows.
+- Linux and macOS (code paths exist, no packaging, not run).
+- Image generation and voice input end to end (components and catalog entries are pinned and unit-checked; the multi-GB image model was not downloaded in this session). Check the Models page on first use.
+- Online providers with real keys (no keys available; protocol code is unit-tested, connection test is in Settings).
+- Auto-update from one published version to the next (needs two releases).
+- Very large knowledge bases (tens of thousands of files) and multi-hour agent runs.
+- Memory usage over long sessions was observed only informally.

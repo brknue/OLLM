@@ -62,7 +62,8 @@ class Assistant {
     throw new Error('No model is installed yet. Open Models and install the recommended starter model.');
   }
 
-  async localServer(entry, role = 'chat') {
+  // needVision: load the vision projector (which costs video memory) only when images are present.
+  async localServer(entry, role = 'chat', needVision = false) {
     const s = this.settings.get();
     const hw = this.hwRef();
     let backend = s.backend || hardware.pickBackend(hw);
@@ -73,7 +74,7 @@ class Assistant {
     for (const b of order) {
       try {
         if (!this.engine.serverPath(b)) await this.engine.install(b);
-        const inst = await this.engine.ensure(role, { backend: b, modelId: entry.id, modelPath: entry.path, mmprojPath: role === 'chat' ? entry.mmproj : null, embedding: role === 'embed', ...plan, ctx: role === 'embed' ? 2048 : plan.ctx });
+        const inst = await this.engine.ensure(role, { backend: b, modelId: entry.id, modelPath: entry.path, mmprojPath: role === 'chat' && needVision ? entry.mmproj : null, embedding: role === 'embed', ...plan, ctx: role === 'embed' ? 2048 : plan.ctx });
         if (b !== backend) this.log.add('engine', `Fell back from ${backend} to ${b}`);
         inst.ctx = plan.ctx;
         return inst;
@@ -119,7 +120,7 @@ class Assistant {
     const params = { temperature: s.temperature };
     if (maxTokens) params.max_tokens = maxTokens;
     if (target.provider === 'local') {
-      const inst = await this.localServer(target.entry);
+      const inst = await this.localServer(target.entry, 'chat', !!target.needVision);
       inst.busy = true;
       try {
         return await streamOpenAI({ base: inst.baseUrl + '/v1', key: inst.apiKey, model: target.model, messages, tools, params, signal, onDelta });
@@ -257,7 +258,8 @@ class Assistant {
 
     const target = this.resolveTarget(req.model || s.defaultModel, userMsg.content, { images: (userMsg.attachments || []).filter((a) => a.type === 'image').length, files: (userMsg.attachments || []).filter((a) => a.type === 'file').length });
     emit({ runId, type: 'route', provider: target.provider, model: target.entry ? target.entry.name : target.model, reason: target.reason, online: target.provider !== 'local' });
-    if (target.provider === 'local') { emit({ runId, type: 'status', text: 'Loading ' + target.entry.name }); const inst = await this.localServer(target.entry); target.ctxHint = inst.ctx; }
+    target.needVision = this.chats.thread(conv).some((m) => (m.attachments || []).some((a) => a.type === 'image'));
+    if (target.provider === 'local') { emit({ runId, type: 'status', text: 'Loading ' + target.entry.name }); const inst = await this.localServer(target.entry, 'chat', target.needVision); target.ctxHint = inst.ctx; }
 
     if (req.research === 'deep') {
       const out = await this.research.deep(userMsg.content, { complete: (m, sg) => this.complete(target, m, sg), onStep: (t) => emit({ runId, type: 'status', text: t }), signal });

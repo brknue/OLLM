@@ -1,0 +1,63 @@
+# OLLM
+
+An open-source, privacy-first AI workspace for Windows. OLLM runs language models on your own computer, picks the right model for each request, and adds agents, web research, coding tools, a terminal, voice input and image generation, all in one desktop app. Online AI services are optional and only used when you choose them.
+
+**Website:** https://brknue.github.io/OLLM/ · **Download:** [latest release](https://github.com/brknue/OLLM/releases/latest) · **License:** Apache 2.0
+
+## What it does
+
+| Area | What works today (v0.1) |
+|---|---|
+| Local models | Runs GGUF models with llama.cpp (pinned build, SHA-256 verified). CUDA 13 / CUDA 12 for NVIDIA, Vulkan for AMD, Intel and others, CPU everywhere. Falls back automatically when a GPU engine fails. |
+| Model library | 17 curated, openly licensed models (Apache 2.0 / MIT) for chat, reasoning, code, vision, OCR, translation and embeddings, plus voice and image models. Resumable, verified downloads; import your own GGUF; finds models LM Studio, Ollama, Jan, GPT4All and the Hugging Face cache already downloaded. |
+| Hardware tuning | Detects CPU, RAM, GPU and real video memory, picks the engine and a starter model, and offers profiles: Maximum Performance, Balanced, Maximum Quality, Low Resource, Battery Saver, Custom. Leaves a core and video memory free; unloads idle models. |
+| Automatic routing | Classifies each request (chat, code, math, reasoning, vision, translation, research, long context) and picks the best installed model, learning from measured speed and your thumbs up/down. Manual choice is always available. |
+| Chat | Tabs, history, search, branches (edit or regenerate without losing the old answer), attachments, pasted images, screenshots, voice input, read aloud, private chats that are never saved, personas and a prompt library, Markdown export. |
+| Agent | Reads and edits files, runs commands, searches the web and saves memory under a permission system: Read Only, Ask Before Acting, Workspace Access, Full Computer Access (confirmed in a native dialog), Custom. Every file change can be undone; Stop all ends everything. |
+| Research | Web search (DuckDuckGo, Wikipedia, your SearXNG or Brave Search) and a Deep Research mode that plans queries, reads sources and writes a cited report separating confirmed, single-source, conflicting and uncertain findings. |
+| Knowledge and memory | Index folders of documents and code for answers with citations (hybrid keyword + embedding search). Long-term memory you can view, edit, delete, export and import. Optional encryption at rest. |
+| Code and terminal | CodeMirror editor with explorer, git status, diff and commit, AI review and commit messages. Real terminal (ConPTY) with PowerShell, Command Prompt, Git Bash and WSL, plus "explain output" and "suggest command". |
+| Browser | Isolated browser tabs with bookmarks and "Ask about this page". |
+| Extensions | Model Context Protocol (MCP) servers over stdio with per-server permissions, and a Skills library (SKILL.md folders) with six built-in skills. |
+| Online providers | Optional: OpenAI, Anthropic, Google Gemini, OpenRouter, Mistral, Groq, Hugging Face and any OpenAI-compatible server. Keys encrypted with Windows data protection, usage and cost tracking, a monthly spending limit, and an offline mode that blocks all network use. |
+| Images and voice | Text-to-image with stable-diffusion.cpp (Z-Image-Turbo or FLUX.2 klein 4B, both Apache 2.0). Speech-to-text with whisper.cpp. |
+
+What it does not do yet is listed honestly in [PROJECT_STATUS.md](PROJECT_STATUS.md) and [ROADMAP.md](ROADMAP.md): for example video generation, local text-to-speech models, PDF/Office reading, and macOS/Linux installers.
+
+## Install
+
+1. Download `OLLM-Setup-<version>.exe` from the [latest release](https://github.com/brknue/OLLM/releases/latest).
+2. Run it. Windows may warn because the installer is not code-signed yet: choose *More info → Run anyway*. You can check the file against `SHA256SUMS.txt` in the release.
+3. On first start OLLM shows what it detected and recommends a starter set (about 2–8 GB, depending on your PC). Nothing is downloaded until you click Install.
+
+Details, requirements and uninstalling: [INSTALLATION.md](INSTALLATION.md).
+
+## Privacy
+
+- No telemetry, no accounts, no ads, no background services. OLLM only goes online when you download a model, search the web, use an online model you picked, or check for updates.
+- The model server listens on 127.0.0.1 only, on a random port, with a random key per start.
+- Offline mode blocks every network request except to your own computer.
+- See [SECURITY.md](SECURITY.md) for the threat model and protections.
+
+## Build from source
+
+```bash
+git clone https://github.com/brknue/OLLM.git
+cd OLLM
+npm ci
+npm start          # run from source
+npm test           # unit tests
+npm run dist:win   # installer in release/
+```
+
+More in [BUILDING.md](BUILDING.md) and [guides/DEVELOPER_GUIDE.md](guides/DEVELOPER_GUIDE.md).
+
+## Documentation
+
+[User guide](guides/USER_GUIDE.md) · [Architecture](ARCHITECTURE.md) · [Models research](MODELS.md) · [Security](SECURITY.md) · [Testing and benchmarks](TESTING.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Third-party licenses](THIRD_PARTY_LICENSES.md)
+
+## More from CRB
+
+[All projects](https://brknue.github.io/Claude/) · [Apps](https://brknue.github.io/apps/) · [Crimson](https://brknue.github.io/apps/crimson/) · [CrbHub](https://brknue.github.io/crbhub/) · [GitHub profile](https://github.com/brknue)
+
+OLLM is independent and is not affiliated with OpenAI, Anthropic, Google, Meta, Alibaba (Qwen) or any model provider. Model names belong to their owners; each model keeps its own license.

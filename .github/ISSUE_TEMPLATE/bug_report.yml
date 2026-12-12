@@ -1,0 +1,29 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: OLLM version
+      placeholder: Settings > About, e.g. 0.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: system
+    attributes:
+      label: Computer
+      description: Windows version, CPU, RAM, GPU and the engine shown in Models (cpu, vulkan, cuda13...).
+  - type: textarea
+    id: log
+    attributes:
+      label: Activity log lines
+      description: From Activity > Activity log. Secrets are removed automatically, but check before posting.
+      render: text
