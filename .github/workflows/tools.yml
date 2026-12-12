@@ -76,6 +76,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${{ inputs.tag }}" --prerelease --title "Tools ${{ inputs.tag }}" \
+          gh release create "${{ inputs.tag }}" --repo "${{ github.repository }}" --prerelease --title "Tools ${{ inputs.tag }}" \
             --notes "Built from source by .github/workflows/tools.yml: acestep.cpp ${ACESTEP_REF} (Vulkan + portable CPU) and llama.cpp ${LLAMA_REF} llama-finetune (portable CPU), Windows x64. MIT licensed upstream projects; licenses included in each zip." \
             out/*.zip out/SHA256SUMS.txt
