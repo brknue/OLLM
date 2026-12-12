@@ -1,0 +1,143 @@
+{
+ "engine": "llama.cpp",
+ "tag": "b13171",
+ "publishedAt": "2026-12-11T06:49:18Z",
+ "license": "MIT",
+ "source": "https://github.com/ggml-org/llama.cpp/releases/tag/b13171",
+ "builds": {
+  "win32-x64": {
+   "cpu": [
+    {
+     "name": "llama-b13171-bin-win-cpu-x64.zip",
+     "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-win-cpu-x64.zip",
+     "size": 25741203,
+     "sha256": "5d91f747a77f5418ba825ec7f6b7a51c31fdbada720a51ad6ba3c3982525fbef"
+    }
+   ],
+   "vulkan": [
+    {
+     "name": "llama-b13171-bin-win-vulkan-x64.zip",
+     "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-win-vulkan-x64.zip",
+     "size": 39010051,
+     "sha256": "71436f810fce3195ce5f90603184cc14da31f5401c60d1624ef8c723ff74a0cd"
+    }
+   ],
+   "cuda13": [
+    {
+     "name": "llama-b13171-bin-win-cuda-13.5-x64.zip",
+     "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-win-cuda-13.5-x64.zip",
+     "size": 236039904,
+     "sha256": "a3dda258640781774c571ad944708a854f8058970c5a64494c8e9af7d13b106a"
+    },
+    {
+     "name": "cudart-llama-bin-win-cuda-13.5-x64.zip",
+     "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13171/cudart-llama-bin-win-cuda-13.5-x64.zip",
+     "size": 426314199,
+     "sha256": "c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba"
+    }
+   ],
+   "cuda12": [
+    {
+     "name": "llama-b13171-bin-win-cuda-12.4-x64.zip",
+     "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-win-cuda-12.4-x64.zip",
+     "size": 377856069,
+     "sha256": "eeb76673d161f9711eccc069628d922ed2e21447f9204908a8b51c48bf07207b"
+    },
+    {
+     "name": "cudart-llama-bin-win-cuda-12.4-x64.zip",
+     "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13171/cudart-llama-bin-win-cuda-12.4-x64.zip",
+     "size": 391443627,
+     "sha256": "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6"
+    }
+   ]
+  },
+  "win32-arm64": {
+   "cpu": [
+    {
+     "name": "llama-b13171-bin-win-cpu-arm64.zip",
+     "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-win-cpu-arm64.zip",
+     "size": 13681975,
+     "sha256": "ce9979d10ef19cda45ffcec16fe32ccb390ab25b3316ddf2ccf4246cbbd12c98"
+    }
+   ],
+   "vulkan": [
+    {
+     "name": "llama-b13171-bin-win-vulkan-arm64.zip",
+     "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-win-vulkan-arm64.zip",
+     "size": 26506542,
+     "sha256": "4c2ad3b5f810514ab27c8ff7de22aa9d43df7abda6717867481056d79605c225"
+    }
+   ]
+  },
+  "linux-x64": {
+   "cpu": [
+    {
+     "name": "llama-b13171-bin-ubuntu-x64.tar.gz",
+     "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-ubuntu-x64.tar.gz",
+     "size": 23947989,
+     "sha256": "9dfd06783e12d2d03db426fa77497f380acea847b8b3ce1c24b9d6b11b401e9b"
+    }
+   ],
+   "vulkan": [
+    {
+     "name": "llama-b13171-bin-ubuntu-vulkan-x64.tar.gz",
+     "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-ubuntu-vulkan-x64.tar.gz",
+     "size": 36947787,
+     "sha256": "40233e459624654c2d05cc4e43df51c3072be4ac255e3d83e69380fe1a2708b0"
+    }
+   ],
+   "cuda13": [
+    {
+     "name": "llama-b13171-bin-ubuntu-cuda-13.5-x64.tar.gz",
+     "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-ubuntu-cuda-13.5-x64.tar.gz",
+     "size": 235030143,
+     "sha256": "1ebb1a1c3a1bd818a7f8e626ce1722c29cfec232636425f0b5ae750e0d493116"
+    },
+    {
+     "name": "cudart-llama-b13171-bin-ubuntu-cuda-13.5-x64.tar.gz",
+     "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13171/cudart-llama-b13171-bin-ubuntu-cuda-13.5-x64.tar.gz",
+     "size": 444078997,
+     "sha256": "857bdea2a7756053af923f8773f994c2c249dd338c67a7708a3ba7c28e5b033f"
+    }
+   ]
+  },
+  "linux-arm64": {
+   "cpu": [
+    {
+     "name": "llama-b13171-bin-ubuntu-arm64.tar.gz",
+     "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-ubuntu-arm64.tar.gz",
+     "size": 19460825,
+     "sha256": "3e4742f96a224d3e28f5eddb9e35dbe69927e63f9abde50fd42231038c4e237d"
+    }
+   ],
+   "vulkan": [
+    {
+     "name": "llama-b13171-bin-ubuntu-vulkan-arm64.tar.gz",
+     "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-ubuntu-vulkan-arm64.tar.gz",
+     "size": 29674076,
+     "sha256": "ca976ee4314b0555021d4592864b46f0529731bb13defbcd88d3b035d03c139f"
+    }
+   ]
+  },
+  "darwin-arm64": {
+   "metal": [
+    {
+     "name": "llama-b13171-bin-macos-arm64.tar.gz",
+     "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-macos-arm64.tar.gz",
+     "size": 17281988,
+     "sha256": "2aabc6be47f7287c30c734c6af2118a765b8e1db17bde84af3a34c134561d84b"
+    }
+   ]
+  },
+  "darwin-x64": {
+   "cpu": [
+    {
+     "name": "llama-b13171-bin-macos-x64.tar.gz",
+     "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-macos-x64.tar.gz",
+     "size": 12864698,
+     "sha256": "bae9cd399cb4d676a85c736edbc7c0ef4e186a5be615efd0b8d17bdaaff04b86"
+    }
+   ]
+  }
+ }
+}
