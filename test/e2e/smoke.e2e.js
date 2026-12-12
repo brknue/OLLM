@@ -21,7 +21,7 @@ module.exports = async ({ win, DATA, models, settings }) => {
     await waitFor('document.querySelector(".home h1") && document.querySelector(".composer textarea")');
     await shot('02-home');
   });
-  for (const section of ['Models', 'Images', 'Code', 'Terminal', 'Browser', 'Knowledge & memory', 'Activity', 'Settings']) {
+  for (const section of ['Models', 'Images', 'Code', 'Terminal', 'Browser', 'Knowledge & memory', 'Skills and tools', 'Activity', 'Settings']) {
     await check('opens ' + section, async () => {
       await clickText('.side-nav button', section);
       await waitFor(`[...document.querySelectorAll('.tab.active .tab-title, .tab.active')].some((n) => n.textContent.length > 0)`);

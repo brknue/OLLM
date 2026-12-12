@@ -14,7 +14,7 @@
   "scripts": {
     "build": "node scripts/build.js",
     "start": "node scripts/build.js && electron .",
-    "test": "node --test test/",
+    "test": "node --test test/core.test.js",
     "lint": "node scripts/check.js",
     "dist:win": "node scripts/build.js && electron-builder --win nsis --publish never",
     "dist:dir": "node scripts/build.js && electron-builder --win dir --publish never"
@@ -32,7 +32,9 @@
       "src/shared/**",
       "dist/**",
       "catalog/**",
-      "package.json"
+      "build/icon.png",
+      "package.json",
+      "skills/**"
     ],
     "asarUnpack": [
       "node_modules/@lydell/node-pty*/**"
@@ -51,7 +53,12 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "OLLM",
-      "deleteAppDataOnUninstall": false
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "license": "LICENSE",
+      "runAfterFinish": true,
+      "include": "build/installer.nsh"
     },
     "publish": [
       {
@@ -59,7 +66,8 @@
         "owner": "brknue",
         "repo": "OLLM"
       }
-    ]
+    ],
+    "npmRebuild": false
   },
   "dependencies": {
     "@lydell/node-pty": "^1.2.0-beta.18",

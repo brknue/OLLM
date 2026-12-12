@@ -23,6 +23,7 @@ const { Workspace } = require('./workspace');
 const { Settings } = require('./settings');
 const { Media } = require('./media');
 const { MODES, undoRun } = require('./tools');
+const { Extensions, MCP_SUGGESTIONS } = require('./extensions');
 const links = require('../shared/links');
 
 if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
@@ -50,6 +51,7 @@ const terminals = new Terminals(log);
 const workspace = new Workspace({ get: () => settings.get('workspaces'), set: (list) => settings.set({ workspaces: list }) });
 let hw = readJson(P('hardware.json'), null);
 const media = new Media({ dir: P('media'), downloads, log, hwRef: () => hw });
+const extensions = new Extensions({ dir: P('extensions'), builtinSkillsDir: path.join(__dirname, '..', '..', 'skills'), log });
 
 let win = null;
 const pendingConfirms = new Map();
@@ -66,7 +68,7 @@ function confirm(req) {
   });
 }
 
-const assistant = new Assistant({ settings, engine, models, router, keys, usage, memory, kb, research, chats, log, hwRef: () => hw, historyDir: P('history'), confirm });
+const assistant = new Assistant({ extensions, settings, engine, models, router, keys, usage, memory, kb, research, chats, log, hwRef: () => hw, historyDir: P('history'), confirm });
 
 downloads.on('update', (info) => send('downloads:update', info));
 engine.on('status', (s) => send('engine:status', s));
@@ -288,6 +290,16 @@ function registerIpc() {
     return r.filePaths.slice(0, 10).map(readAttachment);
   });
 
+  handle('ext:mcpList', () => ({ servers: extensions.listMcp(), suggestions: MCP_SUGGESTIONS }));
+  handle('ext:mcpAdd', (conf) => extensions.addMcp(conf || {}));
+  handle('ext:mcpRemove', (id) => extensions.removeMcp(str(id, 40)));
+  handle('ext:mcpSet', (id, patch) => extensions.setMcp(str(id, 40), patch || {}));
+  handle('ext:mcpStart', (id) => extensions.startMcp(str(id, 40)));
+  handle('ext:mcpStop', (id) => { extensions.stopMcp(str(id, 40)); extensions.setMcp(id, { enabled: false }); });
+  handle('ext:skills', () => extensions.listSkills());
+  handle('ext:skillSet', (id, on) => extensions.setSkill(str(id, 80), !!on));
+  handle('ext:skillRemove', (id) => extensions.removeSkill(str(id, 80)));
+  handle('ext:skillInstall', async () => { const r = await dialog.showOpenDialog(win, { title: 'Choose a skill folder (with SKILL.md)', properties: ['openDirectory'] }); if (r.canceled || !r.filePaths[0]) return null; return extensions.installSkill(r.filePaths[0]); });
   handle('log:recent', (n) => log.recent(Math.min(1000, Number(n) || 300)));
   handle('session:save', (state) => { const s = JSON.stringify(state || {}); if (s.length > 2e6) throw new Error('Session too large'); fs.writeFileSync(P('session.json'), s); return true; });
   handle('session:load', () => readJson(P('session.json'), null));
@@ -385,12 +397,20 @@ function hardenSessions() {
 }
 
 app.whenReady().then(async () => {
+  // Packaged-build self test (CI): checks that every component loads, prints one line and exits.
+  if (process.env.OLLM_SMOKE === '1') {
+    const ok = { pty: terminals.available().ok, ui: fs.existsSync(path.join(__dirname, '..', '..', 'dist', 'app.js')), models: models.catalog().length, engines: engine.status().available.length, keys: keys.available() };
+    console.log('OLLM_SMOKE ' + JSON.stringify(ok));
+    app.exit(ok.pty && ok.ui && ok.models > 0 && ok.engines > 0 ? 0 : 1);
+    return;
+  }
   Menu.setApplicationMenu(null);
   nativeTheme.themeSource = settings.get('theme');
   hardenSessions();
   registerIpc();
   createWindow();
   if (!hw) detectHardware().catch((e) => log.add('error', 'Hardware detection failed: ' + e.message));
+  extensions.startEnabled();
   // End-to-end tests drive the real window (development builds only; never in the installed app).
   if (process.env.OLLM_E2E && !app.isPackaged) win.webContents.once('did-finish-load', () => require(path.resolve(process.env.OLLM_E2E))({ win, app, DATA, models, engine, settings }).then((code) => app.exit(code || 0), (e) => { console.error('E2E FAILED', e); app.exit(1); }));
   if (settings.get('checkUpdatesOnStart') && app.isPackaged) setTimeout(() => checkUpdates(false).then((r) => r.available && send('update:available', r)).catch(() => {}), 15000);
@@ -404,6 +424,7 @@ app.on('before-quit', (e) => {
   quitting = true;
   assistant.stopAll();
   terminals.closeAll();
+  extensions.stopAll();
   engine.stopAll().finally(() => app.quit());
 });
 app.on('window-all-closed', () => app.quit());

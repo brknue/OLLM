@@ -270,17 +270,19 @@ class Assistant {
 
     const persona = req.persona && (s.personas.find((p) => p.name === req.persona) || {}).prompt;
     const tools = req.agent ? new ToolRunner({
-      workspaces: s.workspaces, policy: policyFor(s.permissionMode, s.customPermissions), research: this.research, memory: this.memory, log: this.log, historyDir: this.historyDir, signal,
+      extensions: this.extensions, workspaces: s.workspaces, policy: policyFor(s.permissionMode, s.customPermissions), research: this.research, memory: this.memory, log: this.log, historyDir: this.historyDir, signal,
       confirm: (r) => this.confirm({ ...r, runId }),
       onOutput: (text) => emit({ runId, type: 'tool-output', text }),
     }) : null;
     run.tools = tools;
-    const schemas = tools ? toolSchemas() : undefined;
+    const schemas = tools ? [...toolSchemas(), ...(this.extensions ? this.extensions.mcpTools().map((t) => t.schema) : [])] : undefined;
+    const skills = tools && this.extensions ? this.extensions.listSkills().filter((x) => x.enabled) : [];
+    const skillText = skills.length ? '\n\nSkills you can load with use_skill when relevant:\n' + skills.map((x) => `- ${x.id}: ${x.description}`).join('\n') : '';
 
     for (let step = 0; step < (tools ? s.maxAgentSteps : 1); step++) {
       if (signal.aborted) throw new Error('Stopped');
       emit({ runId, type: 'status', text: step ? 'Continuing' : 'Thinking' });
-      const { messages, sources } = await this.buildMessages(conv, target, { knowledgeId: req.knowledgeId, isPrivate: req.isPrivate, persona: (tools ? AGENT_PROMPT + '\n\n' : '') + (persona || ''), signal, onStatus: (t) => emit({ runId, type: 'status', text: t }) });
+      const { messages, sources } = await this.buildMessages(conv, target, { knowledgeId: req.knowledgeId, isPrivate: req.isPrivate, persona: (tools ? AGENT_PROMPT + skillText + '\n\n' : '') + (persona || ''), signal, onStatus: (t) => emit({ runId, type: 'status', text: t }) });
       if (sources.length && step === 0) emit({ runId, type: 'sources', sources: sources.map((c, i) => ({ id: i + 1, file: c.file })) });
       const t0 = Date.now();
       const res = await this.call(target, messages, { tools: schemas, signal, onDelta: (d) => emit({ runId, type: 'delta', ...d }) });

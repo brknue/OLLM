@@ -14,16 +14,16 @@ const crypto = require('crypto');
 const { spawn, execFile } = require('child_process');
 
 const MODES = {
-  read: { label: 'Read Only', fs_read: 'allow', fs_write: 'deny', command: 'deny', web: 'allow', memory: 'allow', outside: 'deny' },
-  ask: { label: 'Ask Before Acting', fs_read: 'allow', fs_write: 'ask', command: 'ask', web: 'ask', memory: 'ask', outside: 'deny' },
-  workspace: { label: 'Workspace Access', fs_read: 'allow', fs_write: 'allow', command: 'ask', web: 'allow', memory: 'allow', outside: 'deny' },
-  full: { label: 'Full Computer Access', fs_read: 'allow', fs_write: 'allow', command: 'allow', web: 'allow', memory: 'allow', outside: 'allow' },
+  read: { label: 'Read Only', skill: 'allow', fs_read: 'allow', fs_write: 'deny', command: 'deny', web: 'allow', memory: 'allow', outside: 'deny' },
+  ask: { label: 'Ask Before Acting', skill: 'allow', fs_read: 'allow', fs_write: 'ask', command: 'ask', web: 'ask', memory: 'ask', outside: 'deny' },
+  workspace: { label: 'Workspace Access', skill: 'allow', fs_read: 'allow', fs_write: 'allow', command: 'ask', web: 'allow', memory: 'allow', outside: 'deny' },
+  full: { label: 'Full Computer Access', skill: 'allow', fs_read: 'allow', fs_write: 'allow', command: 'allow', web: 'allow', memory: 'allow', outside: 'allow' },
 };
 const LEVELS = ['allow', 'ask', 'deny'];
 
 function policyFor(mode, custom) {
   if (mode === 'custom') {
-    const p = { label: 'Custom' };
+    const p = { label: 'Custom', skill: 'allow' };
     for (const k of ['fs_read', 'fs_write', 'command', 'web', 'memory', 'outside']) p[k] = LEVELS.includes(custom && custom[k]) ? custom[k] : 'ask';
     if (p.outside === 'ask') p.outside = 'deny'; // outside access is either granted or not
     return p;
@@ -50,6 +50,7 @@ const TOOL_DEFS = [
   { name: 'run_command', kind: 'command', description: 'Run a shell command (PowerShell on Windows, bash elsewhere) and return its output. Times out after 120 seconds.', parameters: { command: { type: 'string' }, cwd: { type: 'string', description: 'Working directory, default the workspace' } }, required: ['command'] },
   { name: 'web_search', kind: 'web', description: 'Search the web. Returns titles, URLs and snippets.', parameters: { query: { type: 'string' } }, required: ['query'] },
   { name: 'fetch_url', kind: 'web', description: 'Fetch a web page and return its readable text.', parameters: { url: { type: 'string' } }, required: ['url'] },
+  { name: 'use_skill', kind: 'skill', description: 'Load the full instructions of one of the enabled skills listed in the system prompt.', parameters: { name: { type: 'string' } }, required: ['name'] },
   { name: 'remember', kind: 'memory', description: 'Save a short fact about the user or project to long-term memory.', parameters: { text: { type: 'string' } }, required: ['text'] },
 ];
 
@@ -129,6 +130,7 @@ class ToolRunner {
   }
 
   async call(name, rawArgs) {
+    if (String(name).startsWith('mcp__')) return this._mcp(name, rawArgs);
     const def = TOOL_DEFS.find((t) => t.name === name);
     if (!def) return { error: 'Unknown tool: ' + name };
     let args;
@@ -271,6 +273,29 @@ class ToolRunner {
     const page = await this.ctx.research.fetchPage(String(url), { signal: this.ctx.signal });
     this.tainted = true;
     return wrapUntrusted('web page ' + page.url, `Title: ${page.title}\n\n${page.text.slice(0, 30000)}`);
+  }
+
+  _use_skill({ name }) {
+    if (!this.ctx.extensions) throw new Error('Skills are not available');
+    return this.ctx.extensions.getSkill(String(name).toLowerCase());
+  }
+
+  // MCP tools: permission per server (ask by default); a tainted run asks even for "allow".
+  async _mcp(name, rawArgs) {
+    const t = this.ctx.extensions && this.ctx.extensions.mcpTools().find((x) => x.name === name);
+    if (!t) return { error: 'Unknown or stopped MCP tool: ' + name };
+    let args;
+    try { args = typeof rawArgs === 'string' ? JSON.parse(rawArgs || '{}') : rawArgs || {}; } catch { return { error: 'Tool arguments were not valid JSON' }; }
+    if (this.ctx.signal && this.ctx.signal.aborted) return { error: 'Stopped by the user' };
+    let decision = t.permission, reason = 'MCP server ' + t.server + ' is set to ' + t.permission;
+    if (decision === 'allow' && this.tainted) { decision = 'ask'; reason = 'untrusted content is in this conversation, so actions ask first'; }
+    this.ctx.log.add('agent', `${name} -> ${decision} (${reason})`, { tool: name });
+    if (decision === 'ask' && !(await this.ctx.confirm({ tool: name, kind: 'mcp', reason, preview: `MCP server "${t.server}", tool "${t.tool}"\n\n${JSON.stringify(args, null, 1).slice(0, 2000)}`, destructive: false }))) return { error: 'The user declined this action.' };
+    try {
+      const text = await this.ctx.extensions.callMcp(t.server, t.tool, args);
+      this.tainted = true;
+      return { result: wrapUntrusted('MCP ' + t.server + '/' + t.tool, String(text).slice(0, 60000)) };
+    } catch (e) { return { error: String(e.message || e).slice(0, 2000) }; }
   }
 
   _remember({ text }) {
