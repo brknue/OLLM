@@ -1,6 +1,7 @@
 // Models tab: this PC's hardware and performance profile, the inference engine, installed models,
 // the catalog (with licenses and hardware fit), imports, discovery, and voice/image components.
 import { api, h, btn, toast, guard, fmtBytes, confirmBox, modal, select, openLink, serial } from '../ui.js';
+import { LEVELS, plan as quickPlan } from '../../../shared/quicksetup.js';
 
 const LICENSE = { 'apache-2.0': 'Apache 2.0', mit: 'MIT' };
 
@@ -10,6 +11,7 @@ export function create(tab, app) {
   el.append(inner);
   const dl = new Map(); // download id -> info
   let renderQueued = false;
+  let quick = null; // running Quick setup: { level, items, index, current, failed }
 
   const offDl = api.on('downloads:update', (info) => { dl.set(info.id, info); updateProgress(info); });
   const offChanged = api.on('models:changed', () => { render(); window.dispatchEvent(new Event('ollm-models')); });
@@ -38,6 +40,14 @@ export function create(tab, app) {
       api['hw:get'](), api['settings:get'](), api['engine:status'](), api['models:installed'](), api['models:catalog'](), api['media:status'](), api['models:stats']()]);
     for (const d of await api['downloads:list']()) dl.set(d.id, d);
     inner.replaceChildren(h('h2', 'Models'));
+
+    // Quick setup
+    const qs = h('div.card', h('div.card-head', h('h3', 'Quick setup'),
+      btn(quick ? 'Setting up…' : 'Quick setup', () => openQuick(hw, settings, engine, installed, catalog, mediaSt), { primary: !installed.length, disabled: !!quick || !hw })),
+      h('p.muted.small', 'Downloads the recommended models for this computer in one go. Choose a level from Ultra low to Maximum usage; you see every item and the total size before anything downloads.'));
+    if (quick) qs.append(h('p', `${quick.level.label}: ${Math.min(quick.index + 1, quick.items.length)} of ${quick.items.length} · ${quick.current || ''}`),
+      h('div.progress', h('div', { style: { width: (quick.index / quick.items.length) * 100 + '%' } })), btn('Stop after this item', () => { quick.stop = true; toast('Quick setup stops after the current download'); }, { small: true }));
+    inner.append(qs);
 
     // Hardware
     const hwCard = h('div.card');
@@ -121,6 +131,55 @@ export function create(tab, app) {
       mediaSt.image.installed ? btn('Open image studio', () => app.open('images'), { small: true }) : select(mediaSt.image.catalog.map((c) => ({ value: c.id, label: c.name })), 'z-image-turbo', (v) => { med.dataset.img = v; }, 'Image model'),
       mediaSt.image.installed ? null : btn('Install', async () => { toast('Installing image generation…'); setTimeout(render, 600); await guard(() => api['media:installImage'](med.dataset.img || 'z-image-turbo'), 'Image generation installed'); render(); }, { small: true })));
     inner.append(med);
+  }
+
+  async function openQuick(hw, settings, engine, installed, catalog, mediaSt) {
+    const [bundles, sp] = await Promise.all([api['media:bundles'](), api['speech:status']()]);
+    const inv = { catalog, installed: installed.filter((m) => !m.missing).map((m) => m.id), engine, autoBackend: settings.backend || hw.autoBackend, stt: mediaSt.stt, image: mediaSt.image, bundles, speech: sp };
+    const plans = Object.fromEntries(LEVELS.map((l) => [l.id, quickPlan(l.id, hw, inv)]));
+    const s = plans[LEVELS[0].id].specs;
+    let chosen = 'mid';
+    const detail = h('div');
+    const levelBtns = h('div.quick-levels');
+    const draw = () => {
+      levelBtns.replaceChildren(...LEVELS.map((l) => { const p = plans[l.id]; const chat = p.items.find((i) => i.why === 'chat');
+        return h('button.quick-level' + (l.id === chosen ? '.on' : ''), { type: 'button', 'aria-pressed': String(l.id === chosen), onclick: () => { chosen = l.id; draw(); } },
+          h('strong', l.label), h('span.muted.small', chat ? chat.name : 'no chat model fits'), h('span.small', p.todo.length ? fmtBytes(p.total) : 'all installed')); }));
+      const p = plans[chosen];
+      detail.replaceChildren(h('p.muted.small', p.level.blurb),
+        ...p.items.map((i) => h('div.list-item', h('div.list-main', h('strong', i.name), h('div.muted.small', i.why + ' · ' + fmtBytes(i.size))), i.installed ? h('span.badge.ok', 'installed') : null)),
+        h('p', p.todo.length ? `${p.todo.length} downloads, about ${fmtBytes(p.total)} in total.` : 'Everything for this level is already installed.'),
+        p.fitsDisk ? null : h('p.badge.bad', `Not enough free space: needs ${fmtBytes(p.total)} plus 5 GB spare, ${fmtBytes(s.diskGB * 1e9)} free.`));
+    };
+    draw();
+    const go = await modal('Quick setup', (close) => h('div',
+      h('p.muted.small', `This computer: ${fmtBytes(s.ramGB * 1e9)} RAM · ${s.vramGB ? fmtBytes(s.vramGB * 1e9) + ' video memory' : 'no dedicated GPU'} · ${fmtBytes(s.diskGB * 1e9)} free. Models are chosen to fit; higher levels use more memory and disk.`),
+      levelBtns, detail,
+      h('div.modal-actions', btn('Cancel', () => close(null)), btn('Download', () => { const p = plans[chosen]; if (!p.todo.length) return close(null); if (!p.fitsDisk) return toast('Not enough free disk space for this level', 'error'); close(p); }, { primary: true }))), []);
+    if (go) runQuick(go);
+  }
+
+  async function runQuick(p) {
+    quick = { level: p.level, items: p.todo, index: 0, current: '', failed: [] };
+    render();
+    for (; quick.index < quick.items.length && !quick.stop; quick.index++) {
+      const it = quick.items[quick.index];
+      quick.current = 'downloading ' + it.name;
+      render();
+      try {
+        if (it.kind === 'engine') await api['engine:install'](it.id);
+        else if (it.kind === 'model') await api['models:install'](it.id);
+        else if (it.kind === 'stt') await api['media:installStt'](it.id);
+        else if (it.kind === 'speech') await api['speech:install']([it.id]);
+        else if (it.kind === 'image') await api['media:installImage'](it.id);
+        else if (it.kind === 'bundle') await api['media:installBundle'](it.bundleKind, it.id);
+      } catch (e) { quick.failed.push(it.name); toast(`${it.name} failed: ${String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')}`, 'error'); }
+    }
+    const { failed, stop, index, items, level } = quick;
+    quick = null;
+    window.dispatchEvent(new Event('ollm-models'));
+    render();
+    toast(failed.length ? `Quick setup finished with ${failed.length} failed: ${failed.join(', ')}` : stop && index < items.length ? `Quick setup stopped (${index} of ${items.length} done)` : `Quick setup (${level.label}) is done`, failed.length ? 'error' : '');
   }
 
   function customProfile(settings) {

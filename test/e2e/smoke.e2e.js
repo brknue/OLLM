@@ -130,6 +130,18 @@ module.exports = async ({ win, DATA, models, settings }) => {
     await waitFor('["Image","Video","Music","3D model"].every((l) => [...document.querySelectorAll(".page .btn")].some((b) => b.textContent === l))', 10000, 'mode buttons');
     await clickText('.page .btn', 'Music'); await sleep(500); await shot('10-create-music');
   });
+  await check('Quick setup offers six levels sized for this PC', async () => {
+    await clickText('.side-nav button', 'Models');
+    await waitFor('[...document.querySelectorAll(".page .btn")].some((b) => b.textContent === "Quick setup" && !b.disabled)', 15000, 'Quick setup button');
+    await clickText('.page .btn', 'Quick setup');
+    await waitFor('document.querySelectorAll("dialog .quick-level").length === 6', 10000, 'level buttons');
+    const r = await js(`const lv = [...document.querySelectorAll('dialog .quick-level')]; lv[5].click(); await new Promise((r) => setTimeout(r, 200));
+      return { labels: lv.map((b) => b.querySelector('strong').textContent), sizes: lv.map((b) => b.lastElementChild.textContent), on: document.querySelector('dialog .quick-level.on strong').textContent, items: document.querySelectorAll('dialog .list-item').length }`);
+    if (r.labels.join() !== 'Ultra low,Low,Mid,High,Ultra high,Maximum usage' || r.on !== 'Maximum usage' || r.items < 3) throw new Error(JSON.stringify(r));
+    await shot('11-quick-setup');
+    await clickText('dialog .btn', 'Cancel');
+    console.log('    quick setup sizes: ' + r.sizes.join(' / '));
+  });
   await check('long pages scroll and render each section once', async () => {
     for (const name of ['Settings', 'Models']) {
       await clickText('.side-nav button', name); await sleep(1500);

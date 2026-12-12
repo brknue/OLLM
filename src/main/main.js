@@ -5,6 +5,7 @@
 const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage, session, Menu, desktopCapturer, nativeTheme, Notification } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 const crypto = require('crypto');
 
 const { ensureDir, readJson, writeJson, ActivityLog, configureVault } = require('./store');
@@ -36,7 +37,8 @@ if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
 app.enableSandbox();
 app.setAppUserModelId('io.github.brknue.ollm');
 
-const DATA = process.env.OLLM_DATA_DIR || app.getPath('userData');
+// Development E2E runs get a throwaway data folder unless one is given, so they never touch a real install's data.
+const DATA = process.env.OLLM_DATA_DIR || (process.env.OLLM_E2E && !app.isPackaged ? fs.mkdtempSync(path.join(os.tmpdir(), 'ollm-e2e-')) : app.getPath('userData'));
 const P = (...x) => path.join(DATA, ...x);
 ensureDir(DATA);
 

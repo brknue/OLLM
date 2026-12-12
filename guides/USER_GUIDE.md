@@ -36,6 +36,9 @@ Say "remember that…" in agent mode, or add facts in **Knowledge & memory**. Ev
 ## Models
 **Models** shows your hardware, the performance profile, the engine and all models. *Verify* checks a file against its published checksum; *Benchmark* measures speed on your PC. *Import GGUF file* adds your own models; *Find models from other apps* reuses files from LM Studio, Ollama, Jan, GPT4All or the Hugging Face cache without copying them.
 
+
+**Quick setup** (top of Models) downloads everything recommended for your PC in one go. Choose a level: *Ultra low* (smallest), *Low*, *Mid*, *High*, *Ultra high* or *Maximum usage* (everything that fits, including video, music and 3D). Each level shows its chat model, every item and the total size before anything downloads; items you already have are skipped, and *Stop after this item* pauses the queue.
+
 Profiles: *Balanced* for daily use; *Maximum Performance* uses more memory and threads; *Maximum Quality* allows a longer context; *Low Resource* and *Battery Saver* keep the PC responsive (Battery Saver runs on the CPU).
 
 ## Code, terminal and browser

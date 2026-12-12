@@ -194,3 +194,10 @@ dialog.modal::backdrop { background: rgba(0,0,0,.45); }
 @media (max-width: 900px) { #sidebar { position: absolute; z-index: 40; height: 100%; box-shadow: 0 0 24px rgba(0,0,0,.3); } .git-panel { display: none; } .explorer { width: 180px; } }
 
 svg { flex: none; }
+
+/* Quick setup level picker */
+.quick-levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 10px 0; }
+.quick-level { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px; text-align: left; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--bg2); color: var(--fg); cursor: pointer; font: inherit; }
+.quick-level:hover { border-color: var(--accent); }
+.quick-level.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }

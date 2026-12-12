@@ -633,3 +633,42 @@ test('CrbHub tracker list and host validation', () => {
   assert.throws(() => c.cleanHost('evil.com; rm -rf /'), /valid host/);
   assert.equal(c.gradeHeaders(7, 0, []), 'A'); assert.equal(c.gradeHeaders(0, 7, []), 'F');
 });
+
+// ---------- quick setup ----------
+const quick = require('../src/shared/quicksetup');
+{
+  const catalog = require('../catalog/models.json');
+  const hwOf = (ramGB, vramGB, diskGB = 500) => ({ ram: { totalBytes: ramGB * 1e9 }, gpus: vramGB ? [{ name: 'GPU', vramBytes: vramGB * 1e9 }] : [], disk: { freeBytes: diskGB * 1e9 } });
+  const inv = (over = {}) => ({ catalog, installed: [], autoBackend: 'cuda13', engine: { installed: [], sizes: { cuda13: 6e8 } },
+    stt: { installed: false, catalog: [{ id: 'whisper-base', name: 'Base', size: 1.5e8 }, { id: 'whisper-small-q8', name: 'Small', size: 2.6e8 }, { id: 'whisper-large-v3-turbo-q5', name: 'T5', size: 5.7e8 }, { id: 'whisper-large-v3-turbo-q8', name: 'T8', size: 8.7e8 }] },
+    image: { installed: false, catalog: [{ id: 'z-image-turbo', name: 'Z-Image', size: 9e9, minRamGB: 16, recVramGB: 6 }] },
+    bundles: { music: [{ id: 'ace', name: 'ACE', size: 7e9, recVramGB: 6, available: true }], video: [{ id: 'wan', name: 'Wan', size: 1e10, recVramGB: 8, available: true }], model3d: [{ id: 'tr', name: 'T', size: 5e9, recVramGB: 8, available: true }] },
+    speech: { available: true, components: [{ id: 'kokoro', name: 'Kokoro', size: 1e8 }, { id: 'vad', name: 'VAD', size: 1e6 }, { id: 'kws', name: 'KWS', size: 2e7 }, { id: 'gtcrn', name: 'GTCRN', size: 1e6 }] }, ...over });
+  const chatOf = (p) => p.items.find((i) => i.kind === 'model' && i.why === 'chat').id;
+
+  test('quick setup offers six levels in order', () => {
+    assert.deepEqual(quick.LEVELS.map((l) => l.label), ['Ultra low', 'Low', 'Mid', 'High', 'Ultra high', 'Maximum usage']);
+  });
+  test('quick setup scales the chat model with the level on a 32 GB / 8 GB GPU PC', () => {
+    const hw = hwOf(33.9, 8); // a "32 GB" PC reports about 33.9e9 bytes
+    assert.deepEqual(quick.LEVELS.map((l) => chatOf(quick.plan(l.id, hw, inv()))), ['qwen3.5-2b', 'qwen3.5-4b', 'qwen3.5-9b', 'qwen3.5-9b', 'kimi-linear-48b-a3b', 'qwen3.6-35b-a3b']);
+  });
+  test('quick setup totals grow with the level and include the engine', () => {
+    const hw = hwOf(31.6, 8);
+    const totals = quick.LEVELS.map((l) => quick.plan(l.id, hw, inv()).total);
+    for (let i = 1; i < totals.length; i++) assert.ok(totals[i] >= totals[i - 1], 'level ' + i);
+    assert.ok(quick.plan('low', hw, inv()).items.some((i) => i.kind === 'engine'));
+    const max = quick.plan('maximum', hw, inv());
+    assert.deepEqual(max.items.filter((i) => i.kind === 'bundle').map((i) => i.bundleKind), ['music', 'video', 'model3d']);
+    assert.ok(max.items.some((i) => i.why === 'coding'));
+  });
+  test('quick setup respects small machines, missing GPUs and installed items', () => {
+    const laptop = quick.plan('maximum', hwOf(8, 0), inv());
+    for (const i of laptop.items.filter((x) => x.kind === 'model')) assert.ok(catalog.find((m) => m.id === i.id).minRamGB <= 8, i.id);
+    assert.ok(!laptop.items.some((i) => ['image', 'bundle'].includes(i.kind)), 'no GPU means no image/video generation');
+    const p = quick.plan('mid', hwOf(31.6, 8), inv({ installed: ['qwen3.5-9b'], engine: { installed: ['cuda13'], sizes: { cuda13: 6e8 } } }));
+    assert.ok(!p.todo.some((i) => i.id === 'qwen3.5-9b' || i.kind === 'engine'));
+    assert.equal(quick.plan('maximum', hwOf(31.6, 8, 20), inv()).fitsDisk, false);
+    assert.throws(() => quick.plan('nope', hwOf(8, 0), inv()));
+  });
+}
