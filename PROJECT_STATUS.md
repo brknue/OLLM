@@ -21,7 +21,9 @@ Updated: 2026-12-12 · Version: 0.1.0 · Maintained so work can resume without l
 | Voice input (whisper.cpp) | done | integration test: perfect transcription in 0.9 s |
 | Image generation (stable-diffusion.cpp, Z-Image-Turbo / FLUX.2 klein) | done | integration test: correct 512×512 image in 48.5 s (first load) |
 | Windows installer, uninstaller, updater config, packaged self-test | done | silent install/uninstall test, `OLLM_SMOKE` |
-| Docs, website (docs/), CI, release, CodeQL, Dependabot, templates | done | — |
+| Docs, website (docs/), CI, release, CodeQL, Dependabot, templates | done | CI green on Windows + Ubuntu; release v0.1.0 built, self-tested and published by Actions; 47 links checked |
+| Crimson integration (Apps → OLLM: verified download with progress, install, start; OLLM in Homepage menus) | done | Crimson 1.7.0 released; live download of OLLM 0.1.0 verified in the Crimson window |
+| CRB site navigation (OLLM button on all 19 pages with the shared nav + intro menu) | done | live pages checked, desktop and mobile |
 
 ## Decisions (see ARCHITECTURE.md for reasons)
 - Electron + plain JS; llama.cpp `llama-server` as child process; engines downloaded per GPU at runtime and pinned by SHA-256.
@@ -49,6 +51,9 @@ Updated: 2026-12-12 · Version: 0.1.0 · Maintained so work can resume without l
 4. Linux AppImage / macOS dmg in CI.
 5. Visual diff review for agent edits; local API endpoint (opt-in).
 6. Code signing.
+
+## Open housekeeping
+- Dependabot PRs #1–#3 (GitHub Actions version bumps) are open for review.
 
 ## Blockers
 None for the codebase. Code signing needs a certificate (owner decision). Testing on AMD/Intel GPUs needs that hardware.
