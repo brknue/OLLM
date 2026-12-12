@@ -558,7 +558,14 @@
    "recVramGB": 6,
    "notes": "Songs with vocals or instrumentals from a description and optional lyrics, 48 kHz stereo, via acestep.cpp (MIT, built from source by OLLM's CI).",
    "binaries": {
-    "vulkan": []
+    "vulkan": [
+     {
+      "name": "acestep-973517b-win-vulkan-x64.zip",
+      "url": "https://github.com/brknue/OLLM/releases/download/tools-2026.12.1/acestep-973517b-win-vulkan-x64.zip",
+      "size": 16965391,
+      "sha256": "9365aa0477cf92c5e2bcebb97eafa756e3375ac4a24859b6620d5c8a13b583a5"
+     }
+    ]
    },
    "files": {
     "acestep-5Hz-lm-1.7B-Q8_0.gguf": {
@@ -590,6 +597,16 @@
      "url": "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/resolve/main/vae-BF16.gguf"
     }
    }
+  }
+ ],
+ "tools": [
+  {
+   "id": "llama-finetune",
+   "name": "llama-finetune-b13171-win-cpu-x64.zip",
+   "url": "https://github.com/brknue/OLLM/releases/download/tools-2026.12.1/llama-finetune-b13171-win-cpu-x64.zip",
+   "size": 7240673,
+   "sha256": "3abdd9154f07e68c42570fa9809733ed711133cf47290c98fe8e6a13433bca54",
+   "license": "mit"
   }
  ]
 }
