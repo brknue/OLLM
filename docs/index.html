@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script src="/apps/intro/intro.js?v=3"></script>
+<script src="/apps/intro/intro.js?v=5"></script>
 <meta name="description" content="OLLM — an open-source, privacy-first AI workspace for Windows. Local language models, agents, web research, coding, a terminal, voice and images in one app. Free, no account, no telemetry.">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="color-scheme" content="light dark">
@@ -56,7 +56,8 @@ footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap
 @media (max-width:480px){header{gap:8px}.right{gap:6px}.navbtn{padding:0 10px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<link rel="stylesheet" href="/apps/crb.css?v=3">
+<link rel="stylesheet" href="/apps/crb.css?v=5">
+<script defer src="/apps/directory.js?v=1"></script>
 </head>
 <body>
 <div class="wrap">
@@ -159,7 +160,7 @@ footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap
 
     <h2 id="benchmarks">Performance</h2>
     <p>Measured with OLLM's own benchmark on an AMD Ryzen 7 8700F, 32 GB RAM and an NVIDIA RTX 5060 (8 GB), engine CUDA 13, 200-token answers. Your numbers will differ.</p>
-    <table id="bench">
+    <div style="overflow-x:auto" role="region" aria-label="Model benchmarks" tabindex="0"><table id="bench">
       <thead><tr><th>Model</th><th>Profile</th><th class="num">Load</th><th class="num">Prompt tok/s</th><th class="num">Generation tok/s</th></tr></thead>
       <tbody>
         <tr><td>Qwen3.5 2B</td><td>Balanced (GPU)</td><td class="num">1.7 s</td><td class="num">565</td><td class="num">222</td></tr>
@@ -168,7 +169,7 @@ footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap
         <tr><td>Qwen3.5 9B</td><td>Low Resource (GPU, 2 GB kept free)</td><td class="num">4.5 s</td><td class="num">277</td><td class="num">57</td></tr>
         <tr><td>Qwen3.5 9B</td><td>Battery Saver (CPU only)</td><td class="num">2.5 s</td><td class="num">27</td><td class="num">9</td></tr>
       </tbody>
-    </table>
+    </table></div>
     <p class="note">More results, including larger models: <a href="https://github.com/brknue/OLLM/blob/main/TESTING.md">TESTING.md</a>.</p>
 
     <h2 id="privacy">Privacy and security</h2>
@@ -205,6 +206,6 @@ footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap
     <a href="https://github.com/brknue/OLLM/blob/main/LICENSE">Apache 2.0</a>
   </footer>
 </div>
-<script src="site.js"></script>
+<script src="site.js?v=2"></script>
 </body>
 </html>

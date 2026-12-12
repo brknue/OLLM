@@ -18,6 +18,12 @@
   }
   var dl = document.getElementById('dl'), note = document.getElementById('dlnote'), list = document.getElementById('releases');
   if (!dl && !list) return;
+  if (list) {
+    var fallback=document.createElement('li'), archive=document.createElement('a');
+    archive.href='https://github.com/brknue/OLLM/releases';
+    archive.textContent='See all releases on GitHub';
+    fallback.append(archive);list.append(fallback);
+  }
   fetch('https://api.github.com/repos/brknue/OLLM/releases?per_page=10', { headers: { Accept: 'application/vnd.github+json' } })
     .then(function (r) { return r.ok ? r.json() : []; })
     .then(function (rels) {
@@ -27,6 +33,12 @@
         var exe = (latest.assets || []).filter(function (a) { return /^OLLM-Setup-.*\.exe$/.test(a.name); })[0];
         if (exe) {
           dl.href = exe.browser_download_url;
+          if (/^sha256:[a-f0-9]{64}$/i.test(exe.digest||'')) {
+            const check=document.createElement('details'),label=document.createElement('summary'),hash=document.createElement('code');
+            label.textContent='Windows installer checksum (SHA-256)';
+            hash.textContent=exe.digest.slice(7);hash.style.overflowWrap='anywhere';
+            check.append(label,hash);note.after(check);
+          }
           dl.textContent = 'Download OLLM ' + latest.tag_name.replace(/^v/, '') + ' for Windows';
           note.textContent = 'Windows 10 and 11, 64-bit · ' + Math.round(exe.size / 1048576) + ' MB installer · free and open source (Apache 2.0) · no account, no telemetry.';
         }
@@ -41,6 +53,7 @@
           });
         }
       }
+      if(list && rels.some(r=>!r.draft))list.replaceChildren();
       if (list) rels.filter(function (r) { return !r.draft; }).slice(0, 5).forEach(function (r) {
         var li = document.createElement('li');
         var a = document.createElement('a');

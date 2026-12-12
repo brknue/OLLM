@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script src="/apps/intro/intro.js"></script>
+<script src="/apps/intro/intro.js?v=5"></script>
 <meta name="description" content="OLLM documentation — an open-source, privacy-first AI workspace for Windows. Local language models, agents, web research, coding, a terminal, voice and images in one app. Free, no account, no telemetry.">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="color-scheme" content="light dark">
@@ -11,7 +11,7 @@
 <link rel="icon" href="img/icon.png" type="image/png">
 <script>
 (function () { var t = null; try { t = localStorage.getItem('plain.theme'); } catch (e) {}
-  if (t !== 'dark' && t !== 'light') t = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+  if (t !== 'dark' && t !== 'light') t = 'dark';
   document.documentElement.setAttribute('data-theme', t); })();
 </script>
 <style>
@@ -56,7 +56,8 @@ footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap
 @media (max-width:480px){header{gap:8px}.right{gap:6px}.navbtn{padding:0 10px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<link rel="stylesheet" href="/apps/crb.css?v=1">
+<link rel="stylesheet" href="/apps/crb.css?v=5">
+<script defer src="/apps/directory.js?v=1"></script>
 </head>
 <body>
 <div class="wrap">
@@ -69,6 +70,7 @@ footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap
       <a class="navbtn" href="/learning/">Learning</a>
       <a class="navbtn" href="/research/">Research</a>
       <a class="navbtn" href="/games/">Games</a>
+      <a class="navbtn" href="/DIY/">DIY</a>
       <a class="navbtn" href="/apps/crimson/renderer/" title="Crimson in your browser">Crimson</a>
       <a class="navbtn" href="/OLLM/" aria-current="page" style="border-color:currentColor" title="OLLM, the local AI workspace">OLLM</a>
       <button class="iconbtn" id="theme" type="button" aria-label="Dark mode"></button>
@@ -77,7 +79,7 @@ footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap
   <main>
     <h1 style="font-size:40px;margin-top:24px">Documentation</h1>
     <p class="tag">Everything you need to use, build and extend OLLM. The guides live in the repository so they always match the code.</p>
-    <div class="grid">
+    <div data-crb-filter="main .grid" data-label="docs"></div><div class="grid">
       <a class="card" href="https://github.com/brknue/OLLM/blob/main/guides/USER_GUIDE.md" style="text-decoration:none"><h3>User guide</h3><p>Chatting, agent mode and permissions, deep research, documents, memory, models, code, terminal, images, online providers, shortcuts and troubleshooting.</p></a>
       <a class="card" href="https://github.com/brknue/OLLM/blob/main/INSTALLATION.md" style="text-decoration:none"><h3>Installation</h3><p>Requirements, install, silent install, updates, repair and uninstall.</p></a>
       <a class="card" href="https://github.com/brknue/OLLM/blob/main/SECURITY.md" style="text-decoration:none"><h3>Security</h3><p>Architecture, threat model, remaining risks and how to report a vulnerability.</p></a>
@@ -106,6 +108,6 @@ footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap
     <a href="https://github.com/brknue/OLLM/issues/new/choose">Report an issue</a>
   </footer>
 </div>
-<script src="site.js"></script>
+<script src="site.js?v=2"></script>
 </body>
 </html>
