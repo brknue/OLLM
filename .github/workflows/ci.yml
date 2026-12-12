@@ -44,7 +44,7 @@ jobs:
       - name: Self-test the packaged app
         shell: bash
         run: OLLM_SMOKE=1 ./release/win-unpacked/OLLM.exe | grep -a 'OLLM_SMOKE {"pty":true,"ui":true'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: OLLM-windows-test-build
           path: release/OLLM-Setup-*.exe
