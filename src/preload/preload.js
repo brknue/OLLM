@@ -18,7 +18,7 @@ const channels = [
   'research:search',
   'terminal:available', 'terminal:open', 'terminal:write', 'terminal:resize', 'terminal:close',
   'ws:roots', 'ws:add', 'ws:remove', 'ws:list', 'ws:read', 'ws:write', 'ws:create', 'ws:gitStatus', 'ws:gitDiff', 'ws:gitLog', 'ws:gitCommit', 'ws:openExternal',
-  'media:status', 'media:installStt', 'media:transcribe', 'media:installImage', 'media:generate', 'media:stop',
+  'media:status', 'media:installStt', 'media:transcribe', 'media:installImage', 'media:generate', 'media:stop', 'media:bundles', 'media:installBundle', 'media:video', 'media:music', 'media:model3d', 'media:open',
   'screen:sources', 'screen:capture', 'files:pick', 'files:extract',
   'ext:mcpList', 'ext:mcpAdd', 'ext:mcpRemove', 'ext:mcpSet', 'ext:mcpStart', 'ext:mcpStop', 'ext:skills', 'ext:skillSet', 'ext:skillRemove', 'ext:skillInstall',
   'speech:status', 'speech:install', 'speech:speak', 'speech:start', 'speech:stop', 'speech:audio', 'speech:busy', 'speech:sleep', 'speech:denoiseFile',

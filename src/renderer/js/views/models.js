@@ -104,6 +104,11 @@ export function create(tab, app) {
       h('div.muted', 'Speech to text on this computer. Read-aloud uses your system voices.'), ...dlBar('media:whisper'), ...dlBar('media:ggml')),
       mediaSt.stt.installed ? null : select(mediaSt.stt.catalog.map((c) => ({ value: c.id, label: `${c.name} (${fmtBytes(c.size)})` })), 'whisper-base', (v) => { med.dataset.stt = v; }, 'Speech model'),
       mediaSt.stt.installed ? null : btn('Install', async () => { toast('Installing voice input…'); setTimeout(render, 600); await guard(() => api['media:installStt'](med.dataset.stt || 'whisper-base'), 'Voice input installed'); render(); }, { small: true })));
+    const bundles = await api['media:bundles']();
+    const kindLabel = { video: 'Video generation', music: 'Music generation', model3d: '3D model generation' };
+    for (const [kind, list] of Object.entries(bundles)) for (const b of list) med.append(h('div.list-item', h('div.list-main', h('strong', kindLabel[kind] + ': ' + b.name), ' ', b.installed ? h('span.badge.ok', 'installed') : null, ' ', b.openSource ? null : h('span.badge.warn', 'some parts have use restrictions'),
+      h('div.muted', `${fmtBytes(b.size)} · ~${b.recVramGB} GB video memory recommended · ${LICENSE[b.license] || b.license}`), h('div.muted.small', b.notes), ...dlBar('media:' + b.id), ...dlBar('media:sd'), ...dlBar('media:trellis'), ...dlBar('media:acestep')),
+      b.installed ? btn('Open Create', () => app.open('images', { mode: kind }), { small: true }) : btn(b.available ? 'Install' : 'Coming soon', async () => { setTimeout(render, 600); await guard(() => api['media:installBundle'](kind, b.id), b.name + ' installed'); render(); }, { small: true, disabled: !b.available })));
     const sp = await api['speech:status']();
     for (const c of sp.components) med.append(h('div.list-item', h('div.list-main', h('strong', c.name), ' ', c.installed ? h('span.badge.ok', 'installed') : null,
       h('div.muted', `${fmtBytes(c.size)} · ${LICENSE[c.license] || c.license} · ` + ({ kokoro: 'natural read-aloud voices', vad: 'needed for voice conversation', kws: 'optional wake word', gtcrn: 'noise removal for recordings' }[c.id] || '')), ...dlBar('speech:' + c.id)),

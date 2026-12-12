@@ -288,6 +288,24 @@ function registerIpc() {
     try { return await media.generateImage({ ...(opts || {}), outDir: P('images') }, { signal: imageAbort.signal, onProgress: (t) => send('media:progress', t) }); } finally { imageAbort = null; }
   });
   handle('media:stop', () => { if (imageAbort) imageAbort.abort(); return true; });
+  handle('media:bundles', () => media.bundleStatus());
+  handle('media:installBundle', (kind, id) => media.installBundle(str(kind, 20), id ? str(id, 60) : undefined));
+  // Video, music and 3D: the result file stays in OLLM's media folder; previews get the bytes.
+  const createRun = async (fn, opts, withBytes) => {
+    imageAbort = new AbortController();
+    try {
+      const r = await fn.call(media, { ...(opts || {}), outDir: P('images') }, { signal: imageAbort.signal, onProgress: (t) => send('media:progress', t) });
+      return withBytes ? { ...r, bytes: new Uint8Array(fs.readFileSync(r.file)) } : r;
+    } finally { imageAbort = null; }
+  };
+  handle('media:video', (opts) => createRun(media.generateVideo, opts, true));
+  handle('media:music', (opts) => createRun(media.generateMusic, opts, true));
+  handle('media:model3d', (opts) => createRun(media.generate3D, opts, false));
+  handle('media:open', (file) => {
+    const f = path.resolve(str(file, 2000));
+    if (path.dirname(f) !== path.resolve(P('images'))) throw new Error('Only files OLLM created can be opened here');
+    return shell.openPath(f);
+  });
 
   // Screen sharing: the UI lists screens/windows; capture happens only after the user picks one.
   handle('screen:sources', async () => (await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 320, height: 180 } })).map((s) => ({ id: s.id, name: s.name, thumb: s.thumbnail.toDataURL() })));

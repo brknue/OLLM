@@ -18,7 +18,7 @@ const VIEWS = {
   code: { mod: code, icon: 'code', title: 'Code' },
   terminal: { mod: terminal, icon: 'terminal', title: 'Terminal' },
   models: { mod: modelsView, icon: 'box', title: 'Models', single: true },
-  images: { mod: images, icon: 'image', title: 'Images', single: true },
+  images: { mod: images, icon: 'image', title: 'Create', single: true },
   knowledge: { mod: knowledge, icon: 'book', title: 'Knowledge & memory', single: true },
   activity: { mod: activity, icon: 'activity', title: 'Activity', single: true },
   settings: { mod: settingsView, icon: 'settings', title: 'Settings', single: true },

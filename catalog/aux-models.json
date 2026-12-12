@@ -422,5 +422,174 @@
    "licenseUrl": "https://github.com/Xiaobin-Rong/gtcrn",
    "notes": "sha256 from the release's published checksum.txt"
   }
+ ],
+ "videoModels": [
+  {
+   "id": "wan2.2-ti2v-5b",
+   "name": "Wan 2.2 TI2V 5B (Q4_K_M)",
+   "license": "apache-2.0",
+   "licenseUrl": "https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B",
+   "openSource": true,
+   "minRamGB": 16,
+   "recVramGB": 8,
+   "notes": "Text-to-video and image-to-video from Alibaba Wan, run by stable-diffusion.cpp. A few seconds of 24 fps video take several minutes on an 8 GB GPU.",
+   "components": {
+    "diffusion_model": {
+     "repo": "QuantStack/Wan2.2-TI2V-5B-GGUF",
+     "file": "Wan2.2-TI2V-5B-Q4_K_M.gguf",
+     "size": 3433116000,
+     "sha256": "95b19697b7f98e65b0a543640e9ca7b4dfec32e2a6e3731e8e10708be52655e2",
+     "url": "https://huggingface.co/QuantStack/Wan2.2-TI2V-5B-GGUF/resolve/main/Wan2.2-TI2V-5B-Q4_K_M.gguf"
+    },
+    "t5xxl": {
+     "repo": "city96/umt5-xxl-encoder-gguf",
+     "file": "umt5-xxl-encoder-Q4_K_M.gguf",
+     "size": 3655145312,
+     "sha256": "17cf97a5bbbc60a646d6105b832b6f657ce904a8a1ad970e4b59df0c67584a40",
+     "url": "https://huggingface.co/city96/umt5-xxl-encoder-gguf/resolve/main/umt5-xxl-encoder-Q4_K_M.gguf"
+    },
+    "vae": {
+     "repo": "Comfy-Org/Wan-2.2",
+     "file": "split_files/vae/wan2.2_vae.safetensors",
+     "size": 1409400960,
+     "sha256": "e40321bd36b9709991dae2530eb4ac303dd168276980d3e9bc4b6e2b75fed156",
+     "url": "https://huggingface.co/Comfy-Org/Wan-2.2/resolve/main/split_files/vae/wan2.2_vae.safetensors"
+    }
+   },
+   "defaults": {
+    "width": 832,
+    "height": 480,
+    "frames": 49,
+    "fps": 24,
+    "steps": 20,
+    "cfg": 5.0,
+    "flowShift": 3.0
+   }
+  }
+ ],
+ "models3d": [
+  {
+   "id": "trellis2-q4",
+   "name": "TRELLIS.2 image to 3D (Q4, 512)",
+   "license": "other",
+   "licenseUrl": "https://github.com/microsoft/TRELLIS.2",
+   "openSource": false,
+   "minRamGB": 16,
+   "recVramGB": 8,
+   "notes": "Microsoft TRELLIS.2 (MIT code and flow weights) via trellis.cpp (MIT). Uses BiRefNet (MIT) for background removal and Meta DINOv3 (DINOv3 License, use restrictions) as image encoder. Output: UV-textured GLB.",
+   "binaries": {
+    "vulkan": [
+     {
+      "name": "trellis-vulkan-windows-x64.zip",
+      "url": "https://github.com/pwilkin/trellis.cpp/releases/download/v0.8.1/trellis-vulkan-windows-x64.zip",
+      "size": 14131887,
+      "sha256": "d6c70678635f5367f9aa93261e9310e7c0c327ca8395399cf2ef869ccc2e72ba"
+     }
+    ]
+   },
+   "files": {
+    "birefnet.gguf": {
+     "repo": "ilintar/trellis2-gguf",
+     "file": "q4/birefnet.gguf",
+     "size": 882749024,
+     "sha256": "10c5dd4dcac904cf81c9a16180eb66f167dd52ab55867f54a44567b0b2babbc1",
+     "url": "https://huggingface.co/ilintar/trellis2-gguf/resolve/main/q4/birefnet.gguf"
+    },
+    "dinov3.gguf": {
+     "repo": "ilintar/trellis2-gguf",
+     "file": "q4/dinov3.gguf",
+     "size": 172662976,
+     "sha256": "6473cf96fd275bf84f5cc0556975a2abaa10b641e4a07101dcad561df1917ef2",
+     "url": "https://huggingface.co/ilintar/trellis2-gguf/resolve/main/q4/dinov3.gguf"
+    },
+    "ss_flow.gguf": {
+     "repo": "ilintar/trellis2-gguf",
+     "file": "q4/ss_flow.gguf",
+     "size": 730496672,
+     "sha256": "a43c6393ee4a763a03e382de750d4f62752bacf969940442fd856230e62b88c2",
+     "url": "https://huggingface.co/ilintar/trellis2-gguf/resolve/main/q4/ss_flow.gguf"
+    },
+    "ss_dec.gguf": {
+     "repo": "ilintar/trellis2-gguf",
+     "file": "q4/ss_dec.gguf",
+     "size": 147379392,
+     "sha256": "2790b5eecb261cc877d9bf175ce2bd6dd48cd65be8c042c5f5bc023dfca01cf7",
+     "url": "https://huggingface.co/ilintar/trellis2-gguf/resolve/main/q4/ss_dec.gguf"
+    },
+    "shape_flow_512.gguf": {
+     "repo": "ilintar/trellis2-gguf",
+     "file": "q4/shape_flow_512.gguf",
+     "size": 730520576,
+     "sha256": "de7b87a92280035258c94314258e3b8314de39e5f001eac1ada0b4087785fb63",
+     "url": "https://huggingface.co/ilintar/trellis2-gguf/resolve/main/q4/shape_flow_512.gguf"
+    },
+    "shape_dec.gguf": {
+     "repo": "ilintar/trellis2-gguf",
+     "file": "q4/shape_dec.gguf",
+     "size": 845423552,
+     "sha256": "79a52ddfed3454f724683940c11cfbfcf76c427ab3b7fdeb4c3cfc6d26647de4",
+     "url": "https://huggingface.co/ilintar/trellis2-gguf/resolve/main/q4/shape_dec.gguf"
+    },
+    "tex_flow_512.gguf": {
+     "repo": "ilintar/trellis2-gguf",
+     "file": "q4/tex_flow_512.gguf",
+     "size": 730548224,
+     "sha256": "fff7bca6418ad607b8b9ff24034ff63f591d0a9b72f308960bffd6f5cd17390b",
+     "url": "https://huggingface.co/ilintar/trellis2-gguf/resolve/main/q4/tex_flow_512.gguf"
+    },
+    "tex_dec.gguf": {
+     "repo": "ilintar/trellis2-gguf",
+     "file": "q4/tex_dec.gguf",
+     "size": 845414272,
+     "sha256": "20b208e402db907c6800dd4ad486a0d6e927e4511a6ff87fb51049794988927b",
+     "url": "https://huggingface.co/ilintar/trellis2-gguf/resolve/main/q4/tex_dec.gguf"
+    }
+   }
+  }
+ ],
+ "musicModels": [
+  {
+   "id": "ace-step-1.5",
+   "name": "ACE-Step 1.5 music (turbo, LM 1.7B)",
+   "license": "mit",
+   "licenseUrl": "https://huggingface.co/ACE-Step/Ace-Step1.5",
+   "openSource": true,
+   "minRamGB": 12,
+   "recVramGB": 6,
+   "notes": "Songs with vocals or instrumentals from a description and optional lyrics, 48 kHz stereo, via acestep.cpp (MIT, built from source by OLLM's CI).",
+   "binaries": {
+    "vulkan": []
+   },
+   "files": {
+    "acestep-5Hz-lm-1.7B-Q8_0.gguf": {
+     "repo": "Serveurperso/ACE-Step-1.5-GGUF",
+     "file": "acestep-5Hz-lm-1.7B-Q8_0.gguf",
+     "size": 1975837568,
+     "sha256": "726f99a82f050b32ebc5c5e36acaa9d7acd06bfe5e579a62b00e0d0d6d0b7ec6",
+     "url": "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/resolve/main/acestep-5Hz-lm-1.7B-Q8_0.gguf"
+    },
+    "Qwen3-Embedding-0.6B-Q8_0.gguf": {
+     "repo": "Serveurperso/ACE-Step-1.5-GGUF",
+     "file": "Qwen3-Embedding-0.6B-Q8_0.gguf",
+     "size": 784144960,
+     "sha256": "972f23255e46adfe744a0eb9a0039f3c63988f65753b0968d776e8b27168c321",
+     "url": "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/resolve/main/Qwen3-Embedding-0.6B-Q8_0.gguf"
+    },
+    "acestep-v15-turbo-Q4_K_M.gguf": {
+     "repo": "Serveurperso/ACE-Step-1.5-GGUF",
+     "file": "acestep-v15-turbo-Q4_K_M.gguf",
+     "size": 1445710272,
+     "sha256": "55b4d8514850f3d0f82536f37e99673aaf48df802b5ae5b153eea32a2e2daa5e",
+     "url": "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/resolve/main/acestep-v15-turbo-Q4_K_M.gguf"
+    },
+    "vae-BF16.gguf": {
+     "repo": "Serveurperso/ACE-Step-1.5-GGUF",
+     "file": "vae-BF16.gguf",
+     "size": 337420928,
+     "sha256": "0599862ac5d15cd308e1d2e368373aea6c02e25ebd1737ad4a4562a0901b0ef8",
+     "url": "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/resolve/main/vae-BF16.gguf"
+    }
+   }
+  }
  ]
 }
