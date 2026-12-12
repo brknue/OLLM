@@ -465,5 +465,34 @@
     "licenseUrl": "https://opensource.org/license/mit",
     "openSource": true,
     "notes": "MoE coding/agent fine-tune of Qwen3.6-35B-A3B; fast on 12 GB VRAM with CPU expert offload; MIT per model card (repo has no LICENSE file)."
+  },
+  {
+    "id": "kimi-linear-48b-a3b",
+    "name": "Kimi Linear 48B-A3B (Moonshot AI)",
+    "family": "KimiLinear",
+    "tasks": [
+      "chat",
+      "reasoning",
+      "math",
+      "code",
+      "long-context"
+    ],
+    "tier": "medium",
+    "params": "48B (3B active)",
+    "repo": "bartowski/moonshotai_Kimi-Linear-48B-A3B-Instruct-GGUF",
+    "file": "moonshotai_Kimi-Linear-48B-A3B-Instruct-Q3_K_M.gguf",
+    "mmproj": null,
+    "size": 22680802720,
+    "sha256": "d63efc0d2824059bb1792e2f023cf3644d44173480530350ddf29cbd17dc146d",
+    "mmprojSize": 0,
+    "mmprojSha256": null,
+    "quant": "Q3_K_M",
+    "context": 16384,
+    "minRamGB": 28,
+    "recVramGB": 8,
+    "license": "mit",
+    "licenseUrl": "https://huggingface.co/moonshotai/Kimi-Linear-48B-A3B-Instruct",
+    "openSource": true,
+    "notes": "Best open-source Kimi that runs on a PC: Moonshot's MIT-licensed hybrid linear-attention MoE (48B total, 3B active per token), strong at long context. Needs about 28 GB of RAM plus GPU memory."
   }
 ]

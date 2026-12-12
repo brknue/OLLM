@@ -2,6 +2,12 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [0.2.2] - 2026-12-12
+
+### Added
+- **Kimi Linear 48B-A3B** (Moonshot AI, MIT) in the model library: the strongest open-source Kimi that runs on a PC (48B mixture-of-experts with 3B active parameters, hybrid linear attention for long context), Q3_K_M, about 23 GB.
+- **Moonshot (Kimi)** as an optional online provider, for the flagship Kimi K3 / K3.1-Pro models with your own key.
+
 ## [0.2.1] - 2026-12-12
 
 ### Fixed

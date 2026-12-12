@@ -53,6 +53,16 @@ Sources: [Qwen3.5-9B card](https://huggingface.co/Qwen/Qwen3.5-9B) (its table co
 | Qwen3.8-Flash-Next (180B) | qwen-community-1.0 | – | | | | Rejected: restrictive license and too large |
 | LFM2.5-1.2B / 24B-A2B | lfm1.0 (custom) | | | | | Rejected: not OSI |
 
+## Kimi (Moonshot AI)
+
+| Model | Size | License | Local on a PC? |
+|---|---|---|---|
+| Kimi K3 / K3.1-Pro (2026) | ~2.8T parameters (MoE) | Modified MIT ("other") | No: even 1-bit quantizations need hundreds of GB. Available in OLLM through the **Moonshot (Kimi)** online provider with your key |
+| Kimi K2.5 / K2.6 / K2.7-Code | ~1T parameters (MoE) | Modified MIT | No, same reason |
+| **Kimi Linear 48B-A3B Instruct** | 48B total, 3B active | **MIT** | **Yes: chosen.** llama.cpp supports the `kimi-linear` architecture; `bartowski/moonshotai_Kimi-Linear-48B-A3B-Instruct-GGUF` Q3_K_M (22.7 GB) fits 32 GB RAM + 8 GB VRAM, with experts spread across GPU and CPU by `--fit` |
+| Kimi-VL-A3B-Thinking-2506 | 16B (3B active) | MIT | Yes (vision); not added because Qwen3.5 4B/9B already cover vision with smaller downloads |
+| Kimi-Dev-72B | 72B dense (Qwen2 base) | MIT | Too slow on consumer hardware |
+
 ## Reasoning
 
 All current Qwen3.5+/Gemma 4 models are hybrid "thinking" models, so a separate reasoning model only pays off at the top end.
