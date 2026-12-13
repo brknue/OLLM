@@ -73,7 +73,7 @@ The buttons at the top right control the whole PC:
 - **Optimize PC** switches to the maximum performance power plan, makes OLLM use your fast graphics card, unloads idle models, deletes temporary files older than a day and shows what slows your PC down. *Undo* restores the power plan and graphics setting.
 - **Pause → Short pause** freezes all AI work instantly and frees graphics memory, for gaming. **Continue** picks up exactly where it stopped. **Pause → Long pause** saves the progress of running workflows and chats in under a minute and closes OLLM so you can turn off the PC; next time OLLM offers to continue (finished workflow steps are not run again) and deletes the saved data once used.
 - **Panic** stops all AI, turns off the microphone, forgets private chats and wipes browser data.
-- **Ultra panic** deletes everything OLLM stored (models, chats, memory, knowledge, skills, keys, settings, logs), uninstalls OLLM and removes its shortcuts. It asks three times in Windows dialogs. Files your agents created in your own folders are kept, and so is the installer you downloaded.
+- **Ultra panic** deletes everything OLLM stored (models, chats, memory, knowledge, skills, keys, settings, logs) and the folders it created (Documents\OLLM), uninstalls OLLM and removes its shortcuts. It asks three times in Windows dialogs. Files your agents created in your own folders are kept, and so is the installer you downloaded.
 
 ## Ultra focus, Restrictionless and Control PC
 - **Ultra focus** (hover the Focus button): the PC is used only for AI. OLLM fills the screen, other screens go black and every other program is frozen until you turn it off with *Exit Ultra focus* or Ctrl+Alt+F. Frozen programs keep their windows and data. Windows, drivers, Codex, ChatGPT, Claude and Claude Code keep running.
@@ -93,6 +93,9 @@ OLLM picks the best installed model for each request: images with "read the text
 
 ## Offline knowledge
 **Knowledge & memory → Offline knowledge** downloads compressed Wikipedia packs (from 0.3 GB for the top articles to 53 GB for all of English Wikipedia). With Offline mode on, or when the internet is down, web search, research and workflows answer from these packs.
+
+## Clear OLLM
+Settings > Clear OLLM resets OLLM to how it was the first time you opened it. It asks twice. In the first question you can tick "Keep downloaded models and AI tools" so you do not have to download them again. Files in your own folders, and in Documents\OLLM, are kept. Ultra panic, in contrast, deletes everything including Documents\OLLM and uninstalls OLLM.
 
 ## Workflow errors
 When a workflow step fails, the **error-fixing agent** looks at why, retries the step once with a fix and saves a short lesson on that step. Later runs follow the lesson. Click a step to see or clear its lessons.

@@ -2,6 +2,17 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [0.8.0] - 2026-12-13
+
+### Added
+- **Clear OLLM** (Settings): resets OLLM to how it was at its first start, after two confirmations. You can keep downloaded models and AI tools so they need no new download. Files in your own folders are kept.
+- **Ultra panic** now also deletes the folders OLLM created outside its data folder (Documents\OLLM, where agents save files). OLLM marks the folders it creates, so a folder of yours with the same name is never deleted.
+- **Website**: the newest version comes first with its notes and screenshots, and every older version is listed with its notes and downloads.
+
+### Fixed
+- Big workflow steps (and long chats) no longer stop with "Context size has been exceeded": OLLM limits each answer to the room left in the model's context and shortens the longest inputs when a prompt does not fit.
+- Ultra panic's cleanup now also stops ComfyUI and other helper programs running from OLLM's data folder, so their files can be deleted.
+
 ## [0.7.2] - 2026-12-13
 
 ### Fixed

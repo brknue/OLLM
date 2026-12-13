@@ -1331,3 +1331,27 @@ test('Control PC: shortcut names become SendKeys, the Windows key is refused, cl
   assert.deepEqual(pc._scale(640, 360), [1280, 720]);
   assert.throws(() => pc._scale(5000, 10), /outside/);
 });
+
+test('local calls shorten prompts that do not fit the model context', () => {
+  const { promptTokens, shrinkMessages } = require('../src/main/assistant.js');
+  const msgs = [{ role: 'system', content: 'Rules. '.repeat(40) }, { role: 'user', content: 'task' }, { role: 'tool', tool_call_id: '1', content: 'x'.repeat(200000) }, { role: 'user', content: [{ type: 'text', text: 'y'.repeat(30000) }, { type: 'image_url', image_url: { url: 'data:' } }] }];
+  const s = shrinkMessages(msgs, 5000);
+  assert.ok(promptTokens(s) <= 5000);
+  assert.equal(s[0].content, msgs[0].content); // system prompt kept while others can shrink
+  assert.equal(s[3].content.filter((p) => p.type === 'image_url').length, 1); // images kept
+  assert.equal(msgs[2].content.length, 200000); // input not changed
+  assert.ok(promptTokens(shrinkMessages([{ role: 'system', content: 'z'.repeat(100000) }], 3000)) <= 3000);
+});
+
+test('Ultra panic deletes folders OLLM made, never a user folder of the same name', () => {
+  const sys = require('../src/main/system.js');
+  const t = fs.mkdtempSync(path.join(os.tmpdir(), 'wipe-own-'));
+  const made = path.join(t, 'a', 'OLLM'), adopted = path.join(t, 'b', 'OLLM'), project = path.join(t, 'c', 'OLLM');
+  fs.mkdirSync(adopted, { recursive: true }); fs.writeFileSync(path.join(adopted, 'report.pdf'), 'x');
+  fs.mkdirSync(path.join(project, '.git'), { recursive: true });
+  for (const d of [made, adopted, project]) sys.markOwnFolder(d);
+  const targets = sys.wipeTargets({ dataDir: path.join(t, 'data', 'OLLM'), exePath: 'C:\\x\\e.exe', packaged: false, extra: [made, adopted, project] });
+  assert.ok(targets.includes(path.resolve(made)) && targets.includes(path.resolve(adopted)));
+  assert.ok(!targets.includes(path.resolve(project)));
+  fs.rmSync(t, { recursive: true, force: true });
+});

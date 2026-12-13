@@ -30,6 +30,29 @@ const CONTROL_PROMPT = `PC CONTROL: you can see and use the user's screen. Start
 const AGENT_PROMPT = `You can use tools to act on the user's computer. Work step by step: inspect before you change things, make the smallest change that solves the task, verify your work (run tests or re-read files), and report what you did. If a tool reports that an action was declined or not permitted, do not try to get around it; explain what you would need.`;
 
 const estTokens = (s) => Math.ceil(String(s || '').length / 3.5);
+const CONTEXT_ERROR = /context size|exceeds? the (available )?context|context length|n_ctx|too many tokens/i;
+// Conservative token estimate (code and JSON run about 2.7 characters per token), tool schemas included.
+const textOf = (c) => (typeof c === 'string' ? c : Array.isArray(c) ? c.map((p) => (p.type === 'text' ? p.text : '')).join('') : '');
+const imageCount = (c) => (Array.isArray(c) ? c.filter((p) => p.type === 'image_url').length : 0);
+function promptTokens(msgs, tools) {
+  let chars = tools ? JSON.stringify(tools).length : 0, images = 0;
+  for (const m of msgs) { chars += textOf(m.content).length + (m.tool_calls ? JSON.stringify(m.tool_calls).length : 0) + 16; images += imageCount(m.content); }
+  return Math.ceil(chars / 2.7) + images * 1100;
+}
+// Shortens the longest messages (keeping their start and end) until the prompt fits targetTok; system prompt last.
+function shrinkMessages(msgs, targetTok) {
+  const out = msgs.map((m) => ({ ...m, content: Array.isArray(m.content) ? m.content.map((p) => ({ ...p })) : m.content }));
+  for (let guard = 0; guard < 60 && promptTokens(out) > targetTok; guard++) {
+    const big = out.map((m, i) => ({ i, sys: m.role === 'system', len: textOf(m.content).length })).filter((c) => c.len >= 600).sort((a, b) => (a.sys - b.sys) || (b.len - a.len));
+    if (!big.length) break;
+    const m = out[big[0].i]; const t = textOf(m.content);
+    const keep = Math.floor(t.length * 0.55);
+    const short = t.slice(0, Math.floor(keep * 0.7)) + '\n...(shortened to fit the model\'s memory)...\n' + t.slice(t.length - Math.floor(keep * 0.3));
+    if (typeof m.content === 'string') m.content = short;
+    else { const tp = m.content.find((p) => p.type === 'text'); if (tp) tp.text = short; m.content = m.content.filter((p) => p.type !== 'text' || p === tp); }
+  }
+  return out;
+}
 
 function partsToText(content) {
   if (typeof content === 'string') return content;
@@ -161,7 +184,22 @@ class Assistant {
       const inst = await this.localServer(target.entry, 'chat', !!target.needVision, { parallel: target.parallel || 1, ctx: target.ctx || 0 });
       inst.busy = true;
       try {
-        return await streamOpenAI({ base: inst.baseUrl + '/v1', key: inst.apiKey, model: target.model, messages, tools, params, signal, onDelta });
+        // llama-server stops with "Context size has been exceeded" once prompt + answer outgrow a slot, so the
+        // answer is capped to the room left, and the longest messages are shortened when the prompt itself is too big.
+        const ctxTok = inst.ctx || 4096;
+        let msgs = messages;
+        for (let attempt = 0; ; attempt++) {
+          const promptTok = promptTokens(msgs, tools);
+          if (promptTok > ctxTok - 768 && attempt < 4) { msgs = shrinkMessages(msgs, Math.floor((ctxTok - 1024) * 0.85)); this.log.add('engine', 'Shortened a prompt to fit the model\'s context'); }
+          const room = Math.max(256, ctxTok - promptTokens(msgs, tools) - 64);
+          const p = { ...params, max_tokens: Math.min(params.max_tokens || room, room) };
+          try {
+            return await streamOpenAI({ base: inst.baseUrl + '/v1', key: inst.apiKey, model: target.model, messages: msgs, tools, params: p, signal, onDelta });
+          } catch (e) {
+            if (attempt >= 3 || (signal && signal.aborted) || !CONTEXT_ERROR.test(e.message)) throw e;
+            msgs = shrinkMessages(msgs, Math.floor(promptTokens(msgs, tools) * 0.6));
+          }
+        }
       } finally { inst.busy = false; inst.lastUsed = Date.now(); }
     }
     const { key, base, preset } = this.checkCloud(target.provider);
@@ -467,4 +505,4 @@ class Assistant {
   }
 }
 
-module.exports = { Assistant, BASE_PROMPT };
+module.exports = { promptTokens, shrinkMessages, Assistant, BASE_PROMPT };

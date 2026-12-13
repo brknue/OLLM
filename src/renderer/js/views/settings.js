@@ -117,6 +117,10 @@ export function create(tab, app) {
       btn('Check for updates now', () => checkForUpdates(), { small: true }),
       toggle('Show setup again on next start', !s.firstRunDone, (v) => set({ firstRunDone: !v }))));
 
+    inner.append(section('Clear OLLM',
+      h('p.muted.small', 'Reset OLLM to how it was when you first opened it: chats, workflows, memories, knowledge bases, skills, keys and settings are deleted and setup starts again. You can choose to keep downloaded models and AI tools. Files in your own folders are kept. Asks twice.'),
+      btn('Clear OLLM', async () => { const ok = await guard(() => api['privacy:reset']()); if (ok) toast('Clearing OLLM and restarting'); }, { small: true, danger: true })));
+
     inner.append(section('About',
       h('p', `OLLM ${info.version} · Electron ${info.electron} · ${info.platform}-${info.arch}`),
       h('p.muted.small', 'Open source under the Apache License 2.0. No telemetry, no accounts, no ads. Data folder: ' + info.dataDir),

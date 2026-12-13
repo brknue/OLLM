@@ -32,7 +32,7 @@ const { Speech } = require('./speech');
 const { Automation, TEMPLATES } = require('./automation');
 const { Tune } = require('./tune');
 const { protectSession, BANNER_CSS } = require('./crbtools');
-const { SystemControl } = require('./system');
+const { SystemControl, markOwnFolder } = require('./system');
 const pausegate = require('./pausegate');
 
 // Development test runs use their own profile, so they can run next to an installed OLLM.
@@ -153,7 +153,7 @@ assistant.onControl = (runId) => {
 };
 assistant.cadDir = P('studio');
 assistant.agentDir = path.join(app.getPath('documents'), 'OLLM');
-fs.mkdirSync(assistant.agentDir, { recursive: true });
+markOwnFolder(assistant.agentDir);
 flows.brain = brain;
 const automation = new Automation({ dir: DATA, assistant, research, extensions, chats, log, notify: (title, body) => { if (Notification.isSupported()) new Notification({ title, body }).show(); send('models:changed'); } });
 assistant.automation = automation;
@@ -161,6 +161,8 @@ assistant.automation = automation;
 // Restrictionless mode removes every OLLM limit, so turning it on is confirmed in a native dialog
 // (once per app session for chat; every time for a workflow).
 let unrestrictedChatOk = false;
+// Downloads kept by "Clear OLLM" when asked: models, engines, ComfyUI and its models, Python runtimes, voices, offline Wikipedia.
+const KEEP_ON_RESET = ['models', 'engines', 'comfyui', 'pyml', 'pyml-models', 'python', 'speech', 'offline-kb'];
 async function confirmUnrestricted(where) {
   if (process.env.OLLM_E2E && !app.isPackaged) return true; // development end-to-end tests only
   const r = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Cancel', 'Remove all limits'], defaultId: 0, cancelId: 0, noLink: true, title: 'Restrictionless mode',
@@ -730,7 +732,7 @@ function registerIpc() {
   // after three separate confirmations in native dialogs the page cannot fake or skip.
   handle('privacy:ultraPanic', async () => {
     const asks = [
-      ['Ultra panic (1 of 3)', 'Delete everything OLLM has stored on this PC?', 'All models, chats, memories, knowledge bases, skills, keys, settings and logs will be deleted. Files your agents created in your own folders are kept.', 'Continue'],
+      ['Ultra panic (1 of 3)', 'Delete everything OLLM has stored on this PC?', 'All models, chats, memories, knowledge bases, skills, keys, settings and logs will be deleted, and so are the folders OLLM created (Documents\\OLLM, where agents save their files). Your other folders are kept.', 'Continue'],
       ['Ultra panic (2 of 3)', 'OLLM will also uninstall itself.', 'The app, its shortcuts and its update cache are removed. Only the installer you downloaded stays, so you can start again from scratch.', 'Yes, remove OLLM'],
       ['Ultra panic (3 of 3)', 'Last chance: this cannot be undone.', 'Click "Wipe everything now" to erase every trace of OLLM from this PC.', 'Wipe everything now'],
     ];
@@ -747,7 +749,28 @@ function registerIpc() {
     const b = session.fromPartition('persist:browser');
     await Promise.all([b.clearStorageData(), b.clearCache(), session.defaultSession.clearStorageData(), session.defaultSession.clearCache()]).catch(() => {});
     if (keys.available()) for (const k of Object.keys(keys.summary() || {})) { try { keys.remove(k); } catch { /* ignore */ } }
-    system.ultraWipe();
+    await system.ultraWipe({ extra: [assistant.agentDir] });
+    setTimeout(() => app.exit(0), 300);
+    return true;
+  });
+  // Clear OLLM: back to a first start (optionally keeping downloads), after two native confirmations.
+  handle('privacy:reset', async () => {
+    const a = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Cancel', 'Continue'], defaultId: 0, cancelId: 0, noLink: true, title: 'Clear OLLM (1 of 2)',
+      message: 'Reset OLLM to how it was when you first opened it?', detail: 'Chats, workflows, memories, knowledge bases, skills, saved keys, settings and logs are deleted, and setup starts again. Files in your own folders are kept.',
+      checkboxLabel: 'Keep downloaded models and AI tools (no need to download them again)', checkboxChecked: false });
+    if (a.response !== 1) return false;
+    const b = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Cancel', 'Clear OLLM now'], defaultId: 0, cancelId: 0, noLink: true, title: 'Clear OLLM (2 of 2)',
+      message: 'This cannot be undone.', detail: a.checkboxChecked ? 'Downloaded models and AI tools are kept. Everything else OLLM stored is deleted, then OLLM restarts.' : 'Everything OLLM stored is deleted, including all downloaded models and AI tools, then OLLM restarts.' });
+    if (b.response !== 1) return false;
+    quitting = true;
+    assistant.stopAll(); speech.stopListening(); terminals.closeAll(); extensions.stopAll(); localApi.stop();
+    for (const id of [...flows.aborts.keys()]) flows.stop(id);
+    if (imageAbort) imageAbort.abort();
+    await system.ultraOff().catch(() => {}); await system.focusOff().catch(() => {}); await system.undoOptimize().catch(() => {});
+    await Promise.race([engine.stopAll(), new Promise((r) => setTimeout(r, 8000))]);
+    if (!a.checkboxChecked && keys.available()) for (const k of Object.keys(keys.summary() || {})) { try { keys.remove(k); } catch { /* ignore */ } }
+    log.add('security', 'Clear OLLM' + (a.checkboxChecked ? ' (keeping downloads)' : ''));
+    await system.resetData({ keep: a.checkboxChecked ? KEEP_ON_RESET : [], relaunch: [process.execPath, process.argv.slice(1), process.cwd()] });
     setTimeout(() => app.exit(0), 300);
     return true;
   });

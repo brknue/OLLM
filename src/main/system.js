@@ -66,13 +66,21 @@ function ultraPlan(procs, ownPid) {
 }
 
 // Folders the ultra panic deletes. Only folders that are clearly OLLM's own are ever listed.
-function wipeTargets({ dataDir, exePath, packaged, localAppData, tmp }) {
+// Folders OLLM makes outside its data folder get this marker, so a wipe never deletes a user's own folder of the same name.
+const OWN_MARK = '.made-by-ollm';
+function markOwnFolder(dir) {
+  const fresh = !fs.existsSync(dir);
+  fs.mkdirSync(dir, { recursive: true });
+  // Adopt an existing folder only if it does not look like a user's project.
+  if (fresh || !['.git', 'package.json', '.made-by-user'].some((f) => fs.existsSync(path.join(dir, f)))) { try { fs.writeFileSync(path.join(dir, OWN_MARK), 'Created by OLLM. Ultra panic deletes this folder.\n'); } catch { /* read-only */ } }
+}
+function wipeTargets({ dataDir, exePath, packaged, localAppData, tmp, extra = [] }) {
   const own = (p) => {
     if (!p) return false;
     const r = path.resolve(p);
     return path.parse(r).root !== r && /ollm/i.test(path.basename(r)) && r.split(path.sep).length >= 3;
   };
-  const dirs = [dataDir];
+  const dirs = [dataDir, ...extra.filter((d) => d && fs.existsSync(path.join(d, OWN_MARK)))];
   if (packaged) {
     dirs.push(path.dirname(exePath));
     if (localAppData) dirs.push(path.join(localAppData, 'ollm-updater'));
@@ -268,8 +276,33 @@ foreach ($id in (${psJson(ids)} | ConvertFrom-Json)) { try { $p = [Diagnostics.P
 
   // Ultra panic, step 2 (after the app stopped everything): a detached script waits for OLLM to
   // exit, runs the uninstaller silently and deletes every OLLM folder, then itself.
-  ultraWipe() {
-    const targets = wipeTargets({ dataDir: this.dir, exePath: this.exePath, packaged: this.packaged, localAppData: process.env.LOCALAPPDATA, tmp: os.tmpdir() });
+  // Clear OLLM: after OLLM exits, deletes its data folder except the kept downloads, then starts OLLM again.
+  // Runs a cleanup script through Windows' process service, so it outlives OLLM (and any job object OLLM runs in).
+  async _detached(script) {
+    try { await this.run(`Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "${script}"' } | Out-Null`); }
+    catch { spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', script], { detached: true, stdio: 'ignore', windowsHide: true }).unref(); }
+  }
+  async resetData({ keep = [], relaunch }) {
+    const [exe, args, cwd] = relaunch;
+    const q = (s) => String(s).replace(/'/g, "''");
+    const script = path.join(os.tmpdir(), 'ollm-reset-' + Date.now() + '.ps1');
+    fs.writeFileSync(script, `
+$ErrorActionPreference = 'SilentlyContinue'
+Wait-Process -Id ${this.ownPid} -Timeout 60
+Get-Process | Where-Object { $_.Path -and $_.Path -eq '${q(exe)}' } | Wait-Process -Timeout 20
+Get-Process | Where-Object { $_.Path -and $_.Path -like '${q(this.dir)}\\*' } | Stop-Process -Force
+Start-Sleep -Milliseconds 500
+$keep = ${psJson(keep)} | ConvertFrom-Json
+Get-ChildItem -LiteralPath '${q(this.dir)}' -Force | Where-Object { $keep -notcontains $_.Name } | Remove-Item -Recurse -Force
+Start-Process -FilePath '${q(exe)}' ${args.length ? `-ArgumentList ${args.map((a) => `'${q(a)}'`).join(',')} ` : ''}-WorkingDirectory '${q(cwd)}'
+Remove-Item -LiteralPath $PSCommandPath -Force
+`);
+    if (process.platform === 'win32') await this._detached(script);
+    return { script };
+  }
+  async ultraWipe({ extra = [] } = {}) {
+    const targets = wipeTargets({ dataDir: this.dir, exePath: this.exePath, packaged: this.packaged, localAppData: process.env.LOCALAPPDATA, tmp: os.tmpdir(), extra });
+    this.log && this.log.add('security', 'Ultra panic wipe: ' + targets.join(', '));
     if (process.platform !== 'win32') {
       for (const d of targets) fs.rmSync(d, { recursive: true, force: true });
       return { targets, deferred: false };
@@ -279,14 +312,14 @@ foreach ($id in (${psJson(ids)} | ConvertFrom-Json)) { try { $p = [Diagnostics.P
     fs.writeFileSync(script, `
 $ErrorActionPreference = 'SilentlyContinue'
 Wait-Process -Id ${this.ownPid} -Timeout 60
-Get-Process | Where-Object { $_.Path -and $_.Path -like '${path.dirname(this.exePath).replace(/'/g, "''")}*' } | Stop-Process -Force
+Get-Process | Where-Object { $_.Path -and ($_.Path -like '${path.dirname(this.exePath).replace(/'/g, "''")}*' -or $_.Path -like '${this.dir.replace(/'/g, "''")}\\*') } | Stop-Process -Force
 if (${this.packaged ? '$true' : '$false'} -and (Test-Path -LiteralPath '${uninstaller.replace(/'/g, "''")}')) { Start-Process -FilePath '${uninstaller.replace(/'/g, "''")}' -ArgumentList '/S' -Wait }
 foreach ($d in (${psJson(targets)} | ConvertFrom-Json)) { Remove-Item -LiteralPath $d -Recurse -Force }
 reg delete "HKCU\\Software\\Microsoft\\DirectX\\UserGpuPreferences" /v "${this.exePath.replace(/"/g, '')}" /f | Out-Null
 foreach ($l in @("$([Environment]::GetFolderPath('Desktop'))\\OLLM.lnk", "$env:APPDATA\\Microsoft\\Windows\\Start Menu\\Programs\\OLLM.lnk")) { Remove-Item -LiteralPath $l -Force }
 Remove-Item -LiteralPath $PSCommandPath -Force
 `);
-    spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', script], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    await this._detached(script);
     return { targets, deferred: true };
   }
 }
@@ -318,4 +351,4 @@ function cleanTemp(dir, maxAge) {
   return { files, bytes };
 }
 
-module.exports = { SystemControl, focusPlan, ultraPlan, wipeTargets, cleanTemp, ALLOW, PROTECTED };
+module.exports = { SystemControl, focusPlan, ultraPlan, wipeTargets, markOwnFolder, cleanTemp, ALLOW, PROTECTED };

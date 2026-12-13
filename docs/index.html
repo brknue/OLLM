@@ -45,6 +45,7 @@ h3{font-size:17px;margin:18px 0 4px}
 .card h3{margin:0 0 4px}.card p{margin:0;color:var(--mut);font-size:15px}
 table{border-collapse:collapse;width:100%;font-size:15px}th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}th{font-weight:650}
 td.num{text-align:right;font-variant-numeric:tabular-nums}
+.rel{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0}.rel summary{cursor:pointer;font-weight:600}.rel .date{color:var(--mut);font-weight:400;font-size:14px}.rel h4{margin:12px 0 4px}.rel ul{margin:4px 0;padding-left:20px}.rel .dls{font-size:14px;margin:8px 0 2px}.new-ver{color:var(--mut);margin-top:-6px}
 .shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .shots figure{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .shots img{width:100%;display:block;height:auto}.shots figcaption{padding:8px 10px;font-size:14px;color:var(--mut)}
@@ -77,7 +78,7 @@ footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap
     </div>
   </header>
   <nav class="toc" aria-label="On this page">
-    <a href="#download">Download</a><a href="#features">Features</a><a href="#screenshots">Screenshots</a><a href="#models">Models</a><a href="#requirements">Requirements</a>
+    <a href="#download">Download</a><a href="#new">What's new</a><a href="#features">Features</a><a href="#screenshots">Screenshots</a><a href="#models">Models</a><a href="#requirements">Requirements</a>
     <a href="#install">Install</a><a href="#benchmarks">Benchmarks</a><a href="#privacy">Privacy and security</a><a href="#faq">FAQ</a><a href="#roadmap">Roadmap</a><a href="docs.html">Documentation</a><a href="#community">Contribute</a>
   </nav>
   <main>
@@ -92,6 +93,17 @@ footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap
       <p class="note" id="dlnote">Windows 10 and 11, 64-bit. Free and open source (Apache 2.0). No account, no telemetry.</p>
       <p class="note" id="dlother"></p>
     </section>
+
+    <h2 id="new">What's new</h2>
+    <p class="new-ver" id="newver">The newest version, with its full release notes. <a href="#versions">Older versions</a> are listed further down.</p>
+    <div class="shots">
+      <figure><img src="img/new/ultra-focus.png" alt="The Focus button with its Ultra focus option" loading="lazy" width="1264" height="781"><figcaption>Ultra focus: OLLM full screen, everything else paused</figcaption></figure>
+      <figure><img src="img/new/chat-modes.png" alt="Chat box with Agent, Deep research, Team, Sleep, Restrictionless and Control PC switches" loading="lazy" width="1264" height="781"><figcaption>Restrictionless and Control PC in chat</figcaption></figure>
+      <figure><img src="img/new/3d-car.png" alt="Textured 3D model of a red car made from one photo" loading="lazy" width="480" height="480"><figcaption>Photo to textured 3D model with Pixal3D, made on this PC</figcaption></figure>
+      <figure><img src="img/new/ai-tools.png" alt="AI tools page with 3D makers and text, data and image models" loading="lazy" width="1264" height="781"><figcaption>3D makers and new text, data and image models</figcaption></figure>
+      <figure><img src="img/new/clear.png" alt="Settings section to clear OLLM back to its first start" loading="lazy" width="1264" height="400"><figcaption>Clear OLLM, back to a fresh start</figcaption></figure>
+    </div>
+    <div id="newnotes"></div>
 
     <h2 id="features">Features</h2>
     <div class="grid">
@@ -191,9 +203,12 @@ footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap
     <details><summary>Why does Windows warn about the installer?</summary><p>The installer is not code-signed yet. Check its SHA-256 against the release, then choose More info → Run anyway.</p></details>
     <details><summary>Can I use my existing models?</summary><p>Yes. Import any GGUF file, or let OLLM find models from LM Studio, Ollama, Jan, GPT4All and the Hugging Face cache without copying them.</p></details>
 
-    <h2 id="roadmap">Roadmap and releases</h2>
+    <h2 id="versions">All versions</h2>
+    <p>Every release with its notes and downloads, newest first.</p>
+    <div id="releases"><p class="note"><a href="https://github.com/brknue/OLLM/releases">See all releases on GitHub</a></p></div>
+
+    <h2 id="roadmap">Roadmap</h2>
     <p>Next: PDF and Office files, local text-to-speech, split model files, Linux and macOS installers, code signing. See the <a href="https://github.com/brknue/OLLM/blob/main/ROADMAP.md">roadmap</a>, the <a href="https://github.com/brknue/OLLM/blob/main/CHANGELOG.md">changelog</a> and <a href="https://github.com/brknue/OLLM/releases">all releases</a>.</p>
-    <ul id="releases" class="note"></ul>
 
     <h2 id="community">Contribute</h2>
     <p>Bug reports, ideas and pull requests are welcome. Read <a href="https://github.com/brknue/OLLM/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>, then <a href="https://github.com/brknue/OLLM/issues/new/choose">open an issue</a> or a pull request. The <a href="https://github.com/brknue/OLLM/blob/main/guides/DEVELOPER_GUIDE.md">developer guide</a> explains how to add models, providers, tools and skills.</p>

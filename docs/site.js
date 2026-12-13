@@ -16,18 +16,49 @@
       paint();
     });
   }
-  var dl = document.getElementById('dl'), note = document.getElementById('dlnote'), list = document.getElementById('releases');
+  var dl = document.getElementById('dl'), note = document.getElementById('dlnote'), list = document.getElementById('releases'), notes = document.getElementById('newnotes');
   if (!dl && !list) return;
-  if (list) {
-    var fallback=document.createElement('li'), archive=document.createElement('a');
-    archive.href='https://github.com/brknue/OLLM/releases';
-    archive.textContent='See all releases on GitHub';
-    fallback.append(archive);list.append(fallback);
+  // Release notes are Markdown from the changelog; rendered with text nodes only (headings, lists, bold, code, https links).
+  function inline(parent, text) {
+    var re = /\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, last = 0, m;
+    while ((m = re.exec(text))) {
+      parent.appendChild(document.createTextNode(text.slice(last, m.index)));
+      var el;
+      if (m[1]) { el = document.createElement('strong'); el.textContent = m[1]; }
+      else if (m[2]) { el = document.createElement('code'); el.textContent = m[2]; }
+      else { el = document.createElement('a'); el.textContent = m[3]; el.href = m[4]; }
+      parent.appendChild(el); last = re.lastIndex;
+    }
+    parent.appendChild(document.createTextNode(text.slice(last)));
   }
-  fetch('https://api.github.com/repos/brknue/OLLM/releases?per_page=10', { headers: { Accept: 'application/vnd.github+json' } })
+  function renderNotes(md) {
+    var box = document.createElement('div'), ul = null;
+    String(md || '').split(/\r?\n/).forEach(function (line) {
+      var h = /^#{2,4}\s+(.*)/.exec(line), li = /^\s*[-*]\s+(.*)/.exec(line);
+      if (li) { if (!ul) { ul = document.createElement('ul'); box.appendChild(ul); } var item = document.createElement('li'); inline(item, li[1]); ul.appendChild(item); return; }
+      ul = null;
+      if (h) { var t = document.createElement('h4'); t.textContent = h[1]; box.appendChild(t); }
+      else if (line.trim()) { var p = document.createElement('p'); inline(p, line); box.appendChild(p); }
+    });
+    return box;
+  }
+  function downloads(r) {
+    var p = document.createElement('p'); p.className = 'dls';
+    (r.assets || []).filter(function (a) { return /\.(exe|dmg|AppImage)$/.test(a.name); }).forEach(function (a, i) {
+      if (i) p.appendChild(document.createTextNode(' · '));
+      var l = document.createElement('a'); l.href = a.browser_download_url;
+      l.textContent = /\.exe$/.test(a.name) ? 'Windows' : /AppImage/.test(a.name) ? 'Linux' : /arm64/.test(a.name) ? 'macOS Apple Silicon' : 'macOS Intel';
+      p.appendChild(l);
+    });
+    var gh = document.createElement('a'); gh.href = r.html_url; gh.textContent = 'release page';
+    p.appendChild(document.createTextNode(p.childNodes.length ? ' · ' : '')); p.appendChild(gh);
+    return p;
+  }
+  fetch('https://api.github.com/repos/brknue/OLLM/releases?per_page=100', { headers: { Accept: 'application/vnd.github+json' } })
     .then(function (r) { return r.ok ? r.json() : []; })
     .then(function (rels) {
-      var stable = rels.filter(function (r) { return !r.draft && !r.prerelease; });
+      rels = rels.filter(function (r) { return !r.draft; });
+      var stable = rels.filter(function (r) { return !r.prerelease; });
       var latest = stable[0];
       if (latest && dl) {
         var exe = (latest.assets || []).filter(function (a) { return /^OLLM-Setup-.*\.exe$/.test(a.name); })[0];
@@ -53,15 +84,21 @@
           });
         }
       }
-      if(list && rels.some(r=>!r.draft))list.replaceChildren();
-      if (list) rels.filter(function (r) { return !r.draft; }).slice(0, 5).forEach(function (r) {
-        var li = document.createElement('li');
-        var a = document.createElement('a');
-        a.href = r.html_url; a.textContent = r.name || r.tag_name;
-        li.appendChild(a);
-        li.appendChild(document.createTextNode(' — ' + new Date(r.published_at).toLocaleDateString() + (r.prerelease ? ' (pre-release)' : '')));
-        list.appendChild(li);
-      });
+      // What's new: the newest release that has real notes (small fix releases point to the bigger one before them).
+      var newVer = document.getElementById('newver');
+      if (latest && notes) {
+        notes.replaceChildren(renderNotes(latest.body));
+        if (newVer) newVer.textContent = 'OLLM ' + latest.tag_name.replace(/^v/, '') + ', released ' + new Date(latest.published_at).toLocaleDateString() + '. Older versions are listed under All versions.';
+      }
+      if (list && rels.length) {
+        list.replaceChildren();
+        rels.forEach(function (r, i) {
+          var d = document.createElement('details'); d.className = 'rel'; if (i === 0) d.open = true;
+          var s = document.createElement('summary'); s.textContent = (r.name || r.tag_name) + (i === 0 ? ' (newest)' : '') + (r.prerelease ? ' (pre-release)' : '') + ' ';
+          var dt = document.createElement('span'); dt.className = 'date'; dt.textContent = new Date(r.published_at).toLocaleDateString(); s.appendChild(dt);
+          d.appendChild(s); d.appendChild(renderNotes(r.body)); d.appendChild(downloads(r)); list.appendChild(d);
+        });
+      }
     })
-    .catch(function () { /* keep the link to the releases page */ });
+    .catch(function () { /* keep the links to the releases page */ });
 })();

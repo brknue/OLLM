@@ -223,10 +223,10 @@ module.exports = async ({ win, DATA, models, settings }) => {
   await check('Focus has an Ultra focus option on hover; chat has Restrictionless and Control PC', async () => {
     const ok = await js(`return !!document.getElementById('ultra-btn') && document.querySelector('.focus-wrap .hover-menu') !== null`);
     if (!ok) throw new Error('Ultra focus option missing');
-    await js(`document.querySelector('.focus-wrap .hover-menu').style.display = 'block'`); await shot('13-ultra-focus-menu'); await js(`document.querySelector('.focus-wrap .hover-menu').style.display = ''`);
+    await js(`document.querySelector('.focus-wrap .hover-menu').style.display = 'block'`); await js(`document.getElementById('toasts').replaceChildren()`); await shot('13-ultra-focus-menu'); await js(`document.querySelector('.focus-wrap .hover-menu').style.display = ''`);
     await click('#new-chat');
     await waitFor(`[...document.querySelectorAll('.composer .chip')].some((b) => b.textContent === 'Restrictionless') && [...document.querySelectorAll('.composer .chip')].some((b) => b.textContent === 'Control PC')`, 10000);
-    await shot('14-chat-chips');
+    await js(`document.getElementById('toasts').replaceChildren()`); await shot('14-chat-chips');
   });
   await check('a workflow can be switched to Restrictionless and back', async () => {
     const r = await js(`const f = await window.ollm['flows:create']('Access test'); const a = await window.ollm['flows:setAccess'](f.id, 'unrestricted'); const b = await window.ollm['flows:setAccess'](f.id, 'ask'); await window.ollm['flows:remove'](f.id); return [a.access, b.access]`);
@@ -235,6 +235,14 @@ module.exports = async ({ win, DATA, models, settings }) => {
   await check('AI tools lists the 3D makers and the text, data and image models', async () => {
     await clickText('.side-nav button', 'AI tools');
     await waitFor('document.body.innerText.includes("Pixal3D") && document.body.innerText.includes("TripoSplat") && document.body.innerText.includes("GLiNER2") && document.body.innerText.includes("Chronos-3")', 15000);
+  });
+  await check('the 3D makers can be shown, and Settings has Clear OLLM', async () => {
+    await js(`[...document.querySelectorAll('h3, h4, strong')].find((e) => /Pixal3D/.test(e.textContent))?.scrollIntoView({ block: 'start' })`);
+    await sleep(500); await js(`document.getElementById('toasts').replaceChildren()`); await shot('15-ai-tools-3d');
+    await clickText('.side-nav button', 'Settings');
+    await waitFor(`[...document.querySelectorAll('.card h3')].some((e) => e.textContent === 'Clear OLLM') && [...document.querySelectorAll('button')].some((b) => b.textContent === 'Clear OLLM')`, 10000);
+    await js(`[...document.querySelectorAll('.card h3')].find((e) => e.textContent === 'Clear OLLM').scrollIntoView({ block: 'center' })`);
+    await sleep(500); await js(`document.getElementById('toasts').replaceChildren()`); await shot('16-clear-ollm');
   });
   await check('no emoji anywhere in the interface', async () => {
     for (const s of ['Workflows', 'AI tools', 'Settings']) { await clickText('.side-nav button', s); await sleep(800); }
