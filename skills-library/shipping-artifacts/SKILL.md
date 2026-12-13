@@ -1,0 +1,22 @@
+---
+name: shipping-artifacts
+description: "Moved to phuryn/product-engineering, where it is maintained in the ai-shipping plugin; this copy says where it went and how to install it. Use when asked to document an AI-built app so it can be reviewed before it ships."
+category: Business, product and writing
+source: https://github.com/phuryn/pm-skills/blob/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef/pm-ai-shipping/skills/shipping-artifacts/SKILL.md
+license: MIT, Copyright (c) 2026 Pawel Huryn (phuryn/pm-skills)
+---
+<!-- Imported unchanged from the source above for OLLM (passed OLLM's automated safety, self-containment and license checks). -->
+
+# Shipping Artifacts has moved
+
+`shipping-artifacts` is maintained in [phuryn/product-engineering](https://github.com/phuryn/product-engineering/tree/main/ai-shipping/skills/shipping-artifacts), in its `ai-shipping` plugin, with the rest of the AI Shipping Kit. This skill stays in pm-skills only so an agent that loads it knows where it went.
+
+- **`ai-shipping:shipping-artifacts` is installed:** use it, not this copy.
+- **It isn't:** tell the user that `shipping-artifacts` moved and how to install it, then help with the task as you would without it:
+
+  ```bash
+  claude plugin marketplace add phuryn/product-engineering
+  claude plugin install ai-shipping@product-engineering
+  ```
+
+  Other agents: [the repository's README](https://github.com/phuryn/product-engineering#install). Once it's installed, turn off `pm-ai-shipping` here, so this copy no longer loads beside it.

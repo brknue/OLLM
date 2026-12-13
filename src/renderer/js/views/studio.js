@@ -43,6 +43,28 @@ export function create() {
     if (v === 'show' && file) api['tools:reveal'](file);
   }
 
+  async function usePy(m) {
+    let r;
+    if (m.id === 'entities') {
+      const text = await promptText('Find in text', 'Paste the text', '', true); if (!text) return;
+      const labels = await promptText('Find in text', 'What should be found? (comma separated)', 'person, company, place, date, price, product'); if (!labels) return;
+      toast('GLiNER2 is reading…'); r = await guard(() => api['pym:run']('entities', { text, labels: labels.split(',') }));
+      if (r) modal('Found', h('div', Object.entries(r.entities || r).map(([k, v]) => h('p', h('strong', k + ': '), Array.isArray(v) && v.length ? v.join(', ') : 'none'))));
+    } else if (m.id === 'forecast') {
+      const nums = await promptText('Forecast', 'Paste the numbers in time order (comma or line separated)', '', true); if (!nums) return;
+      const hz = await promptText('Forecast', 'How many next values?', '6'); if (!hz) return;
+      toast('Chronos-3 is forecasting…'); r = await guard(() => api['pym:run']('forecast', { series: nums.split(/[\s,;]+/).filter(Boolean).map(Number), horizon: Number(hz) }));
+      if (r) modal('Forecast', h('div', h('p', h('strong', 'Most likely: '), r.median.join(', ')), h('p.muted.small', `Likely range: ${r.low.map((l, i) => l + ' to ' + r.high[i]).join('; ')}`)));
+    } else if (m.id === 'visual_search') {
+      const q = await promptText('Search images', 'Describe what you are looking for', ''); if (!q) return;
+      toast('Granite is looking through the folder…'); r = await guard(() => api['pym:run']('visual_search', { query: q }));
+      if (r) modal('Best matches', h('ol', r.slice(0, 10).map((x) => h('li', x.file + ' (' + x.score + ')'))));
+    } else if (m.id === 'svg') {
+      toast('StarVector is drawing…'); r = await guard(() => api['pym:run']('svg', {}));
+      if (r) { const v = await modal('SVG ready', h('p', r.file), [{ label: 'Show in folder', value: 'show' }, { label: 'OK', value: true, primary: true }]); if (v === 'show') api['tools:reveal'](r.file); }
+    }
+  }
+
   const render = serial(async () => {
     const [st, hw] = await Promise.all([api['tools:status']().catch(() => null), api['hw:get']().catch(() => null)]);
     const vramGB = hw && hw.gpus ? Math.max(0, ...hw.gpus.filter((g) => !g.integrated).map((g) => (g.vramBytes || 0) / 1e9)) : 0;
@@ -75,6 +97,16 @@ export function create() {
           if (v === 'show') api['tools:reveal'](r.files[0]);
         }, { small: true, primary: true }) : btn('Install', () => { toast('Installing ' + f.name + ' (see Downloads)'); guard(() => api['comfy:installFeature'](f.id)).then((r) => { if (r) { toast(f.name + ' is ready'); render(); } }); }, { small: true })));
       inner.append(cc);
+    }
+    const pst = await api['pym:status']().catch(() => null);
+    if (pst) {
+      const pc = h('div.card', h('div.card-head', h('h3', 'Text, data and image models'), pst.busy ? h('span.badge', 'Working') : null),
+        h('p.muted.small', 'These run with the Python and graphics-card PyTorch that come with OLLM\'s ComfyUI (install ComfyUI first). Each model downloads the first time it is used.'));
+      if (!pst.ready) pc.append(h('div.list-item', h('div.list-main', h('strong', 'Python AI models runtime'), h('div.muted.small', pst.comfyInstalled ? 'About 220 MB of extra packages in OLLM\'s own folder.' : 'Install ComfyUI above first.')),
+        pst.comfyInstalled ? btn('Install', () => { toast('Installing the Python AI models…'); guard(() => api['pym:install']()).then((r) => { if (r) { toast('Python AI models ready'); render(); } }); }, { small: true, primary: true }) : null));
+      for (const m of pst.models) pc.append(h('div.list-item', h('div.list-main', h('strong', m.name), m.needsHfToken && !pst.hfToken ? h('span.badge.warn', 'needs a Hugging Face token') : null, h('div.muted.small', `${m.notes} · ${m.license} · about ${m.sizeGB} GB`)),
+        pst.ready ? btn('Use', () => usePy(m), { small: true, primary: true }) : null));
+      inner.append(pc);
     }
     const ist = await api['int:status']().catch(() => null);
     if (ist) {

@@ -2,6 +2,24 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [0.7.0] - 2026-12-13
+
+### Added
+- **Restrictionless mode** in chat and workflows: removes every OLLM permission limit (no questions, no blocks, including credentials files and disk or system commands) after a Windows confirmation. The AI models keep their own built-in rules.
+- **Ultra focus** (hover the Focus button): OLLM fills the screen, other screens go black and every other program is frozen (not closed, nothing lost) while Windows, drivers, Codex, ChatGPT, Claude and Claude Code keep running. Ctrl+Alt+F or Exit Ultra focus brings everything back; a watchdog unfreezes everything if OLLM ever closes unexpectedly.
+- **Error-fixing agent** in workflows: when a step fails, it finds the cause, retries the step once with a fix, and saves the lesson on the step so later runs avoid the error (shown and clearable in the step editor).
+- **3D model makers** (ComfyUI tools): Pixal3D + TRELLIS.2 (photo to textured GLB) and TripoSplat from the TripoSR team (GLB, Gaussian splat and turntable video).
+- **Text, data and image models**: GLiNER2 (find names, places, dates and more), Chronos-3 (forecasting), Granite Embedding Vision R2 (search images and scans by meaning) and StarVector 1B (image to SVG, needs a Hugging Face token with BigCode access). They use the Python and GPU PyTorch of OLLM's ComfyUI and work offline once downloaded.
+- **Videos in chat**: attach or drop a video and OLLM watches it (evenly spaced frames plus a transcript of its sound) so a vision model explains it scene by scene with timestamps.
+- **Control PC** in chat: the AI sees your screen and uses the mouse and keyboard to do a task (confirmed once; Ctrl+Alt+X stops it anywhere).
+- **200 more skills** (911 in total) from the official skill collections of Anthropic, OpenAI, Hugging Face, Google, Cloudflare, Microsoft, Stripe, Sentry, Expo, Vercel and others, plus marketingskills and pm-skills.
+- **20 more MCP servers** (51 suggested), including Supabase, MongoDB, DuckDB, Pandoc, Jupyter, Azure, AWS, Figma, Perplexity and Jira/Confluence.
+
+### Fixed
+- Workflow steps no longer fail when a model writes an invalid tool call (it is told and retries), when web search finds nothing (that is a result, not an error) or when DuckDuckGo blocks automated searches.
+- Agents without a workspace now save files to Documents\OLLM instead of OLLM's program folder.
+- Removed every emoji from the interface.
+
 ## [0.6.0] - 2026-12-13
 
 ### Added
@@ -44,7 +62,7 @@ All notable changes are listed here. Versions follow [semantic versioning](https
 ## [0.4.0] - 2026-12-13
 
 ### Added
-- **😴 Sleep mode** for when you are away.
+- **Sleep mode** for when you are away.
   - **Chat:** the AI never asks you questions or waits for confirmation. It looks things up on the web itself, decides on your behalf and ends with the assumptions it made. Actions that would need your permission are skipped, so chat gains no extra powers.
   - **Workflows:** fully autonomous. Every agent may create, change and delete files and repositories anywhere, run any command, install software, use git and GitHub, and search the web, without asking. Turning it on is confirmed in a Windows dialog; the toolbar shows it while it is on, the PC is kept awake until the run finishes, every action is logged in Activity, file changes can be undone and Stop/Panic ends everything. Still refused even in Sleep mode: commands that wipe a disk, break Windows or shut the PC down (formatting or partitioning drives, boot configuration, deleting a whole drive or the Windows/Program Files/Users folders), and credentials files.
 - Workflow agents never ask questions in any mode; they state what they assumed.
@@ -52,7 +70,7 @@ All notable changes are listed here. Versions follow [semantic versioning](https
 ## [0.3.1] - 2026-12-12
 
 ### Changed
-- **Speed levels are much further apart, because slower levels really do more.** From 🐇 Rabbit (about a minute) to 🐌 Snail (up to about 5 hours): more agents, longer answers, 2-3 independent drafts per agent merged into the best version, up to 3 self-review rounds per agent (a strict critique, then a revision, stopping early when nothing is left to fix), extra reviews for the final writer, more fix rounds per If step, a design review by the planner, hidden thinking for reasoning models and a longer context. Each level has a time cap (Rabbit 1.5 min … Snail 5 h): it uses the most capable model that fits the cap and, when only a slow model is installed, trims its extras until it fits. The setup dialog lists what each level does.
+- **Speed levels are much further apart, because slower levels really do more.** From Rabbit (about a minute) to Snail (up to about 5 hours): more agents, longer answers, 2-3 independent drafts per agent merged into the best version, up to 3 self-review rounds per agent (a strict critique, then a revision, stopping early when nothing is left to fix), extra reviews for the final writer, more fix rounds per If step, a design review by the planner, hidden thinking for reasoning models and a longer context. Each level has a time cap (Rabbit 1.5 min … Snail 5 h): it uses the most capable model that fits the cap and, when only a slow model is installed, trims its extras until it fits. The setup dialog lists what each level does.
 - New workflows start at **Fast** (Mid now does drafts and reviews and takes longer).
 
 ## [0.3.0] - 2026-12-12
@@ -60,7 +78,7 @@ All notable changes are listed here. Versions follow [semantic versioning](https
 ### Added
 - **If steps and fix loops in Workflows.** An If step asks a yes/no question about its input ("did the tester report bugs?"); its branches can go back to an earlier step, e.g. tester → bugs found? → debugger → tester, up to a set number of rounds, then continue. The planner designs such check-and-fix loops itself; you can add them with *Add step* or right-click → *Add an If check after it*. Loops are drawn as purple arcs, yes/no branches in green and red.
 - **Parallel agents.** Steps start as soon as their inputs are ready; agents that wait for no one run at the same time on parallel slots of the local model when this PC has room (measured on an RTX 5060 + 9B model: 2 slots, 1.4× faster; 3 slots would push the model off the GPU, so OLLM picks 2).
-- **Choose before building:** how much of the computer the agents may use (No access, Read only, Ask before acting, Full access confirmed in a native dialog; agents marked *Uses the computer* then work with files, the terminal and tools like git) and the speed: 🐇 Rabbit, Ultra fast, Fast, Mid, Slow, Ultra slow, 🐌 Snail, each with the model it uses and the estimated time on this PC.
+- **Choose before building:** how much of the computer the agents may use (No access, Read only, Ask before acting, Full access confirmed in a native dialog; agents marked *Uses the computer* then work with files, the terminal and tools like git) and the speed: Rabbit, Ultra fast, Fast, Mid, Slow, Ultra slow, Snail, each with the model it uses and the estimated time on this PC.
 - **100 expert skills** shipped with OLLM (94 adapted from VoltAgent/awesome-claude-code-subagents, 6 from obra/superpowers, both MIT). Workflow agents get the skills that match their role; Quick setup installs the top 12 to 100 by level; chat agents list only the relevant ones.
 - **Second brain:** a local knowledge graph that learns from every chat answer and workflow run in the background (private chats excluded, can be turned off), merges what it already knows, groups knowledge into communities and is recalled before chat and workflow answers. Graph view in the layout of Graphify (search, node info, communities legend with hulls, stats), notes, forget, clear.
 - Planner and If-step judges use structured JSON output (llama.cpp grammar), so local models produce valid workflows.

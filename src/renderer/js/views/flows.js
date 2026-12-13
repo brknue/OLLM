@@ -20,7 +20,6 @@ const ICON = {
 const CAP_COLOR = { chat: '#8b9cff', reasoning: '#c08bff', code: '#5fd0a0', math: '#ffd166', translation: '#4cc9f0', vision: '#ff8fab', writing: '#f4a261', research: '#90be6d' };
 const TYPE_LABEL = { human_in: 'You (prompt)', human_out: 'Back to you', agent: 'AI agent', search: 'Web search', fetch: 'Read web pages', merge: 'Merge', decision: 'If step' };
 const CAPS = ['chat', 'reasoning', 'code', 'math', 'translation', 'vision', 'writing', 'research'];
-const SPEED_ICON = { rabbit: '🐇', snail: '🐌' };
 // What a speed level does, in plain words.
 const speedDetail = (s) => [s.model, s.agents ? `${s.agents[0]}-${s.agents[1]} agents` : null, s.drafts > 1 ? `${s.drafts} drafts each` : null, s.reflect ? `${s.reflect} self-review${s.reflect > 1 ? 's' : ''}` : null,
   s.loops ? `up to ${s.loops} fix round${s.loops > 1 ? 's' : ''}` : 'no fix loops', s.planReview ? 'design review' : null, s.think ? 'deep thinking' : null, s.trimmed ? 'trimmed to fit its time' : null].filter(Boolean).join(' · ');
@@ -93,6 +92,19 @@ export function create(tab, app) {
     else toast(cur.access === 'sleep' ? 'Sleep mode on: agents act on their own until the workflow finishes' : 'Sleep mode off');
     drawChips(); drawSide(); drawStatus();
   }
+  // Restrictionless: like Sleep mode but with every OLLM limit removed (confirmed in a Windows dialog).
+  const freeChip = h('button.flow-chip.sleep', { type: 'button', title: 'Restrictionless: agents never ask and nothing is blocked; they may use the whole computer without limits', onclick: () => toggleFree() });
+  async function toggleFree() {
+    if (!cur) return;
+    const on = cur.access === 'unrestricted';
+    const key = 'ollm-flow-prev-access-' + cur.id;
+    if (!on) localStorage.setItem(key, cur.access === 'unrestricted' ? 'none' : cur.access || 'none');
+    const f = await guard(() => api['flows:setAccess'](cur.id, on ? (localStorage.getItem(key) || 'none') : 'unrestricted'));
+    if (f) cur.access = f.access;
+    if (!on && cur.access !== 'unrestricted') toast('Restrictionless mode was not confirmed', 'error');
+    else toast(cur.access === 'unrestricted' ? 'Restrictionless on: no limits until you turn it off' : 'Restrictionless off');
+    drawChips(); drawSide(); drawStatus();
+  }
   const addBtn = btn('Add step', () => addMenu(), { small: true });
   const tidyBtn = btn('Tidy up', () => { if (!cur) return; layout(cur); queueSave(true); draw(); fit(); }, { small: true });
   const fitBtn = btn('Fit', () => fit(), { small: true });
@@ -108,7 +120,7 @@ export function create(tab, app) {
 
   el.append(tabBar,
     h('div.flow-bar', prompt, h('div.flow-actions', h('label.toggle.flow-online', onlineBox, h('span.toggle-text', h('span', 'Online'), onlineNote)), createBtn, runBtn, stopBtn)),
-    h('div.flow-tools', sleepChip, accessChip, speedChip, addBtn, tidyBtn, fitBtn, status),
+    h('div.flow-tools', sleepChip, freeChip, accessChip, speedChip, addBtn, tidyBtn, fitBtn, status),
     h('div.flow-main', canvas, side));
 
   const offEv = api.on('flows:event', (e) => {
@@ -168,12 +180,14 @@ export function create(tab, app) {
     accessList = accessList || await api['flows:access']();
     const a = accessList.find((x) => x.id === (cur.access || 'none'));
     accessChip.replaceChildren(svgIcon(ICON.tools, 14), h('span', 'Access: ' + (a ? a.label : 'none')));
-    accessChip.classList.toggle('warn', cur.access === 'full' || cur.access === 'sleep');
-    sleepChip.textContent = cur.access === 'sleep' ? '😴 Sleep mode: ON' : '😴 Sleep mode';
+    accessChip.classList.toggle('warn', ['full', 'sleep', 'unrestricted'].includes(cur.access));
+    sleepChip.textContent = cur.access === 'sleep' ? 'Sleep mode: ON' : 'Sleep mode';
     sleepChip.classList.toggle('on', cur.access === 'sleep');
+    freeChip.textContent = cur.access === 'unrestricted' ? 'Restrictionless: ON' : 'Restrictionless';
+    freeChip.classList.toggle('on', cur.access === 'unrestricted');
     const speeds = await api['flows:speeds'](cur.nodes.length ? cur.nodes.filter((n) => n.type === 'agent' || n.type === 'decision').length : undefined);
     const sp = speeds.find((x) => x.id === (cur.speed || 'mid')) || speeds[3];
-    speedChip.replaceChildren(h('span', `${SPEED_ICON[sp.id] || '⏱'} Speed: ${sp.label} · ${fmtTime(sp.seconds)}`));
+    speedChip.replaceChildren(h('span', `Speed: ${sp.label} · ${fmtTime(sp.seconds)}`));
     speedChip.title = `${sp.model ? 'Uses ' + sp.model : 'No model installed'}; up to ${sp.slots} agent${sp.slots > 1 ? 's' : ''} at once on this PC; up to ${sp.loops} fix rounds per check`;
   }
 
@@ -185,9 +199,9 @@ export function create(tab, app) {
     let access = cur.access || 'none', speed = cur.speed || 'mid';
     const accBox = h('div.flow-choice-grid'), spBox = h('div.flow-speed-list');
     const draw = () => {
-      accBox.replaceChildren(...accessList.map((a) => h('button.flow-choice' + (a.id === access ? '.on' : '') + (a.id === 'full' || a.id === 'sleep' ? '.danger' : ''), { type: 'button', 'aria-pressed': String(a.id === access), onclick: () => { access = a.id; draw(); } }, h('strong', a.label), h('span.muted.small', a.note))));
+      accBox.replaceChildren(...accessList.map((a) => h('button.flow-choice' + (a.id === access ? '.on' : '') + (['full', 'sleep', 'unrestricted'].includes(a.id) ? '.danger' : ''), { type: 'button', 'aria-pressed': String(a.id === access), onclick: () => { access = a.id; draw(); } }, h('strong', a.label), h('span.muted.small', a.note))));
       spBox.replaceChildren(...speeds.map((s) => h('button.flow-speed' + (s.id === speed ? '.on' : ''), { type: 'button', 'aria-pressed': String(s.id === speed), onclick: () => { speed = s.id; draw(); } },
-        h('span.flow-speed-name', (SPEED_ICON[s.id] ? SPEED_ICON[s.id] + ' ' : '') + s.label), h('span.flow-speed-time', s.seconds == null ? 'no model' : fmtTime(s.seconds)), h('span.muted.small', s.model ? speedDetail(s) : 'install a model first'))));
+        h('span.flow-speed-name', s.label), h('span.flow-speed-time', s.seconds == null ? 'no model' : fmtTime(s.seconds)), h('span.muted.small', s.model ? speedDetail(s) : 'install a model first'))));
     };
     draw();
     const ok = await modal(forCreate ? 'Before the workflow is designed' : 'Workflow settings', h('div',
@@ -461,7 +475,7 @@ export function create(tab, app) {
           field('Ability', select(CAPS.map((c) => ({ value: c, label: c })), n.cap, (v) => { n.cap = v; queueSave(true); draw(); }, 'Ability')),
           field('Model', select([{ value: 'local', label: 'Local model chosen by speed' }, ...(agents.length ? [{ value: 'online', label: 'Online (first configured provider)' }, ...agents] : [])], agents.length || n.model === 'local' ? n.model : 'local', (v) => { n.model = v; queueSave(true); draw(); }, 'Model')),
           h('label.toggle', h('input', { type: 'checkbox', checked: n.each, onchange: (e) => { n.each = e.target.checked; queueSave(true); draw(); } }), h('span.toggle-text', h('span', 'Repeat for each item'), h('small', 'Runs once per item of a list from the previous step (up to 12).'))),
-          h('label.toggle', h('input', { type: 'checkbox', checked: n.tools || cur.access === 'sleep', disabled: (cur.access || 'none') === 'none' || cur.access === 'sleep', onchange: (e) => { n.tools = e.target.checked; queueSave(true); draw(); } }), h('span.toggle-text', h('span', 'Uses the computer'), h('small', (cur.access || 'none') === 'none' ? 'Give the workflow computer access first (Access button above).' : 'Can read/write files and run commands within the workflow\'s access.'))));
+          h('label.toggle', h('input', { type: 'checkbox', checked: n.tools || ['sleep', 'unrestricted'].includes(cur.access), disabled: (cur.access || 'none') === 'none' || ['sleep', 'unrestricted'].includes(cur.access), onchange: (e) => { n.tools = e.target.checked; queueSave(true); draw(); } }), h('span.toggle-text', h('span', 'Uses the computer'), h('small', (cur.access || 'none') === 'none' ? 'Give the workflow computer access first (Access button above).' : 'Can read/write files and run commands within the workflow\'s access.'))));
       } else if (n.type === 'decision') {
         parts.push(field('Question (answered yes or no about its input)', h('textarea.input', { rows: 3, value: n.question, onchange: (e) => { n.question = e.target.value.slice(0, 300); queueSave(true); draw(); } })),
           field('Maximum rounds when a branch loops back', h('input.input', { type: 'number', min: 0, max: 8, value: n.maxLoops ?? 3, onchange: (e) => { n.maxLoops = Math.max(0, Math.min(8, parseInt(e.target.value, 10) || 0)); queueSave(true); } })),
@@ -469,6 +483,7 @@ export function create(tab, app) {
       } else if (n.type === 'search') parts.push(field('Search query', h('textarea.input', { rows: 3, value: n.instructions, placeholder: 'Leave empty to search for the prompt', onchange: (e) => { n.instructions = e.target.value; queueSave(true); } })));
       else if (n.type === 'fetch') parts.push(h('p.muted.small', 'Opens up to 3 links found in the previous step and reads their text.'));
       else if (n.type === 'merge') parts.push(h('p.muted.small', 'Combines the results of every step connected to it.'));
+      if ((n.lessons || []).length) parts.push(h('h4', 'Error fixer lessons'), h('p.muted.small', 'Saved by the error-fixing agent after this step failed; later runs follow them.'), h('ul', n.lessons.map((l) => h('li.small', l))), btn('Clear lessons', () => { n.lessons = []; queueSave(true); draw(); }, { small: true }));
       parts.push(h('div.row', btn('Delete step', deleteSelected, { danger: true, small: true }), btn('Duplicate', () => duplicate(n), { small: true })));
     }
     if (s && s.state !== 'waiting') parts.push(h('h4', s.state === 'error' ? 'Error' : s.state === 'running' ? 'Working…' : s.state === 'skipped' ? 'Skipped (its branch was not taken)' : 'Result' + (s.model ? ' · ' + s.model : '') + (s.ms != null ? ' · ' + (s.ms / 1000).toFixed(1) + ' s' : '') + (s.round > 1 ? ' · round ' + s.round : '')),
@@ -477,7 +492,7 @@ export function create(tab, app) {
   }
   function drawStatus() {
     const st = cur && state[cur.id];
-    status.textContent = (cur && cur.access === 'sleep' ? '😴 Sleep mode: agents act without asking · ' : '') + (st && st.busy ? (st.phase || 'Working…') : st && st.error ? st.error : st && st.done ? st.done : cur && cur.nodes.length ? `${cur.nodes.length} steps · ${cur.edges.length} connections${cur.edges.some((e) => e.loop) ? ' · with fix loops' : ''} · ${cur.online ? 'online allowed' : 'offline'}` : '');
+    status.textContent = (cur && cur.access === 'sleep' ? 'Sleep mode: agents act without asking · ' : cur && cur.access === 'unrestricted' ? 'Restrictionless: no limits · ' : '') + (st && st.busy ? (st.phase || 'Working…') : st && st.error ? st.error : st && st.done ? st.done : cur && cur.nodes.length ? `${cur.nodes.length} steps · ${cur.edges.length} connections${cur.edges.some((e) => e.loop) ? ' · with fix loops' : ''} · ${cur.online ? 'online allowed' : 'offline'}` : '');
     createBtn.disabled = runBtn.disabled = !!(st && st.busy);
     stopBtn.hidden = !(st && st.busy);
     runBtn.disabled = runBtn.disabled || !(cur && cur.nodes.length);

@@ -5,9 +5,11 @@ const $ = (id) => document.getElementById(id);
 let st = { focus: false, paused: false, optimized: false };
 
 function render() {
-  const f = $('focus-btn'), p = $('pause-btn');
+  const f = $('focus-btn'), p = $('pause-btn'), u = $('ultra-btn');
+  document.body.classList.toggle('ultra', !!st.ultra);
+  u.textContent = st.ultra ? 'Exit Ultra focus' : 'Ultra focus';
   f.classList.toggle('on', !!st.focus);
-  f.textContent = st.focus ? 'Focus: ON' : 'Focus';
+  f.textContent = st.ultra ? 'Exit Ultra focus' : st.focus ? 'Focus: ON' : 'Focus';
   f.setAttribute('aria-pressed', String(!!st.focus));
   p.classList.toggle('on', !!st.paused);
   p.textContent = st.paused ? 'Continue' : 'Pause';
@@ -16,7 +18,16 @@ function render() {
 
 async function refresh() { st = await api['system:status']().catch(() => st); render(); return st; }
 
+async function toggleUltra() {
+  const r = await guard(() => api['system:ultra'](!st.ultra));
+  if (!r) return;
+  await refresh();
+  if (st.ultra) toast(`Ultra focus on: ${r.frozen || 0} programs frozen. Ctrl+Alt+F or Exit Ultra focus turns it off.`);
+  else if (r.ultra === false) toast('Ultra focus off: everything is back to normal');
+}
+
 async function toggleFocus() {
+  if (st.ultra) return toggleUltra();
   if (!st.focus) {
     const ok = await modal('Focus mode', h('div',
       h('p', 'Give OLLM all of your PC\'s power. Every other program drops to the lowest CPU priority (it keeps running, so nothing is lost or closed). OLLM, Codex, ChatGPT, Claude and Claude Code run at high priority, and Windows switches to its maximum performance power plan.'),
@@ -84,6 +95,7 @@ async function ultraPanic() {
 
 export function setupSystemControls() {
   $('focus-btn').addEventListener('click', toggleFocus);
+  $('ultra-btn').addEventListener('click', toggleUltra);
   $('optimize-btn').addEventListener('click', optimize);
   $('pause-btn').addEventListener('click', pauseMenu);
   $('ultra-panic').addEventListener('click', ultraPanic);

@@ -1,7 +1,7 @@
 // Chat tab: conversation, streaming answers, agent tool calls, branches, attachments, voice and screen input.
 import { api, h, icon, iconBtn, btn, toast, modal, guard, markdown, cleanErr, select } from '../ui.js';
 import { setRunning } from '../app.js';
-import { recordVoice, startMicStream, playWav } from '../voice.js';
+import { recordVoice, startMicStream, playWav, toWav } from '../voice.js';
 
 const SUGGESTIONS = [
   'Explain how vector databases work, simply',
@@ -28,7 +28,9 @@ export function create(tab, app) {
   const agentChip = chip('Agent', 'agent', 'Let the AI use tools: files, commands and the web, under your permission settings');
   const researchChip = chip('Deep research', 'research', 'Search the web in several steps and write a cited report');
   const privateChip = chip('Private', 'isPrivate', 'Nothing is saved to disk and memory is not used');
-  const sleepChip = chip('😴 Sleep', 'sleep', 'Sleep mode: the AI never asks you questions; it looks things up on the web itself and decides on its own, listing its assumptions. Actions that would need your permission are skipped.');
+  const sleepChip = chip('Sleep', 'sleep', 'Sleep mode: the AI never asks you questions; it looks things up on the web itself and decides on its own, listing its assumptions. Actions that would need your permission are skipped.');
+  const freeChip = chip('Restrictionless', 'unrestricted', 'Restrictionless: the AI gets every tool with no OLLM limits (no questions, no blocks, files and commands anywhere). Confirmed once in a Windows dialog.');
+  const controlChip = chip('Control PC', 'control', 'Control PC: the AI sees your screen and uses your mouse and keyboard to do the task (confirmed once in a Windows dialog). Stop with Ctrl+Alt+X.');
   const teamChip = chip('Team', 'team', 'Multi-agent: a planner splits the task, specialists work in parallel, a reviewer checks, a writer combines');
   const micBtn = iconBtn('mic', 'Voice input', () => voice());
   const talkBtn = iconBtn('volume', 'Voice conversation: talk and listen hands-free', () => toggleTalk());
@@ -36,7 +38,7 @@ export function create(tab, app) {
     attachBox, textarea,
     h('div.composer-row',
       h('div.composer-tools', iconBtn('paperclip', 'Attach files', () => attach()), micBtn, talkBtn, iconBtn('monitor', 'Share a screenshot', () => shareScreen()), iconBtn('grid', 'Compare models: ask several installed models the same question', () => compare()),
-        modelSel, kbSel, personaSel, agentChip, researchChip, teamChip, sleepChip, privateChip), sendBtn));
+        modelSel, kbSel, personaSel, agentChip, researchChip, teamChip, sleepChip, freeChip, controlChip, privateChip), sendBtn));
   const composerWrap = h('div.composer-wrap', composer);
   const home = h('div.home', h('h1', 'OLLM'), composerWrap, h('div.suggest', SUGGESTIONS.map((t) => h('button', { type: 'button', onclick: () => { textarea.value = t; autosize(); textarea.focus(); } }, t))),
     h('p.privacy-note', 'Runs on this computer. Online models are only used when you pick one.'));
@@ -138,8 +140,50 @@ export function create(tab, app) {
   composer.addEventListener('dragleave', () => composer.classList.remove('drag'));
   composer.addEventListener('drop', (e) => { e.preventDefault(); composer.classList.remove('drag'); for (const f of e.dataTransfer.files) readFile(f); });
 
+  // Video: OLLM "watches" it by taking evenly spaced frames and transcribing its sound; a vision
+  // model then explains it. Everything happens on this PC.
+  const VIDEO_RE = /\.(mp4|webm|mov|mkv|m4v|avi)$/i;
+  const fmtT = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  async function watchVideo(blob, name) {
+    toast('Watching ' + name + '…');
+    const url = URL.createObjectURL(blob);
+    try {
+      const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.src = url;
+      await new Promise((res, rej) => { v.onloadedmetadata = res; v.onerror = () => rej(new Error('OLLM cannot read this video format (try MP4 or WebM)')); });
+      const dur = v.duration || 0;
+      const n = Math.max(4, Math.min(8, Math.round(dur / 6) || 4));
+      const frames = [];
+      for (let i = 0; i < n; i++) {
+        const t = dur * (i + 0.5) / n;
+        await new Promise((res) => { v.onseeked = res; v.currentTime = t; });
+        const scale = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight));
+        const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * scale); c.height = Math.round(v.videoHeight * scale);
+        c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+        frames.push({ type: 'image', name: `${name} at ${fmtT(t)}`, dataUrl: c.toDataURL('image/jpeg', 0.85), t });
+      }
+      let transcript = '';
+      try {
+        const stt = await api['media:status']();
+        if (stt && stt.stt && stt.stt.installed && dur <= 1800) {
+          const ac = new AudioContext();
+          const buf = await ac.decodeAudioData(await blob.arrayBuffer());
+          ac.close();
+          const off = new OfflineAudioContext(1, Math.ceil(buf.duration * 16000), 16000);
+          const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+          const pcm = (await off.startRendering()).getChannelData(0);
+          transcript = await api['media:transcribe'](toWav(pcm, 16000), 'auto');
+        }
+      } catch { /* no sound track, or no voice model: frames only */ }
+      for (const f of frames) addAttachment({ type: 'image', name: f.name, dataUrl: f.dataUrl });
+      addAttachment({ type: 'file', name: name + ' (video notes)', text: `Video "${name}", ${fmtT(dur)} long. The ${n} attached images are frames from it, in order, taken at ${frames.map((f) => fmtT(f.t)).join(', ')}.\n${transcript ? 'Transcript of its sound:\n' + transcript : 'No speech was transcribed (no sound, or no voice-input model installed).'}` });
+      if (!textarea.value.trim()) { textarea.value = 'Watch this video and explain what happens, scene by scene with timestamps, what is said, and what it means. End with a short summary others can read quickly.'; autosize(); }
+      toast(`Watched ${name}: ${n} frames${transcript ? ' and its speech' : ''}`);
+    } catch (e) { toast(cleanErr(e), 'error'); } finally { URL.revokeObjectURL(url); }
+  }
+
   function readFile(file) {
     if (!file) return;
+    if ((file.type || '').startsWith('video/') || VIDEO_RE.test(file.name || '')) return watchVideo(file, file.name || 'video');
     const r = new FileReader();
     if (file.type.startsWith('image/')) {
       if (file.size > 15e6) return toast(file.name + ' is larger than 15 MB', 'error');
@@ -164,7 +208,7 @@ export function create(tab, app) {
     attachBox.replaceChildren(...s.attachments.map((a, i) => h('span.att', a.type === 'image' ? h('img', { src: a.dataUrl, alt: '', style: { maxHeight: '40px' } }) : icon('file', 14), a.name,
       h('button.linkbtn', { type: 'button', 'aria-label': 'Remove attachment', onclick: () => { s.attachments.splice(i, 1); renderAttachments(); } }, 'remove'))));
   }
-  async function attach() { const files = await guard(() => api['files:pick']()); for (const f of files || []) addAttachment(f); }
+  async function attach() { const files = await guard(() => api['files:pick']()); for (const f of files || []) { if (f.type === 'video') watchVideo(new Blob([f.bytes]), f.name); else addAttachment(f); } }
   async function shareScreen() {
     const sources = await guard(() => api['screen:sources']());
     if (!sources) return;
@@ -313,7 +357,7 @@ export function create(tab, app) {
     // The page picks the run id, so events that arrive before the reply are not dropped.
     s.runId = [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, '0')).join('');
     try {
-      const r = await api['chat:send']({ runId: s.runId, convId: s.isPrivate ? null : s.convId, text, attachments: atts, model: s.model, agent: s.agent, research: s.research ? 'deep' : null, team: s.team, sleep: !!s.sleep, isPrivate: s.isPrivate, privateId: s.privateId, knowledgeId: s.knowledgeId || null, persona: s.persona || null, regenerateOf: opts.regenerateOf, editOf: opts.editOf });
+      const r = await api['chat:send']({ runId: s.runId, convId: s.isPrivate ? null : s.convId, text, attachments: atts, model: s.model, agent: s.agent, research: s.research ? 'deep' : null, team: s.team, sleep: !!s.sleep, unrestricted: !!s.unrestricted, control: !!s.control, isPrivate: s.isPrivate, privateId: s.privateId, knowledgeId: s.knowledgeId || null, persona: s.persona || null, regenerateOf: opts.regenerateOf, editOf: opts.editOf });
       if (r.runId !== s.runId) s.runId = r.runId;
       setRunning(tab.id, true);
       sendBtn.replaceChildren(icon('stop', 14)); sendBtn.title = 'Stop (Esc)';

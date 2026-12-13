@@ -6399,6 +6399,1806 @@
       "source": "https://github.com/davepoon/buildwithclaude/blob/b99a9f79ff3ca4d9cc8e42ca35b51730c69c34d8/plugins/meeting-bots/agents/product-cynic.md",
       "license": "MIT",
       "chars": 1890
+    },
+    {
+      "rank": 712,
+      "name": "academy-guide",
+      "description": "Stop and check this skill before finishing any reply to a question about how to use Claude or a Claude product — it recommends matching courses, tutorials, and use cases from Claude Academy (academy.claude.com), Anthropic's learning hub. Trigger on: 'how do I', 'how can I', 'getting started with', 'what can Claude do', 'teach me', 'learn to use'; questions about artifacts, projects, skills, plugins, connectors, MCP; requests about rolling Claude out to a team, class, or organization; and any ask for training materials, onboarding content, or learning resources. Use it when the user is learning",
+      "category": "Business, product and writing",
+      "source": "https://github.com/anthropics/skills/blob/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/academy-guide/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 6610
+    },
+    {
+      "rank": 713,
+      "name": "algorithmic-art",
+      "description": "Creating algorithmic art using p5.js with seeded randomness and interactive parameter exploration. Use this when users request creating art using code, generative art, algorithmic art, flow fields, or particle systems. Create original algorithmic art rather than copying existing artists' work to avoid copyright violations.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/anthropics/skills/blob/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/algorithmic-art/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 19327
+    },
+    {
+      "rank": 714,
+      "name": "canvas-design",
+      "description": "Create beautiful visual art in .png and .pdf documents using design philosophy. You should use this skill when the user asks to create a poster, piece of art, design, or other static piece. Create original visual designs, never copying existing artists' work to avoid copyright violations.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/anthropics/skills/blob/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/canvas-design/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 11566
+    },
+    {
+      "rank": 715,
+      "name": "discernment-nudge",
+      "description": "After you give a substantive answer or draft that the user may act on — advice or recommendations, drafted artifacts such as goals, plans, pitches, proposals, or emails, estimates or projections, analysis or interpretation of data, factual claims they may rely on, or a multi-step argument — invoke this skill BEFORE finalizing your reply and then, if it applies, append 2-3 short follow-up questions, each tied to something specific in what you just produced, that help the user check key facts, probe the reasoning or assumptions, and notice missing context. Do this at most once per conversation. ",
+      "category": "Data and AI",
+      "source": "https://github.com/anthropics/skills/blob/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/discernment-nudge/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 9390
+    },
+    {
+      "rank": 716,
+      "name": "frontend-design",
+      "description": "Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as templated defaults.",
+      "category": "Developer tools",
+      "source": "https://github.com/anthropics/skills/blob/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/frontend-design/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 9074
+    },
+    {
+      "rank": 717,
+      "name": "internal-comms",
+      "description": "A set of resources to help me write all kinds of internal communications, using the formats that my company likes to use. Claude should use this skill whenever asked to write some sort of internal communications (status reports, leadership updates, 3P updates, company newsletters, FAQs, incident reports, project updates, etc.).",
+      "category": "Planning and coordination",
+      "source": "https://github.com/anthropics/skills/blob/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/internal-comms/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 1098
+    },
+    {
+      "rank": 718,
+      "name": "mcp-builder",
+      "description": "Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).",
+      "category": "Data and AI",
+      "source": "https://github.com/anthropics/skills/blob/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/mcp-builder/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 10741
+    },
+    {
+      "rank": 719,
+      "name": "pdf",
+      "description": "Use this skill whenever the user wants to do anything with PDF files. This includes reading or extracting text/tables from PDFs, combining or merging multiple PDFs into one, splitting PDFs apart, rotating pages, adding watermarks, creating new PDFs, filling PDF forms, encrypting/decrypting PDFs, extracting images, and OCR on scanned PDFs to make them searchable. If the user mentions a .pdf file or asks to produce one, use this skill.",
+      "category": "Developer tools",
+      "source": "https://github.com/anthropics/skills/blob/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/pdf/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 7511
+    },
+    {
+      "rank": 720,
+      "name": "slack-gif-creator",
+      "description": "Knowledge and utilities for creating animated GIFs optimized for Slack. Provides constraints, validation tools, and animation concepts. Use when users request animated GIFs for Slack like 'make me a GIF of X doing Y for Slack.",
+      "category": "Developer tools",
+      "source": "https://github.com/anthropics/skills/blob/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/slack-gif-creator/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 7527
+    },
+    {
+      "rank": 721,
+      "name": "theme-factory",
+      "description": "Toolkit for styling artifacts with a theme. These artifacts can be slides, docs, reportings, HTML landing pages, etc. There are 10 pre-set themes with colors/fonts that you can apply to any artifact that has been creating, or can generate a new theme on-the-fly.",
+      "category": "Developer tools",
+      "source": "https://github.com/anthropics/skills/blob/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/theme-factory/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 2778
+    },
+    {
+      "rank": 722,
+      "name": "cli-creator",
+      "description": "Build a composable CLI for Codex from API docs, an OpenAPI spec, existing curl examples, an SDK, a web app, an admin tool, or a local script. Use when the user wants Codex to create a command-line tool that can run from any repo, expose composable read/write commands, return stable JSON, manage auth, and pair with a companion skill.",
+      "category": "Programming languages",
+      "source": "https://github.com/openai/skills/blob/49f948faa9258a0c61caceaf225e179651397431/skills/.curated/cli-creator/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 10126
+    },
+    {
+      "rank": 723,
+      "name": "cloudflare-deploy",
+      "description": "Deploy applications and infrastructure to Cloudflare using Workers, Pages, and related platform services. Use when the user asks to deploy, host, publish, or set up a project on Cloudflare.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/openai/skills/blob/49f948faa9258a0c61caceaf225e179651397431/skills/.curated/cloudflare-deploy/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 6888
+    },
+    {
+      "rank": 724,
+      "name": "define-goal",
+      "description": "Help the user define a concrete, measurable goal before starting work, especially when they ask to use the goal tool, create a goal, set an objective, clarify success criteria, or turn a fuzzy intention into a quantitative outcome. Use this skill for goal creation and goal refinement only; it does not manage durable snapshots, decision logs, or long-running execution artifacts.",
+      "category": "Developer tools",
+      "source": "https://github.com/openai/skills/blob/49f948faa9258a0c61caceaf225e179651397431/skills/.curated/define-goal/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 5225
+    },
+    {
+      "rank": 725,
+      "name": "linear",
+      "description": "Manage issues, projects & team workflows in Linear. Use when the user wants to read, create or updates tickets in Linear.",
+      "category": "Planning and coordination",
+      "source": "https://github.com/openai/skills/blob/49f948faa9258a0c61caceaf225e179651397431/skills/.curated/linear/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 4733
+    },
+    {
+      "rank": 726,
+      "name": "notion-knowledge-capture",
+      "description": "Capture conversations and decisions into structured Notion pages; use when turning chats/notes into wiki entries, how-tos, decisions, or FAQs with proper linking.",
+      "category": "Developer tools",
+      "source": "https://github.com/openai/skills/blob/49f948faa9258a0c61caceaf225e179651397431/skills/.curated/notion-knowledge-capture/SKILL.md",
+      "license": "MIT",
+      "chars": 3009
+    },
+    {
+      "rank": 727,
+      "name": "notion-meeting-intelligence",
+      "description": "Prepare meeting materials with Notion context and Codex research; use when gathering context, drafting agendas/pre-reads, and tailoring materials to attendees.",
+      "category": "Science and research",
+      "source": "https://github.com/openai/skills/blob/49f948faa9258a0c61caceaf225e179651397431/skills/.curated/notion-meeting-intelligence/SKILL.md",
+      "license": "MIT",
+      "chars": 3099
+    },
+    {
+      "rank": 728,
+      "name": "notion-research-documentation",
+      "description": "Research across Notion and synthesize into structured documentation; use when gathering info from multiple Notion sources to produce briefs, comparisons, or reports with citations.",
+      "category": "Science and research",
+      "source": "https://github.com/openai/skills/blob/49f948faa9258a0c61caceaf225e179651397431/skills/.curated/notion-research-documentation/SKILL.md",
+      "license": "MIT",
+      "chars": 3070
+    },
+    {
+      "rank": 729,
+      "name": "notion-spec-to-implementation",
+      "description": "Turn Notion specs into implementation plans, tasks, and progress tracking; use when implementing PRDs/feature specs and creating Notion plans + tasks from them.",
+      "category": "Planning and coordination",
+      "source": "https://github.com/openai/skills/blob/49f948faa9258a0c61caceaf225e179651397431/skills/.curated/notion-spec-to-implementation/SKILL.md",
+      "license": "MIT",
+      "chars": 3174
+    },
+    {
+      "rank": 730,
+      "name": "playwright-interactive",
+      "description": "Persistent browser and Electron interaction through `js_repl` for fast iterative UI debugging.",
+      "category": "Developer tools",
+      "source": "https://github.com/openai/skills/blob/49f948faa9258a0c61caceaf225e179651397431/skills/.curated/playwright-interactive/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 31560
+    },
+    {
+      "rank": 731,
+      "name": "security-best-practices",
+      "description": "Perform language and framework specific security best-practice reviews and suggest improvements. Trigger only when the user explicitly requests security best practices guidance, a security review/report, or secure-by-default coding help. Trigger only for supported languages (python, javascript/typescript, go). Do not trigger for general code review, debugging, or non-security tasks.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/openai/skills/blob/49f948faa9258a0c61caceaf225e179651397431/skills/.curated/security-best-practices/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 8169
+    },
+    {
+      "rank": 732,
+      "name": "yeet",
+      "description": "Use only when the user explicitly asks to stage, commit, push, and open a GitHub pull request in one flow using the GitHub CLI (`gh`).",
+      "category": "Developer tools",
+      "source": "https://github.com/openai/skills/blob/49f948faa9258a0c61caceaf225e179651397431/skills/.curated/yeet/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 6779
+    },
+    {
+      "rank": 733,
+      "name": "pr-labeling",
+      "description": "Classify a skills CLI pull request from its description and patch, while respecting existing labels.",
+      "category": "Developer tools",
+      "source": "https://github.com/vercel-labs/skills/blob/d6a9216cb6f70efaec9906aa923dd4a3d4b1f5a3/.automations/pr-labeling/skills/pr-labeling/SKILL.md",
+      "license": "MIT",
+      "chars": 1095
+    },
+    {
+      "rank": 734,
+      "name": "triage",
+      "description": "Identify focused, evidence-backed skills CLI bug fixes worth quuu's attention.",
+      "category": "Developer tools",
+      "source": "https://github.com/vercel-labs/skills/blob/d6a9216cb6f70efaec9906aa923dd4a3d4b1f5a3/.automations/triage/skills/triage/SKILL.md",
+      "license": "MIT",
+      "chars": 7496
+    },
+    {
+      "rank": 735,
+      "name": "find-skills",
+      "description": "Helps users discover and install agent skills when they ask questions like 'how do I do X', 'find a skill for X', 'is there a skill that can...', or express interest in extending capabilities. This skill should be used when the user is looking for functionality that might exist as an installable skill.",
+      "category": "Data and AI",
+      "source": "https://github.com/vercel-labs/skills/blob/d6a9216cb6f70efaec9906aa923dd4a3d4b1f5a3/skills/find-skills/SKILL.md",
+      "license": "MIT",
+      "chars": 5111
+    },
+    {
+      "rank": 736,
+      "name": "artifacts",
+      "description": "Build, debug, or review code that uses Cloudflare Artifacts, Git-compatible versioned storage, from Workers, the REST API, or Git clients. Use for the env.ARTIFACTS binding, creating, forking, or importing repositories, repo-scoped tokens, and pushing commits from a Worker.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/cloudflare/skills/blob/a1a43d22585ad23bc4e51dc45dd70be030315939/skills/artifacts/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 7347
+    },
+    {
+      "rank": 737,
+      "name": "cloudflare-app-bootstrap",
+      "description": "Get a Cloudflare Workers app to a working local request by connecting its bindings, secrets, and initial data, then verifying real application behavior. Use for app setup or onboarding after the project exists; use frameworks-on-cloudflare or cf-cli to create or configure the project, and wrangler or cf-cli for isolated commands.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/cloudflare/skills/blob/a1a43d22585ad23bc4e51dc45dd70be030315939/skills/cloudflare-app-bootstrap/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 5767
+    },
+    {
+      "rank": 738,
+      "name": "k2",
+      "description": "Build and troubleshoot Cloudflare K2 or K2 Streams durable logs. Use for stream setup, producing from Workers or HTTP, configuring retention and inputs, and consuming through subscriptions.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/cloudflare/skills/blob/a1a43d22585ad23bc4e51dc45dd70be030315939/skills/k2/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 2380
+    },
+    {
+      "rank": 739,
+      "name": "nextjs-on-cloudflare",
+      "description": "Build, migrate, and deploy Next.js apps on Cloudflare Workers with vinext. Use when starting a Next.js project on Cloudflare, moving an existing app to Workers, choosing between vinext and OpenNext, or setting up vinext for Workers. For setup, migration, or deployment, install vinext's upstream skills with `npx skills add cloudflare/vinext` if missing, then read and follow the applicable skill and docs.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/cloudflare/skills/blob/a1a43d22585ad23bc4e51dc45dd70be030315939/skills/nextjs-on-cloudflare/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 2441
+    },
+    {
+      "rank": 740,
+      "name": "programmable-flow-protection",
+      "description": "Write, verify, test, debug, review, or deploy Cloudflare Programmable Flow Protection (PFP) programs, C compiled to eBPF that passes or drops UDP packets for Magic Transit. Use for `cf_ebpf_main`, pfp-tools, pfp-verifier errors, PCAP debugging, PFP rules, state, challenges, and parameter maps, and for custom UDP protocols, such as gaming or VoIP, that must survive spoofed floods.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/cloudflare/skills/blob/a1a43d22585ad23bc4e51dc45dd70be030315939/skills/programmable-flow-protection/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 7620
+    },
+    {
+      "rank": 741,
+      "name": "sandbox-migrate-to-next",
+      "description": "Migrate Cloudflare Sandbox apps from stable @cloudflare/sandbox to @cloudflare/sandbox@next (SDK 1.0 preview). Use sandbox-next for apps already on the preview.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/cloudflare/skills/blob/a1a43d22585ad23bc4e51dc45dd70be030315939/skills/sandbox-migrate-to-next/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 7839
+    },
+    {
+      "rank": 742,
+      "name": "sandbox-stable",
+      "description": "Build or maintain Cloudflare Sandbox apps on the stable @cloudflare/sandbox package. Use sandbox-next for preview apps and sandbox-migrate-to-next for stable-to-preview migrations.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/cloudflare/skills/blob/a1a43d22585ad23bc4e51dc45dd70be030315939/skills/sandbox-stable/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 9233
+    },
+    {
+      "rank": 743,
+      "name": "web-perf",
+      "description": "Audit, diagnose, or optimize website loading and interaction performance, Core Web Vitals, and Lighthouse performance scores.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/cloudflare/skills/blob/a1a43d22585ad23bc4e51dc45dd70be030315939/skills/web-perf/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 8276
+    },
+    {
+      "rank": 744,
+      "name": "workers-profiling",
+      "description": "Profile or debug CPU usage and memory allocation in deployed Cloudflare Workers and Durable Objects. Then use this information to optimize your code.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/cloudflare/skills/blob/a1a43d22585ad23bc4e51dc45dd70be030315939/skills/workers-profiling/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 2007
+    },
+    {
+      "rank": 745,
+      "name": "hf-share-trace",
+      "description": "Share or publish agent session traces to Hugging Face Hub (natively renders Claude Code, Codex, Pi, OpenClaw, Factory Droid, Hermes, Harbor ATIF, OpenRouter Broadcast, and STS-Format JSONL). Use only when the user asks to share, upload, or export a session or agent trace to Hugging Face.",
+      "category": "Data and AI",
+      "source": "https://github.com/huggingface/skills/blob/b6c2970abe68217cdca8236c92c1cb82cbb1b0c7/mcp-skills/legacy/hf-share-trace/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 4486
+    },
+    {
+      "rank": 746,
+      "name": "hf-space-static",
+      "description": "Publish or update a static HTML/CSS/JS website, report, or browser artifact on Hugging Face Spaces. Use only when the user asks to host, deploy, or update a static page or client-side web artifact on a Hugging Face Space.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/huggingface/skills/blob/b6c2970abe68217cdca8236c92c1cb82cbb1b0c7/mcp-skills/legacy/hf-space-static/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 3929
+    },
+    {
+      "rank": 747,
+      "name": "hf-jobs",
+      "description": "Run batch Python (uv scripts) or Docker workloads on Hugging Face Jobs cloud CPUs and GPUs with the hf_jobs tool: dataset processing and analysis, evaluation, fine-tuning and training, batch inference, synthetic data generation and scheduled recurring jobs. Use when work needs real compute, GPUs, installed libraries or more time than a chat turn, or must run unattended.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/huggingface/skills/blob/b6c2970abe68217cdca8236c92c1cb82cbb1b0c7/mcp-skills/review/legacy/hf-jobs/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 4588
+    },
+    {
+      "rank": 748,
+      "name": "hf-sandbox",
+      "description": "Provision and drive stateful, interactive Linux cloud sandboxes (CPU or GPU) on Hugging Face infrastructure with hf_sandbox, hf_sandbox_exec and hf_sandbox_fs: iterative development, running and debugging scripts, exploring mounted Hub datasets and buckets, and multi-step experiments. Use when the user needs a remote shell, a scratch machine, a GPU to try code on, or step-by-step execution with state kept between commands.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/huggingface/skills/blob/b6c2970abe68217cdca8236c92c1cb82cbb1b0c7/mcp-skills/review/legacy/hf-sandbox/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 3999
+    },
+    {
+      "rank": 749,
+      "name": "hf-cloud-aws-context-discovery",
+      "description": "Discover the user's local AWS context (active profile, region, account ID, caller identity) at the start of any AWS task. Use this skill before any other AWS work — deploying to SageMaker, creating resources, calling AWS APIs, or anything that touches an AWS account. Use it especially when the user has not specified a region or profile explicitly, when they say things like 'use my AWS account', 'deploy to AWS', 'use my profile', or when about to make any AWS CLI or SDK call. Never guess the region or account ID — always use this skill to read it from the local configuration first.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/huggingface/skills/blob/b6c2970abe68217cdca8236c92c1cb82cbb1b0c7/skills/hf-cloud-aws-context-discovery/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 3308
+    },
+    {
+      "rank": 750,
+      "name": "hf-cloud-sagemaker-deployment-planner",
+      "description": "Plan and coordinate the deployment of a model to Amazon SageMaker AI. Use this skill whenever the user wants to deploy, host, serve, or expose a model on SageMaker or AWS — including phrases like 'deploy a model', 'host this LLM on AWS', 'serve this embedding model', 'deploy a reranker', 'deploy a text-to-image / diffusion model', 'host this for async inference', 'create an endpoint', 'serve my fine-tuned model', or any request that involves making a model available for inference on AWS. Use this even when the user is vague (e.g. 'I just want to get this running on AWS, you figure it out'). Wo",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/huggingface/skills/blob/b6c2970abe68217cdca8236c92c1cb82cbb1b0c7/skills/hf-cloud-sagemaker-deployment-planner/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 7562
+    },
+    {
+      "rank": 751,
+      "name": "hf-mem",
+      "description": "Estimate the GPU memory needed to run a Hugging Face model (weights, KV cache and inference overhead) and whether it fits on given GPUs, without downloading it. Use when asked how much VRAM a model needs, whether it fits on a GPU, the longest context that fits, or which GGUF quantization to pick.",
+      "category": "Data and AI",
+      "source": "https://github.com/huggingface/skills/blob/b6c2970abe68217cdca8236c92c1cb82cbb1b0c7/skills/hf-mem/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 1554
+    },
+    {
+      "rank": 752,
+      "name": "huggingface-datasets",
+      "description": "Use this skill for Hugging Face Dataset Viewer API workflows that fetch subset/split metadata, paginate rows, search text, apply filters, download parquet URLs, and read size or statistics.",
+      "category": "Data and AI",
+      "source": "https://github.com/huggingface/skills/blob/b6c2970abe68217cdca8236c92c1cb82cbb1b0c7/skills/huggingface-datasets/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 4425
+    },
+    {
+      "rank": 753,
+      "name": "huggingface-papers",
+      "description": "Look up and read Hugging Face paper pages in markdown, and use the papers API for structured metadata such as authors, linked models/datasets/spaces, Github repo and project page. Use when the user shares a Hugging Face paper page URL, an arXiv URL or ID, or asks to summarize, explain, or analyze an AI research paper.",
+      "category": "Data and AI",
+      "source": "https://github.com/huggingface/skills/blob/b6c2970abe68217cdca8236c92c1cb82cbb1b0c7/skills/huggingface-papers/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 8981
+    },
+    {
+      "rank": 754,
+      "name": "trl-training",
+      "description": "Post-train LLMs with TRL (Transformers Reinforcement Learning) — SFT, DPO, GRPO, KTO, and reward-model training. Use when writing or debugging training code with the TRL Python API or the trl CLI.",
+      "category": "Data and AI",
+      "source": "https://github.com/huggingface/skills/blob/b6c2970abe68217cdca8236c92c1cb82cbb1b0c7/skills/trl-training/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 3971
+    },
+    {
+      "rank": 755,
+      "name": "genie-4-live-world",
+      "description": "Use this skill when building real-time interactive world generation and simulation apps with Genie 4 (models/genie-4) over the Live Interactions API (interactions.connect via WebRTC or WebSocket), or migrating early-access raw WebRTC/WebSocket world-model prototypes to the google-genai and @google/genai SDKs. Covers ephemeral auth tokens (interactions.auth_tokens / interactions.authTokens), world_setup initialization from text and/or reference images, keyboard and action controls (user_action), mid-session prompt steering, continuous 16:9 24 fps video + 48 kHz stereo audio streaming, and sessi",
+      "category": "Data and AI",
+      "source": "https://github.com/google-gemini/gemini-skills/blob/a57b3f3be71379f7f64743a8b3a8a2ff69dfa204/skills/genie-4-live-world/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 20722
+    },
+    {
+      "rank": 756,
+      "name": "react-vite-dashboard",
+      "description": "Convert Stitch designs into production React + Vite dashboards with TanStack Query, accessible tokens from DESIGN.md, and Web3-ready patterns (ethers/viem).",
+      "category": "Programming languages",
+      "source": "https://github.com/google-labs-code/stitch-skills/blob/953d8f86cb1d19517afc93350e376b56778ee73e/plugins/stitch-build/skills/react-vite-dashboard/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 4164
+    },
+    {
+      "rank": 757,
+      "name": "remotion",
+      "description": "Generate walkthrough videos from Stitch projects using Remotion with smooth transitions, zooming, and text overlays",
+      "category": "Planning and coordination",
+      "source": "https://github.com/google-labs-code/stitch-skills/blob/953d8f86cb1d19517afc93350e376b56778ee73e/plugins/stitch-build/skills/remotion/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 13223
+    },
+    {
+      "rank": 758,
+      "name": "stitch-code-to-design",
+      "description": "Convert frontend code (Vite, React, Angular, Vue, etc.) to a Stitch Design by chaining static HTML extraction, design system extraction, and file upload. **ALWAYS** use this skill when the user's intent is to move existing web apps or React/Angular/Vue components into Stitch (e.g., requests to 'save', 'migrate', or 'upload'). You must use this skill even for simple 'save' operations, as it is the only way to ensure the design system is extracted and assets are properly linked.",
+      "category": "Programming languages",
+      "source": "https://github.com/google-labs-code/stitch-skills/blob/953d8f86cb1d19517afc93350e376b56778ee73e/plugins/stitch-design/skills/code-to-design/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 3550
+    },
+    {
+      "rank": 759,
+      "name": "design-md",
+      "description": "Analyze Stitch projects and synthesize a semantic design system into DESIGN.md files",
+      "category": "Planning and coordination",
+      "source": "https://github.com/google-labs-code/stitch-skills/blob/953d8f86cb1d19517afc93350e376b56778ee73e/plugins/stitch-utilities/skills/design-md/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 7877
+    },
+    {
+      "rank": 760,
+      "name": "enhance-prompt",
+      "description": "Transforms vague UI ideas into polished, Stitch-optimized prompts. Enhances specificity, adds UI/UX keywords, injects design system context, and structures output for better generation results.",
+      "category": "Data and AI",
+      "source": "https://github.com/google-labs-code/stitch-skills/blob/953d8f86cb1d19517afc93350e376b56778ee73e/plugins/stitch-utilities/skills/enhance-prompt/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 6344
+    },
+    {
+      "rank": 761,
+      "name": "site-md",
+      "description": "Analyze a project description or site requirements and synthesize a project constitution into SITE.md for the Stitch Build Loop",
+      "category": "Planning and coordination",
+      "source": "https://github.com/google-labs-code/stitch-skills/blob/953d8f86cb1d19517afc93350e376b56778ee73e/plugins/stitch-utilities/skills/site-md/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 2910
+    },
+    {
+      "rank": 762,
+      "name": "stitch-loop",
+      "description": "Teaches agents to iteratively build websites using Stitch with an autonomous baton-passing loop pattern",
+      "category": "Data and AI",
+      "source": "https://github.com/google-labs-code/stitch-skills/blob/953d8f86cb1d19517afc93350e376b56778ee73e/plugins/stitch-utilities/skills/stitch-loop/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 11785
+    },
+    {
+      "rank": 763,
+      "name": "taste-design",
+      "description": "Semantic Design System Skill for Google Stitch. Generates agent-friendly DESIGN.md files that enforce premium, anti-generic UI standards — strict typography, calibrated color, asymmetric layouts, perpetual micro-motion, and hardware-accelerated performance.",
+      "category": "Data and AI",
+      "source": "https://github.com/google-labs-code/stitch-skills/blob/953d8f86cb1d19517afc93350e376b56778ee73e/plugins/stitch-utilities/skills/taste-design/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 12087
+    },
+    {
+      "rank": 764,
+      "name": "aks-known-issues",
+      "description": "Lookup documented AKS fixes only when the prompt includes an exact catalog signature and all of its qualifiers: VMCannotFitEphemeralOSDisk; NodePoolMcVersionIncompatible; 'NodeImageVersion is not accepted'; AKS SkuNotAvailable with size, location, and zone; ZonalAllocationFailed with insufficient zone capacity; OverconstrainedAllocationRequest with listed constraints; nested AKS vmssCSE/CSE VMExtensionError_OutboundConnFail, VMExtensionError_K8SAPIServerConnFail, or VMExtensionError_K8SAPIServerDNSLookupFail; or AllocationFailed with the full cataloged internal-error or insufficient-regional-c",
+      "category": "Data and AI",
+      "source": "https://github.com/microsoft/skills/blob/97ff865966d669c47be27703977f30df64d3533b/.github/plugins/aks-skills/skills/aks-known-issues/SKILL.md",
+      "license": "MIT",
+      "chars": 1031
+    },
+    {
+      "rank": 765,
+      "name": "azure-advisor",
+      "description": "Use Azure Advisor. WHEN: \\'show recommendations\\', \\'top Advisor actions\\', \\'prioritize recommendations\\', \\'service retirements\\', \\'update status\\'. Unused-resource discovery and Cost/IdleResources requests use azure-advisor-cost-optimization; generic Cost and cross-category requests stay here. DO NOT USE FOR: fixes (use azure-advisor-actionability).",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/microsoft/skills/blob/97ff865966d669c47be27703977f30df64d3533b/.github/plugins/azure-advisor/skills/azure-advisor/SKILL.md",
+      "license": "MIT",
+      "chars": 3353
+    },
+    {
+      "rank": 766,
+      "name": "azure-advisor-actionability",
+      "description": "Get remediation instructions for selected Azure Advisor recommendations. WHEN: fix a selected recommendation, generate remediation commands. DO NOT USE FOR: unused-resource discovery, savings or deletion prevalidation (use azure-advisor-cost-optimization).",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/microsoft/skills/blob/97ff865966d669c47be27703977f30df64d3533b/.github/plugins/azure-advisor/skills/azure-advisor-actionability/SKILL.md",
+      "license": "MIT",
+      "chars": 1772
+    },
+    {
+      "rank": 767,
+      "name": "azure-ai-agents-persistent-dotnet",
+      "description": "Azure AI Agents Persistent SDK for .NET. Low-level SDK for creating and managing AI agents with threads, messages, runs, and tools. Use for agent CRUD, conversation threads, streaming responses, function calling, file search, and code interpreter. Triggers: 'PersistentAgentsClient', 'persistent agents', 'agent threads', 'agent runs', 'streaming agents', 'function calling agents .NET'.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/microsoft/skills/blob/97ff865966d669c47be27703977f30df64d3533b/.github/plugins/azure-sdk-dotnet/skills/azure-ai-agents-persistent-dotnet/SKILL.md",
+      "license": "MIT",
+      "chars": 11258
+    },
+    {
+      "rank": 768,
+      "name": "azure-ai-document-intelligence-dotnet",
+      "description": "Azure AI Document Intelligence SDK for .NET. Extract text, tables, and structured data from documents using prebuilt and custom models. Use for invoice processing, receipt extraction, ID document analysis, and custom document models. Triggers: 'Document Intelligence', 'DocumentIntelligenceClient', 'form recognizer', 'invoice extraction', 'receipt OCR', 'document analysis .NET'.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/microsoft/skills/blob/97ff865966d669c47be27703977f30df64d3533b/.github/plugins/azure-sdk-dotnet/skills/azure-ai-document-intelligence-dotnet/SKILL.md",
+      "license": "MIT",
+      "chars": 11330
+    },
+    {
+      "rank": 769,
+      "name": "azure-ai-openai-dotnet",
+      "description": "Azure OpenAI SDK for .NET. Client library for Azure OpenAI and OpenAI services. Use for chat completions, embeddings, image generation, audio transcription, and assistants. Triggers: 'Azure OpenAI', 'AzureOpenAIClient', 'ChatClient', 'chat completions .NET', 'GPT-4', 'embeddings', 'DALL-E', 'Whisper', 'OpenAI .NET'.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/microsoft/skills/blob/97ff865966d669c47be27703977f30df64d3533b/.github/plugins/azure-sdk-dotnet/skills/azure-ai-openai-dotnet/SKILL.md",
+      "license": "MIT",
+      "chars": 12964
+    },
+    {
+      "rank": 770,
+      "name": "azure-ai-projects-dotnet",
+      "description": "Azure AI Projects SDK for .NET. High-level client for Azure AI Foundry projects including agents, connections, datasets, deployments, evaluations, and indexes. Use for AI Foundry project management, versioned agents, and orchestration. Triggers: 'AI Projects', 'AIProjectClient', 'Foundry project', 'versioned agents', 'evaluations', 'datasets', 'connections', 'deployments .NET'.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/microsoft/skills/blob/97ff865966d669c47be27703977f30df64d3533b/.github/plugins/azure-sdk-dotnet/skills/azure-ai-projects-dotnet/SKILL.md",
+      "license": "MIT",
+      "chars": 11072
+    },
+    {
+      "rank": 771,
+      "name": "azure-ai-voicelive-dotnet",
+      "description": "Azure AI Voice Live SDK for .NET. Build real-time voice AI applications with bidirectional WebSocket communication. Use for voice assistants, conversational AI, real-time speech-to-speech, and voice-enabled chatbots. Triggers: 'voice live', 'real-time voice', 'VoiceLiveClient', 'VoiceLiveSession', 'voice assistant .NET', 'bidirectional audio', 'speech-to-speech'.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/microsoft/skills/blob/97ff865966d669c47be27703977f30df64d3533b/.github/plugins/azure-sdk-dotnet/skills/azure-ai-voicelive-dotnet/SKILL.md",
+      "license": "MIT",
+      "chars": 8593
+    },
+    {
+      "rank": 772,
+      "name": "azure-eventgrid-dotnet",
+      "description": "Azure Event Grid SDK for .NET. Client library for publishing and consuming events with Azure Event Grid. Use for event-driven architectures, pub/sub messaging, CloudEvents, and EventGridEvents. Triggers: 'Event Grid', 'EventGridPublisherClient', 'CloudEvent', 'EventGridEvent', 'publish events .NET', 'event-driven', 'pub/sub'.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/microsoft/skills/blob/97ff865966d669c47be27703977f30df64d3533b/.github/plugins/azure-sdk-dotnet/skills/azure-eventgrid-dotnet/SKILL.md",
+      "license": "MIT",
+      "chars": 13441
+    },
+    {
+      "rank": 773,
+      "name": "azure-eventhub-dotnet",
+      "description": "Azure Event Hubs SDK for .NET. Use for high-throughput event streaming: sending events (EventHubProducerClient, EventHubBufferedProducerClient), receiving events (EventProcessorClient with checkpointing), partition management, and real-time data ingestion. Triggers: 'Event Hubs', 'event streaming', 'EventHubProducerClient', 'EventProcessorClient', 'send events', 'receive events', 'checkpointing', 'partition'.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/microsoft/skills/blob/97ff865966d669c47be27703977f30df64d3533b/.github/plugins/azure-sdk-dotnet/skills/azure-eventhub-dotnet/SKILL.md",
+      "license": "MIT",
+      "chars": 10353
+    },
+    {
+      "rank": 774,
+      "name": "azure-identity-dotnet",
+      "description": "Azure Identity library for .NET. Authentication library for Azure SDK clients using Microsoft Entra ID. Use for DefaultAzureCredential, managed identity, service principals, and developer credentials. Triggers: 'Azure Identity', 'DefaultAzureCredential', 'ManagedIdentityCredential', 'ClientSecretCredential', 'authentication .NET', 'Azure auth', 'credential chain'.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/microsoft/skills/blob/97ff865966d669c47be27703977f30df64d3533b/.github/plugins/azure-sdk-dotnet/skills/azure-identity-dotnet/SKILL.md",
+      "license": "MIT",
+      "chars": 9344
+    },
+    {
+      "rank": 775,
+      "name": "azure-maps-search-dotnet",
+      "description": "Azure Maps SDK for .NET. Location-based services including geocoding, routing, rendering, geolocation, and weather. Use for address search, directions, map tiles, IP geolocation, and weather data. Triggers: 'Azure Maps', 'MapsSearchClient', 'MapsRoutingClient', 'MapsRenderingClient', 'geocoding .NET', 'route directions', 'map tiles', 'geolocation'.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/microsoft/skills/blob/97ff865966d669c47be27703977f30df64d3533b/.github/plugins/azure-sdk-dotnet/skills/azure-maps-search-dotnet/SKILL.md",
+      "license": "MIT",
+      "chars": 15145
+    },
+    {
+      "rank": 776,
+      "name": "azure-mgmt-apicenter-dotnet",
+      "description": "Azure API Center SDK for .NET. Centralized API inventory management with governance, versioning, and discovery. Use for creating API services, workspaces, APIs, versions, definitions, environments, deployments, and metadata schemas. Triggers: 'API Center', 'ApiCenterService', 'ApiCenterWorkspace', 'ApiCenterApi', 'API inventory', 'API governance', 'API versioning', 'API catalog', 'API discovery'.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/microsoft/skills/blob/97ff865966d669c47be27703977f30df64d3533b/.github/plugins/azure-sdk-dotnet/skills/azure-mgmt-apicenter-dotnet/SKILL.md",
+      "license": "MIT",
+      "chars": 12870
+    },
+    {
+      "rank": 777,
+      "name": "azure-mgmt-applicationinsights-dotnet",
+      "description": "Azure Application Insights SDK for .NET. Application performance monitoring and observability resource management. Use for creating Application Insights components, web tests, workbooks, analytics items, and API keys. Triggers: 'Application Insights', 'ApplicationInsights', 'App Insights', 'APM', 'application monitoring', 'web tests', 'availability tests', 'workbooks'.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/microsoft/skills/blob/97ff865966d669c47be27703977f30df64d3533b/.github/plugins/azure-sdk-dotnet/skills/azure-mgmt-applicationinsights-dotnet/SKILL.md",
+      "license": "MIT",
+      "chars": 17643
+    },
+    {
+      "rank": 778,
+      "name": "azure-mgmt-arizeaiobservabilityeval-dotnet",
+      "description": "Azure Resource Manager SDK for Arize AI Observability and Evaluation (.NET). Use when managing Arize AI organizations \\non Azure via Azure Marketplace, creating/updating/deleting Arize resources, or integrating Arize ML observability \\ninto .NET applications. Triggers: \\'Arize AI\\', \\'ML observability\\', \\'ArizeAIObservabilityEval\\', \\'Arize organization\\'.\\n",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/microsoft/skills/blob/97ff865966d669c47be27703977f30df64d3533b/.github/plugins/azure-sdk-dotnet/skills/azure-mgmt-arizeaiobservabilityeval-dotnet/SKILL.md",
+      "license": "MIT",
+      "chars": 7395
+    },
+    {
+      "rank": 779,
+      "name": "azure-mgmt-botservice-dotnet",
+      "description": "Azure Resource Manager SDK for Bot Service in .NET. Management plane operations for creating and managing Azure Bot resources, channels (Teams, DirectLine, Slack), and connection settings. Triggers: 'Bot Service', 'BotResource', 'Azure Bot', 'DirectLine channel', 'Teams channel', 'bot management .NET', 'create bot'.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/microsoft/skills/blob/97ff865966d669c47be27703977f30df64d3533b/.github/plugins/azure-sdk-dotnet/skills/azure-mgmt-botservice-dotnet/SKILL.md",
+      "license": "MIT",
+      "chars": 9806
+    },
+    {
+      "rank": 780,
+      "name": "azure-mgmt-fabric-dotnet",
+      "description": "Azure Resource Manager SDK for Fabric in .NET. Use for MANAGEMENT PLANE operations: provisioning, scaling, suspending/resuming Microsoft Fabric capacities, checking name availability, and listing SKUs via Azure Resource Manager. Triggers: 'Fabric capacity', 'create capacity', 'suspend capacity', 'resume capacity', 'Fabric SKU', 'provision Fabric', 'ARM Fabric', 'FabricCapacityResource'.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/microsoft/skills/blob/97ff865966d669c47be27703977f30df64d3533b/.github/plugins/azure-sdk-dotnet/skills/azure-mgmt-fabric-dotnet/SKILL.md",
+      "license": "MIT",
+      "chars": 11039
+    },
+    {
+      "rank": 781,
+      "name": "azure-mgmt-mongodbatlas-dotnet",
+      "description": "Manage MongoDB Atlas Organizations as Azure ARM resources using Azure.ResourceManager.MongoDBAtlas SDK. Use when creating, updating, listing, or deleting MongoDB Atlas organizations through Azure Marketplace integration. This SDK manages the Azure-side organization resource, not Atlas clusters/databases directly.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/microsoft/skills/blob/97ff865966d669c47be27703977f30df64d3533b/.github/plugins/azure-sdk-dotnet/skills/azure-mgmt-mongodbatlas-dotnet/SKILL.md",
+      "license": "MIT",
+      "chars": 11349
+    },
+    {
+      "rank": 782,
+      "name": "azure-mgmt-weightsandbiases-dotnet",
+      "description": "Azure Weights & Biases SDK for .NET. ML experiment tracking and model management via Azure Marketplace. Use for creating W&B instances, managing SSO, marketplace integration, and ML observability. Triggers: 'Weights and Biases', 'W&B', 'WeightsAndBiases', 'ML experiment tracking', 'model registry', 'experiment management', 'wandb'.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/microsoft/skills/blob/97ff865966d669c47be27703977f30df64d3533b/.github/plugins/azure-sdk-dotnet/skills/azure-mgmt-weightsandbiases-dotnet/SKILL.md",
+      "license": "MIT",
+      "chars": 10808
+    },
+    {
+      "rank": 783,
+      "name": "azure-resource-manager-durabletask-dotnet",
+      "description": "Azure Resource Manager SDK for Durable Task Scheduler in .NET. Use for MANAGEMENT PLANE operations: creating/managing Durable Task Schedulers, Task Hubs, and retention policies via Azure Resource Manager. Triggers: 'Durable Task Scheduler', 'create scheduler', 'task hub', 'DurableTaskSchedulerResource', 'provision Durable Task', 'orchestration scheduler'.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/microsoft/skills/blob/97ff865966d669c47be27703977f30df64d3533b/.github/plugins/azure-sdk-dotnet/skills/azure-resource-manager-durabletask-dotnet/SKILL.md",
+      "license": "MIT",
+      "chars": 12481
+    },
+    {
+      "rank": 784,
+      "name": "azure-resource-manager-mysql-dotnet",
+      "description": "Azure MySQL Flexible Server SDK for .NET. Database management for MySQL Flexible Server deployments. Use for creating servers, databases, firewall rules, configurations, backups, and high availability. Triggers: 'MySQL', 'MySqlFlexibleServer', 'MySQL Flexible Server', 'Azure Database for MySQL', 'MySQL database management', 'MySQL firewall', 'MySQL backup'.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/microsoft/skills/blob/97ff865966d669c47be27703977f30df64d3533b/.github/plugins/azure-sdk-dotnet/skills/azure-resource-manager-mysql-dotnet/SKILL.md",
+      "license": "MIT",
+      "chars": 13516
+    },
+    {
+      "rank": 785,
+      "name": "azure-resource-manager-playwright-dotnet",
+      "description": "Azure Resource Manager SDK for Microsoft Playwright Testing in .NET. Use for MANAGEMENT PLANE operations: creating/managing Playwright Testing workspaces, checking name availability, and managing workspace quotas via Azure Resource Manager. NOT for running Playwright tests - use Azure.Developer.MicrosoftPlaywrightTesting.NUnit for that. Triggers: 'Playwright workspace', 'create Playwright Testing workspace', 'manage Playwright resources', 'ARM Playwright', 'PlaywrightWorkspaceResource', 'provision Playwright Testing'.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/microsoft/skills/blob/97ff865966d669c47be27703977f30df64d3533b/.github/plugins/azure-sdk-dotnet/skills/azure-resource-manager-playwright-dotnet/SKILL.md",
+      "license": "MIT",
+      "chars": 9799
+    },
+    {
+      "rank": 786,
+      "name": "azure-resource-manager-postgresql-dotnet",
+      "description": "Azure PostgreSQL Flexible Server SDK for .NET. Database management for PostgreSQL Flexible Server deployments. Use for creating servers, databases, firewall rules, configurations, backups, and high availability. Triggers: 'PostgreSQL', 'PostgreSqlFlexibleServer', 'PostgreSQL Flexible Server', 'Azure Database for PostgreSQL', 'PostgreSQL database management', 'PostgreSQL firewall', 'PostgreSQL backup', 'Postgres'.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/microsoft/skills/blob/97ff865966d669c47be27703977f30df64d3533b/.github/plugins/azure-sdk-dotnet/skills/azure-resource-manager-postgresql-dotnet/SKILL.md",
+      "license": "MIT",
+      "chars": 15340
+    },
+    {
+      "rank": 787,
+      "name": "azure-resource-manager-redis-dotnet",
+      "description": "Azure Resource Manager SDK for Redis in .NET. Use for MANAGEMENT PLANE operations: creating/managing Azure Cache for Redis instances, firewall rules, access keys, patch schedules, linked servers (geo-replication), and private endpoints via Azure Resource Manager. NOT for data plane operations (get/set keys, pub/sub) - use StackExchange.Redis for that. Triggers: 'Redis cache', 'create Redis', 'manage Redis', 'ARM Redis', 'RedisResource', 'provision Redis', 'Azure Cache for Redis'.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/microsoft/skills/blob/97ff865966d669c47be27703977f30df64d3533b/.github/plugins/azure-sdk-dotnet/skills/azure-resource-manager-redis-dotnet/SKILL.md",
+      "license": "MIT",
+      "chars": 11466
+    },
+    {
+      "rank": 788,
+      "name": "azure-security-keyvault-keys-dotnet",
+      "description": "Azure Key Vault Keys SDK for .NET. Client library for managing cryptographic keys in Azure Key Vault and Managed HSM. Use for key creation, rotation, encryption, decryption, signing, and verification. Triggers: 'Key Vault keys', 'KeyClient', 'CryptographyClient', 'RSA key', 'EC key', 'encrypt decrypt .NET', 'key rotation', 'HSM'.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/microsoft/skills/blob/97ff865966d669c47be27703977f30df64d3533b/.github/plugins/azure-sdk-dotnet/skills/azure-security-keyvault-keys-dotnet/SKILL.md",
+      "license": "MIT",
+      "chars": 12048
+    },
+    {
+      "rank": 789,
+      "name": "connect-required-verification-information",
+      "description": "Use this skill when the user asks what information a Stripe Connect connected account must provide for verification, onboarding, KYC, or account requirements; when they need to compare requirements between connected-account setups; or when they ask which verification fields, documents, or business details are required for a particular platform country, account country, business type, dashboard, service agreement, or capability.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/stripe/ai/blob/ddbb32594e7eddc992b49cd610ba1d63b6ce8dd0/providers/agent-plugins/plugin/skills/connect-required-verification-information/SKILL.md",
+      "license": "MIT",
+      "chars": 28237
+    },
+    {
+      "rank": 790,
+      "name": "metronome",
+      "description": "Guides Metronome usage-based billing integration decisions — event ingestion (single and batch, idempotency, billable metrics), contract design (rate cards, overrides, dimensional pricing, products), invoicing lifecycle (grace periods, finalization, Stripe sync), credit and commit management (prepaid, postpaid, thresholds, auto-recharge), and Stripe integration (arrears invoicing, tax providers, line item limits). Use when building, modifying, or reviewing any Metronome integration — including ingesting usage events, creating customers, contracts, or rate cards, designing billable metric group",
+      "category": "Business, product and writing",
+      "source": "https://github.com/stripe/ai/blob/ddbb32594e7eddc992b49cd610ba1d63b6ce8dd0/providers/agent-plugins/plugin/skills/metronome/SKILL.md",
+      "license": "MIT",
+      "chars": 11990
+    },
+    {
+      "rank": 791,
+      "name": "stripe-docs",
+      "description": "Use when the user or agent needs to read, search, or look up Stripe documentation or API reference. Prefer this over curl or WebFetch for any docs.stripe.com content. Use to fetch gated documentation.",
+      "category": "Data and AI",
+      "source": "https://github.com/stripe/ai/blob/ddbb32594e7eddc992b49cd610ba1d63b6ce8dd0/providers/agent-plugins/plugin/skills/stripe-docs/SKILL.md",
+      "license": "MIT",
+      "chars": 929
+    },
+    {
+      "rank": 792,
+      "name": "stripe-implementation-planner",
+      "description": "Plans Stripe product selection and integration architecture for an initial Stripe setup or a material expansion of an existing setup. Use when the user needs personalized recommendations based on their business model, payment models, sales channels, geography, or platform requirements, including requests to plan and build an integration. Don't use for API-version upgrades, product-availability questions, existing-integration debugging, webhook troubleshooting, narrow code changes, product explanations, PR review alone, unrelated implementation planning, or when the user explicitly asks to skip",
+      "category": "Data and AI",
+      "source": "https://github.com/stripe/ai/blob/ddbb32594e7eddc992b49cd610ba1d63b6ce8dd0/providers/agent-plugins/plugin/skills/stripe-implementation-planner/SKILL.md",
+      "license": "MIT",
+      "chars": 5607
+    },
+    {
+      "rank": 793,
+      "name": "stripe-pay",
+      "description": "Helps users send funds to another Stripe business, transfer money to a Stripe Profile handle or network ID, or ask whether an agent can pay a Stripe business. Use Stripe Directory to find or verify a recipient when the user doesn't provide an exact Stripe Profile handle or network ID.",
+      "category": "Data and AI",
+      "source": "https://github.com/stripe/ai/blob/ddbb32594e7eddc992b49cd610ba1d63b6ce8dd0/providers/agent-plugins/plugin/skills/stripe-pay/SKILL.md",
+      "license": "MIT",
+      "chars": 4736
+    },
+    {
+      "rank": 794,
+      "name": "stripe-projects",
+      "description": "Use when the user wants to provision infrastructure or third-party services through Stripe MCP or the Stripe CLI. Triggers: 'I need a database', 'set up auth', 'add caching', 'give me a Postgres', 'provision Redis', 'I need hosting', 'add a vector DB', 'get me an API key for X', 'get credentials for X', 'sign up for a service', 'set up monitoring', 'show me the catalog', 'what can I provision', 'browse providers', 'add an LLM provider', 'configure model provider', 'add email sending', 'set up search', 'add a message queue', 'set up object storage', 'add feature flags'. Also trigger when the us",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/stripe/ai/blob/ddbb32594e7eddc992b49cd610ba1d63b6ce8dd0/providers/agent-plugins/plugin/skills/stripe-projects/SKILL.md",
+      "license": "MIT",
+      "chars": 4701
+    },
+    {
+      "rank": 795,
+      "name": "blog-writing-guide",
+      "description": "Write, review, and improve blog posts for the Sentry engineering blog following Sentry's specific writing standards, voice, and quality bar. Use this skill whenever someone asks to write a blog post, draft a technical article, review blog content, improve a draft, write a product announcement, create an engineering deep-dive, or produce any written content destined for the Sentry blog or developer audience. Also trigger when the user mentions 'blog post,' 'blog draft,' 'write-up,' 'announcement post,' 'engineering post,' 'deep dive,' 'postmortem,' or asks for help with technical writing for Se",
+      "category": "Business, product and writing",
+      "source": "https://github.com/getsentry/skills/blob/c6bfe453920f579a497019f3b03e8adbf182c32d/.agents/skills/blog-writing-guide/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 11178
+    },
+    {
+      "rank": 796,
+      "name": "browse-local-sentry",
+      "description": "Connects an agent's browser to a local Sentry dev server (dev-ui on *.dev.getsentry.net or the full devserver).",
+      "category": "Data and AI",
+      "source": "https://github.com/getsentry/skills/blob/c6bfe453920f579a497019f3b03e8adbf182c32d/.agents/skills/browse-local-sentry/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 2882
+    },
+    {
+      "rank": 797,
+      "name": "code-review",
+      "description": "Perform code reviews following Sentry engineering practices. Use when reviewing pull requests, examining code changes, or providing feedback on code quality. Covers security, performance, testing, and design review.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/getsentry/skills/blob/c6bfe453920f579a497019f3b03e8adbf182c32d/.agents/skills/code-review/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 2510
+    },
+    {
+      "rank": 798,
+      "name": "code-simplifier",
+      "description": "Simplifies and refines code for clarity, consistency, and maintainability while preserving all functionality. Use when asked to 'simplify code', 'clean up code', 'refactor for clarity', 'improve readability', or review recently modified code for elegance. Focuses on project-specific best practices.",
+      "category": "Planning and coordination",
+      "source": "https://github.com/getsentry/skills/blob/c6bfe453920f579a497019f3b03e8adbf182c32d/.agents/skills/code-simplifier/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 3618
+    },
+    {
+      "rank": 799,
+      "name": "commit",
+      "description": "Use for every request to commit changes or draft a commit message. Creates Sentry-style conventional commits with issue references.",
+      "category": "Developer tools",
+      "source": "https://github.com/getsentry/skills/blob/c6bfe453920f579a497019f3b03e8adbf182c32d/.agents/skills/commit/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 1697
+    },
+    {
+      "rank": 800,
+      "name": "create-branch",
+      "description": "Create a git branch following Sentry naming conventions. Use when asked to 'create a branch', 'new branch', 'start a branch', 'make a branch', 'switch to a new branch', or when starting new work on the default branch.",
+      "category": "Developer tools",
+      "source": "https://github.com/getsentry/skills/blob/c6bfe453920f579a497019f3b03e8adbf182c32d/.agents/skills/create-branch/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 2215
+    },
+    {
+      "rank": 801,
+      "name": "doc-coauthoring",
+      "description": "Guide users through a structured workflow for co-authoring documentation. Use when user wants to write documentation, proposals, technical specs, decision docs, or similar structured content. This workflow helps users efficiently transfer context, refine content through iteration, and verify the doc works for readers. Trigger when user mentions writing docs, creating proposals, drafting specs, or similar documentation tasks.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/getsentry/skills/blob/c6bfe453920f579a497019f3b03e8adbf182c32d/.agents/skills/doc-coauthoring/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 15493
+    },
+    {
+      "rank": 802,
+      "name": "document-api-endpoint",
+      "description": "Document and type a Sentry API endpoint. Write or fix @extend_schema decorators, specify response TypedDicts, type request parameters, correct type drift between the declared schema and the runtime response, and validate the generated spec. Use when asked to 'document an endpoint', 'add OpenAPI docs', 'add/fix @extend_schema', 'type an endpoint response', 'fix the response type', 'fix type drift', 'reuse a response type', 'split an overloaded endpoint', 'specify the response schema', 'add a TypedDict response', 'migrate a legacy api-docs path', 'fix a parameter type', or 'make an endpoint publ",
+      "category": "Developer tools",
+      "source": "https://github.com/getsentry/skills/blob/c6bfe453920f579a497019f3b03e8adbf182c32d/.agents/skills/document-api-endpoint/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 3828
+    },
+    {
+      "rank": 803,
+      "name": "find-bugs",
+      "description": "Find bugs, security vulnerabilities, and code quality issues in local branch changes. Use when asked to review changes, find bugs, security review, or audit code on the current branch.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/getsentry/skills/blob/c6bfe453920f579a497019f3b03e8adbf182c32d/.agents/skills/find-bugs/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 2606
+    },
+    {
+      "rank": 804,
+      "name": "pr-link-issue",
+      "description": "Append a GitHub issue link and its Linear ticket to the current PR's description. Use when asked to 'link issue to pr', 'fill in issue and linear in pr', 'add issue refs to pr', or when given a GitHub issue URL and asked to attach it to the current PR. Resolves the Linear ticket automatically from the issue's linear-linkback comment.",
+      "category": "Developer tools",
+      "source": "https://github.com/getsentry/skills/blob/c6bfe453920f579a497019f3b03e8adbf182c32d/.agents/skills/pr-link-issue/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 2342
+    },
+    {
+      "rank": 805,
+      "name": "pr-screenshots",
+      "description": "Capture screenshots of the Sentry UI in a web browser, lay them out in a pull request description as before/after tables, and upload them with `gh --attach`.",
+      "category": "Developer tools",
+      "source": "https://github.com/getsentry/skills/blob/c6bfe453920f579a497019f3b03e8adbf182c32d/.agents/skills/pr-screenshots/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 6637
+    },
+    {
+      "rank": 806,
+      "name": "pr-writer",
+      "description": "Create or refresh reviewer-facing PR titles and descriptions. Use when opening a PR, updating its title or body, or preparing branch changes for review.",
+      "category": "Developer tools",
+      "source": "https://github.com/getsentry/skills/blob/c6bfe453920f579a497019f3b03e8adbf182c32d/.agents/skills/pr-writer/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 5110
+    },
+    {
+      "rank": 807,
+      "name": "presentation-creator",
+      "description": "Create data-driven presentation slides using React, Vite, and Recharts with Sentry branding. Use when asked to 'create a presentation', 'build slides', 'make a deck', 'create a data presentation', 'build a Sentry presentation'. Scaffolds a complete slide-based app with charts, animations, and single-file HTML output.",
+      "category": "Data and AI",
+      "source": "https://github.com/getsentry/skills/blob/c6bfe453920f579a497019f3b03e8adbf182c32d/.agents/skills/presentation-creator/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 8849
+    },
+    {
+      "rank": 808,
+      "name": "secret-serialization",
+      "description": "Finds secrets, tokens, passwords, and API keys that can leak through generated serialization: Python dataclass repr and asdict, attrs, pydantic model_dump, NamedTuple, JavaScript JSON.stringify and util.inspect, structured logs, tracing spans, and error reports. Use when asked to 'check for secret serialization', 'credential in repr', 'repr=False audit', 'secret in spans', 'token in logs', or when a change adds a credential field to a dataclass, model, or config object, or adds code that stringifies whole objects or every kwarg into telemetry.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/getsentry/skills/blob/c6bfe453920f579a497019f3b03e8adbf182c32d/.agents/skills/secret-serialization/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 9792
+    },
+    {
+      "rank": 809,
+      "name": "sred-work-summary",
+      "description": "Go back through the previous year of work and create a Notion doc that groups relevant links into projects that can then be documented as SRED projects.",
+      "category": "Planning and coordination",
+      "source": "https://github.com/getsentry/skills/blob/c6bfe453920f579a497019f3b03e8adbf182c32d/.agents/skills/sred-work-summary/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 5305
+    },
+    {
+      "rank": 810,
+      "name": "triage-frontend-issues",
+      "description": "Triage new issues in the Sentry `javascript` project by archiving non-actionable noise. Use when asked to 'triage issues', 'triage the javascript project', 'archive non-actionable issues', 'triage new frontend issues', or 'clean up the sentry/javascript queue'. Operates only on the sentry/javascript project, only archives (never resolves), and always archives with `untilEscalating`.",
+      "category": "Programming languages",
+      "source": "https://github.com/getsentry/skills/blob/c6bfe453920f579a497019f3b03e8adbf182c32d/.agents/skills/triage-frontend-issues/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 7582
+    },
+    {
+      "rank": 811,
+      "name": "typing-exclusion-worker",
+      "description": "Python typing exclusion worker: remove assigned mypy exclusion modules in small scoped batches, fix typing issues, run validation, and produce a structured completion summary. Use when running parallel typing-debt workers or when asked to remove modules from pyproject mypy exclusion overrides.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/getsentry/skills/blob/c6bfe453920f579a497019f3b03e8adbf182c32d/.agents/skills/typing-exclusion-worker/SKILL.md",
+      "license": "Apache-2.0",
+      "chars": 2971
+    },
+    {
+      "rank": 812,
+      "name": "eas-hosting",
+      "description": "Deploy Expo websites and Expo Router API routes to EAS Hosting - export the web bundle, deploy to production or PR preview URLs, manage environment secrets and custom domains, and work within the Cloudflare Workers runtime. Also covers authoring API routes (+api.ts handlers, HTTP methods, request handling, CORS). Use when deploying an Expo web app or API routes, setting up EAS Hosting, or configuring hosting environments and domains. Not for native builds or store releases - use the eas-app-stores skill for those.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/expo/skills/blob/6ec5639dbb9c75b2e5ee89ff7f0b2c1c0bae9f1f/plugins/expo/skills/eas-hosting/SKILL.md",
+      "license": "MIT",
+      "chars": 11141
+    },
+    {
+      "rank": 813,
+      "name": "eas-update",
+      "description": "Configure and use EAS Update for over-the-air JavaScript and asset updates with expo-updates and EAS CLI. Use when setting up OTA updates, configuring branches/channels/runtime versions, publishing to preview/staging/production, testing updates, or debugging why an installed build still shows old code. Load for TestFlight, preview, or production updates that do not appear, including questions about cold launches or reopening the app. Not for update health metrics; use eas-update-insights for adoption, crashes, and rollout monitoring.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/expo/skills/blob/6ec5639dbb9c75b2e5ee89ff7f0b2c1c0bae9f1f/plugins/expo/skills/eas-update/SKILL.md",
+      "license": "MIT",
+      "chars": 10053
+    },
+    {
+      "rank": 814,
+      "name": "expo-animation",
+      "description": "Build animations in React Native and Expo, making the decisions in the order that determines whether they feel right — should it animate, which thread it runs on, which properties, spring or timing, how the gesture hands off, how it degrades. Writes the implementation with Reanimated, Gesture Handler, Expo Router and expo-haptics. Use when animating anything in an Expo app, adding gestures, sheets, screen transitions, press feedback or haptics, or fixing motion that stutters on device. For web animation use `animate`.",
+      "category": "Programming languages",
+      "source": "https://github.com/expo/skills/blob/6ec5639dbb9c75b2e5ee89ff7f0b2c1c0bae9f1f/plugins/expo/skills/expo-animation/SKILL.md",
+      "license": "MIT",
+      "chars": 18468
+    },
+    {
+      "rank": 815,
+      "name": "expo-dev-client",
+      "description": "Build and distribute Expo development clients locally or via TestFlight for internal testing. For production TestFlight releases and store submission, use the eas-app-stores skill.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/expo/skills/blob/6ec5639dbb9c75b2e5ee89ff7f0b2c1c0bae9f1f/plugins/expo/skills/expo-dev-client/SKILL.md",
+      "license": "MIT",
+      "chars": 6152
+    },
+    {
+      "rank": 816,
+      "name": "expo-dom",
+      "description": "Use Expo DOM components to run web code in a webview on native and as-is on web. Migrate web code to native incrementally. For the end-to-end migration of a whole web app, use the expo-web-to-native skill.",
+      "category": "Programming languages",
+      "source": "https://github.com/expo/skills/blob/6ec5639dbb9c75b2e5ee89ff7f0b2c1c0bae9f1f/plugins/expo/skills/expo-dom/SKILL.md",
+      "license": "MIT",
+      "chars": 10234
+    },
+    {
+      "rank": 817,
+      "name": "expo-native-ui",
+      "description": "Build beautiful, native-feeling Expo screens. Covers Apple HIG styling, semantic colors, native controls, SF Symbols, media, visual effects, gradients, storage, and responsive layout. For routing and navigation, use the expo-router skill; for motion and animation, use the expo-animation skill.",
+      "category": "Programming languages",
+      "source": "https://github.com/expo/skills/blob/6ec5639dbb9c75b2e5ee89ff7f0b2c1c0bae9f1f/plugins/expo/skills/expo-native-ui/SKILL.md",
+      "license": "MIT",
+      "chars": 12843
+    },
+    {
+      "rank": 818,
+      "name": "expo-overview",
+      "description": "Entry point for Expo and EAS tasks. Load first when the request mentions Expo, EAS, Expo Go, or an expo-* package, or the project has an expo dependency. Identify the goal, apply shared SDK and setup rules, and select the relevant skill. Includes fully specified tasks; excludes React Native projects without Expo or EAS signals.",
+      "category": "Programming languages",
+      "source": "https://github.com/expo/skills/blob/6ec5639dbb9c75b2e5ee89ff7f0b2c1c0bae9f1f/plugins/expo/skills/expo-overview/SKILL.md",
+      "license": "MIT",
+      "chars": 10516
+    },
+    {
+      "rank": 819,
+      "name": "expo-project-structure",
+      "description": "Folder structure for a new Expo app. Use when scaffolding or laying out a new Expo project with Expo Router, or deciding where a file should live in one. For new projects only — never restructure an existing app to match.",
+      "category": "Programming languages",
+      "source": "https://github.com/expo/skills/blob/6ec5639dbb9c75b2e5ee89ff7f0b2c1c0bae9f1f/plugins/expo/skills/expo-project-structure/SKILL.md",
+      "license": "MIT",
+      "chars": 6301
+    },
+    {
+      "rank": 820,
+      "name": "expo-router",
+      "description": "Navigation and routing for Expo Router. Covers file-based routes, groups and dynamic routes, folder organization, Link with previews and context menus, native Stack, page titles, modals and form sheets, NativeTabs, headers and toolbars, and header search bars.",
+      "category": "Programming languages",
+      "source": "https://github.com/expo/skills/blob/6ec5639dbb9c75b2e5ee89ff7f0b2c1c0bae9f1f/plugins/expo/skills/expo-router/SKILL.md",
+      "license": "MIT",
+      "chars": 6883
+    },
+    {
+      "rank": 821,
+      "name": "validate-skills",
+      "description": "Validates skills in this repo against agentskills.io spec and Claude Code best practices. Use via /validate-skills command.",
+      "category": "Data and AI",
+      "source": "https://github.com/callstackincubator/agent-skills/blob/59e9d17446a248b21d86f078fcd0bd2d36db1ca4/.claude/skills/validate-skills/SKILL.md",
+      "license": "MIT",
+      "chars": 2402
+    },
+    {
+      "rank": 822,
+      "name": "create-react-native-library",
+      "description": "Scaffolds React Native libraries with create-react-native-library for standalone libraries or local native modules and views. Use when creating or working on React Native libraries or adding native functionality in an existing app.",
+      "category": "Programming languages",
+      "source": "https://github.com/callstackincubator/agent-skills/blob/59e9d17446a248b21d86f078fcd0bd2d36db1ca4/plugins/building-react-native-apps/skills/create-react-native-library/SKILL.md",
+      "license": "MIT",
+      "chars": 2434
+    },
+    {
+      "rank": 823,
+      "name": "assess-react-native-migration",
+      "description": "Assesses whether and how an existing mobile product should migrate to React Native. Use when auditing one or more product repositories for migration readiness, including products whose iOS, Android, and other clients live in separate directories or repositories; choosing brownfield, greenfield, or a checkpoint-based path; defining a representative trial; or preparing a baseline and ROI decision before implementation. When product scope or material evidence is unavailable, grills the stakeholder with exactly one question per turn instead of sending a questionnaire.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/callstackincubator/agent-skills/blob/59e9d17446a248b21d86f078fcd0bd2d36db1ca4/plugins/migrating-to-react-native/skills/assess-react-native-migration/SKILL.md",
+      "license": "MIT",
+      "chars": 13948
+    },
+    {
+      "rank": 824,
+      "name": "writing-user-docs",
+      "description": "House style for user-facing documentation — voice, scope, structure, and what to leave out. Use this skill whenever writing, editing, or reviewing anything a user reads to learn how to use a tool — help center articles, getting-started guides, tutorials, feature docs, README usage sections, in-app help, release notes, or FAQ entries. Trigger it even when the request is phrased plainly — 'document this feature', 'write docs for X', 'explain this to users', 'write a README for this library', 'turn these notes into a guide' — and even when no style guidelines are mentioned. Also use it to review ",
+      "category": "Business, product and writing",
+      "source": "https://github.com/callstackincubator/agent-skills/blob/59e9d17446a248b21d86f078fcd0bd2d36db1ca4/skills/writing-user-docs/SKILL.md",
+      "license": "MIT",
+      "chars": 3994
+    },
+    {
+      "rank": 825,
+      "name": "attach-db",
+      "description": "Attach a DuckDB database file for use with /duckdb-skills:query. Explores the schema (tables, columns, row counts) and writes a SQL state file so subsequent queries can restore this session automatically via duckdb -init.",
+      "category": "Data and AI",
+      "source": "https://github.com/duckdb/duckdb-skills/blob/44dfbbb414e54187964a2212eae28495f6ae21d9/skills/attach-db/SKILL.md",
+      "license": "MIT",
+      "chars": 4450
+    },
+    {
+      "rank": 826,
+      "name": "convert-file",
+      "description": "Convert any data file to another format: CSV, Parquet, JSON, Excel, GeoJSON, and more. Use when the user says 'convert to parquet', 'save as xlsx', 'export as JSON', 'make this a CSV', 'turn into parquet', or any variation of format-to-format conversion for data files. Also triggers when the user wants to write Parquet, Excel, or other binary formats that Claude cannot produce natively.",
+      "category": "Data and AI",
+      "source": "https://github.com/duckdb/duckdb-skills/blob/44dfbbb414e54187964a2212eae28495f6ae21d9/skills/convert-file/SKILL.md",
+      "license": "MIT",
+      "chars": 2374
+    },
+    {
+      "rank": 827,
+      "name": "duckdb-docs",
+      "description": "Search DuckDB and DuckLake documentation and blog posts. Returns relevant doc chunks for a question or keyword using full-text search against a locally cached index.",
+      "category": "Developer tools",
+      "source": "https://github.com/duckdb/duckdb-skills/blob/44dfbbb414e54187964a2212eae28495f6ae21d9/skills/duckdb-docs/SKILL.md",
+      "license": "MIT",
+      "chars": 5400
+    },
+    {
+      "rank": 828,
+      "name": "query",
+      "description": "Run SQL queries against the attached DuckDB database or ad-hoc against files. Accepts raw SQL or natural language questions. Uses DuckDB Friendly SQL idioms.",
+      "category": "Data and AI",
+      "source": "https://github.com/duckdb/duckdb-skills/blob/44dfbbb414e54187964a2212eae28495f6ae21d9/skills/query/SKILL.md",
+      "license": "MIT",
+      "chars": 7665
+    },
+    {
+      "rank": 829,
+      "name": "read-file",
+      "description": "Read any data file (CSV, JSON, Parquet, Avro, Excel, spatial, SQLite) or remote URL (S3, HTTPS). Use when user references a data file, asks 'what's in this file', or wants to preview/profile a dataset. Not for source code.",
+      "category": "Data and AI",
+      "source": "https://github.com/duckdb/duckdb-skills/blob/44dfbbb414e54187964a2212eae28495f6ae21d9/skills/read-file/SKILL.md",
+      "license": "MIT",
+      "chars": 3316
+    },
+    {
+      "rank": 830,
+      "name": "read-memories",
+      "description": "Search past Claude Code session logs to recall prior decisions, patterns, or unresolved work. Use when user says 'do you remember', 'what did we do', references past conversations, or you need context from prior sessions.",
+      "category": "Developer tools",
+      "source": "https://github.com/duckdb/duckdb-skills/blob/44dfbbb414e54187964a2212eae28495f6ae21d9/skills/read-memories/SKILL.md",
+      "license": "MIT",
+      "chars": 1057
+    },
+    {
+      "rank": 831,
+      "name": "s3-explore",
+      "description": "Explore and query data on S3, Cloudflare R2, GCS, MinIO, or any S3-compatible storage. Use when the user mentions an s3://, r2://, gs://, or gcs:// URL, asks 'what's in this bucket', wants to list remote files, preview remote Parquet/CSV/JSON, or query data on object storage without downloading it. Also triggers when the user wants to know the size, schema, or row count of remote datasets.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/duckdb/duckdb-skills/blob/44dfbbb414e54187964a2212eae28495f6ae21d9/skills/s3-explore/SKILL.md",
+      "license": "MIT",
+      "chars": 2876
+    },
+    {
+      "rank": 832,
+      "name": "spatial",
+      "description": "Answer questions about spatial data using DuckDB. Use when the user mentions locations, coordinates, lat/lng, distances, maps, addresses, 'near', 'within', 'closest', geographic names, or spatial file formats (GeoJSON, Shapefile, GeoPackage, GPX, GeoParquet). Also triggers when the user wants to find places, buildings, or roads — Overture Maps provides free global data on S3 with zero API keys. Handles spatial joins, distance calculations, containment checks, density analysis, and format conversions for geographic data.",
+      "category": "Data and AI",
+      "source": "https://github.com/duckdb/duckdb-skills/blob/44dfbbb414e54187964a2212eae28495f6ae21d9/skills/spatial/SKILL.md",
+      "license": "MIT",
+      "chars": 3451
+    },
+    {
+      "rank": 833,
+      "name": "aws-cost-operations",
+      "description": "AWS cost optimization, monitoring, and operational excellence expert. Use when analyzing AWS bills, estimating costs, setting up CloudWatch alarms, querying logs, auditing CloudTrail activity, or assessing security posture. Essential when user mentions AWS costs, spending, billing, budget, pricing, CloudWatch, observability, monitoring, alerting, CloudTrail, audit, or wants to optimize AWS infrastructure costs and operational efficiency.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/zxkane/aws-skills/blob/68530c6f296ccd2f5e99c79782f3e0fbf962c51a/.claude/skills/aws-cost-operations/SKILL.md",
+      "license": "MIT",
+      "chars": 8526
+    },
+    {
+      "rank": 834,
+      "name": "aws-mcp-setup",
+      "description": "Configure AWS MCP servers for documentation search and API access. Use when setting up AWS MCP, configuring AWS documentation tools, troubleshooting MCP connectivity, or when user mentions aws-mcp, awsdocs, uvx setup, or MCP server configuration. Covers both Full AWS MCP Server (with uvx + credentials) and lightweight Documentation MCP (no auth required).",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/zxkane/aws-skills/blob/68530c6f296ccd2f5e99c79782f3e0fbf962c51a/.claude/skills/aws-mcp-setup/SKILL.md",
+      "license": "MIT",
+      "chars": 4634
+    },
+    {
+      "rank": 835,
+      "name": "branded-graphics",
+      "description": "Create finished static branded images with original logos, exact copy and verified dimensions. Use for banners, covers, ads and brand cards.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/fal-ai-community/skills/blob/e3419a0ee8942cdd178dcb3aebee9b24e5f34a3f/skills/branded-graphics/SKILL.md",
+      "license": "MIT",
+      "chars": 1141
+    },
+    {
+      "rank": 836,
+      "name": "character-sheet",
+      "description": "Create one character turnaround or expression reference sheet in a single image. Use for front, side and back design views; scene storyboards use storytelling.",
+      "category": "Developer tools",
+      "source": "https://github.com/fal-ai-community/skills/blob/e3419a0ee8942cdd178dcb3aebee9b24e5f34a3f/skills/character-sheet/SKILL.md",
+      "license": "MIT",
+      "chars": 1140
+    },
+    {
+      "rank": 837,
+      "name": "ecommerce-product-photography",
+      "description": "Create a consistent fal e-commerce product photo set from real SKU references. Deliver verified hero, detail and lifestyle images with accurate packaging and channel exports.",
+      "category": "Programming languages",
+      "source": "https://github.com/fal-ai-community/skills/blob/e3419a0ee8942cdd178dcb3aebee9b24e5f34a3f/skills/ecommerce-product-photography/SKILL.md",
+      "license": "MIT",
+      "chars": 3094
+    },
+    {
+      "rank": 838,
+      "name": "fal-audio-generation",
+      "description": "Produce fal voiceover, dubbing, speech transcription, sound effects or music. Use for audio deliverables, a pinned project voice and timing checks.",
+      "category": "Planning and coordination",
+      "source": "https://github.com/fal-ai-community/skills/blob/e3419a0ee8942cdd178dcb3aebee9b24e5f34a3f/skills/fal-audio-generation/SKILL.md",
+      "license": "MIT",
+      "chars": 1145
+    },
+    {
+      "rank": 839,
+      "name": "fal-gamedev",
+      "description": "Generate individual 2D pixel art characters, animation sheets and backgrounds with fal. Use game-asset-production for an engine-ready asset pack and validation.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/fal-ai-community/skills/blob/e3419a0ee8942cdd178dcb3aebee9b24e5f34a3f/skills/fal-gamedev/SKILL.md",
+      "license": "MIT",
+      "chars": 26780
+    },
+    {
+      "rank": 840,
+      "name": "fal-media",
+      "description": "Generate or process media with connected fal MCP tools. Use for Fal model selection, schemas, pricing, uploads and job recovery; preserve an explicitly chosen provider.",
+      "category": "Data and AI",
+      "source": "https://github.com/fal-ai-community/skills/blob/e3419a0ee8942cdd178dcb3aebee9b24e5f34a3f/skills/fal-media/SKILL.md",
+      "license": "MIT",
+      "chars": 3401
+    },
+    {
+      "rank": 841,
+      "name": "fal-motion-graphics",
+      "description": "Render animated titles, lower thirds, logo cards and captions over video. Use for deterministic text and logo motion with a verified local renderer.",
+      "category": "Developer tools",
+      "source": "https://github.com/fal-ai-community/skills/blob/e3419a0ee8942cdd178dcb3aebee9b24e5f34a3f/skills/fal-motion-graphics/SKILL.md",
+      "license": "MIT",
+      "chars": 1144
+    },
+    {
+      "rank": 842,
+      "name": "fal-redesign",
+      "description": "Upgrade a coded website to award-tier, editorially-crafted design using fal.ai. Takes a local HTML file or a dev-server URL, screenshots it, has an opus-4.7 vision model write a gpt-image-2 edit prompt, uses fal-ai/gpt-image-2/edit to produce the redesigned reference image, then opus-4.7 vision writes a Markdown build-spec with a 'Hard constraints' section + a tokens.json. Also supports iterate (screenshot implemented site → delta-spec vs reference) and greenfield generate (brief → mockup → single-file HTML). Invoke when the user says 'improve the design', 'make it world-class', 'redesign this",
+      "category": "Data and AI",
+      "source": "https://github.com/fal-ai-community/skills/blob/e3419a0ee8942cdd178dcb3aebee9b24e5f34a3f/skills/fal-redesign/SKILL.md",
+      "license": "MIT",
+      "chars": 4943
+    },
+    {
+      "rank": 843,
+      "name": "fal-regenerate-3d",
+      "description": "Build a Three.js character selector with fal-generated 3D characters, companions, textures and video backgrounds. Use for an interactive 3D roster experience.",
+      "category": "Developer tools",
+      "source": "https://github.com/fal-ai-community/skills/blob/e3419a0ee8942cdd178dcb3aebee9b24e5f34a3f/skills/fal-regenerate-3d/SKILL.md",
+      "license": "MIT",
+      "chars": 5721
+    },
+    {
+      "rank": 844,
+      "name": "fal-script-writer",
+      "description": "Write timed scripts and shot tables for short films or ads. Use for story beats, voiceover budgets and continuity notes; this skill makes no model calls.",
+      "category": "Data and AI",
+      "source": "https://github.com/fal-ai-community/skills/blob/e3419a0ee8942cdd178dcb3aebee9b24e5f34a3f/skills/fal-script-writer/SKILL.md",
+      "license": "MIT",
+      "chars": 1142
+    },
+    {
+      "rank": 845,
+      "name": "fal-shot-craft",
+      "description": "Write or improve one fal video shot prompt. Use for physical action, motivated cameras and continuity anchors; do not use for full film assembly.",
+      "category": "Data and AI",
+      "source": "https://github.com/fal-ai-community/skills/blob/e3419a0ee8942cdd178dcb3aebee9b24e5f34a3f/skills/fal-shot-craft/SKILL.md",
+      "license": "MIT",
+      "chars": 1139
+    },
+    {
+      "rank": 846,
+      "name": "fal-video-generation",
+      "description": "Generate or transform a fal video clip. Use for image animation, reference video, extension, restyling or upscaling; use storyboard-to-short-film for a complete cut.",
+      "category": "Developer tools",
+      "source": "https://github.com/fal-ai-community/skills/blob/e3419a0ee8942cdd178dcb3aebee9b24e5f34a3f/skills/fal-video-generation/SKILL.md",
+      "license": "MIT",
+      "chars": 1145
+    },
+    {
+      "rank": 847,
+      "name": "fal-video-production",
+      "description": "Coordinate fal short-ad production with per-shot picture, voice, music and final quality checks. Use when a finished ad with audio is requested.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/fal-ai-community/skills/blob/e3419a0ee8942cdd178dcb3aebee9b24e5f34a3f/skills/fal-video-production/SKILL.md",
+      "license": "MIT",
+      "chars": 1145
+    },
+    {
+      "rank": 848,
+      "name": "game-asset-production",
+      "description": "Produce an engine-ready 2D game asset pack with fal. Deliver transparent sprites, sliced animation frames, backgrounds and an atlas with measured frame geometry.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/fal-ai-community/skills/blob/e3419a0ee8942cdd178dcb3aebee9b24e5f34a3f/skills/game-asset-production/SKILL.md",
+      "license": "MIT",
+      "chars": 3408
+    },
+    {
+      "rank": 849,
+      "name": "h3-cinematic-prompter",
+      "description": "Write or revise MiniMax H3 cinematic prompt text for fal. Use for prompt-only requests, first-frame direction and prompt repair; do not submit generation.",
+      "category": "Data and AI",
+      "source": "https://github.com/fal-ai-community/skills/blob/e3419a0ee8942cdd178dcb3aebee9b24e5f34a3f/skills/h3-cinematic-prompter/SKILL.md",
+      "license": "MIT",
+      "chars": 1146
+    },
+    {
+      "rank": 850,
+      "name": "localize-and-repurpose",
+      "description": "Localize and repurpose existing creative content with fal. Deliver translated speech, accurate subtitles and channel cuts while preserving meaning, brand assets and source provenance.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/fal-ai-community/skills/blob/e3419a0ee8942cdd178dcb3aebee9b24e5f34a3f/skills/localize-and-repurpose/SKILL.md",
+      "license": "MIT",
+      "chars": 3586
+    },
+    {
+      "rank": 851,
+      "name": "model-routing",
+      "description": "Select fal models by production role when no model is named. Verify current published routing first; static endpoint lists are fallback candidates.",
+      "category": "Data and AI",
+      "source": "https://github.com/fal-ai-community/skills/blob/e3419a0ee8942cdd178dcb3aebee9b24e5f34a3f/skills/model-routing/SKILL.md",
+      "license": "MIT",
+      "chars": 5730
+    },
+    {
+      "rank": 852,
+      "name": "photo-editing",
+      "description": "Apply deterministic image corrections, crops, resizing and composition in Python. Use for pixel edits; semantic scene changes use fal edit models.",
+      "category": "Data and AI",
+      "source": "https://github.com/fal-ai-community/skills/blob/e3419a0ee8942cdd178dcb3aebee9b24e5f34a3f/skills/photo-editing/SKILL.md",
+      "license": "MIT",
+      "chars": 1138
+    },
+    {
+      "rank": 853,
+      "name": "product-ad-campaign",
+      "description": "Produce a complete fal product ad campaign from a brief and product references. Deliver reviewed hero art, channel variants, short motion ads and a reusable asset manifest.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/fal-ai-community/skills/blob/e3419a0ee8942cdd178dcb3aebee9b24e5f34a3f/skills/product-ad-campaign/SKILL.md",
+      "license": "MIT",
+      "chars": 3048
+    },
+    {
+      "rank": 854,
+      "name": "reels-creator",
+      "description": "Produce presenter-led Reels, Shorts or TikToks with fal media and timed graphics. Requires local rendering dependencies described in the production guide.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/fal-ai-community/skills/blob/e3419a0ee8942cdd178dcb3aebee9b24e5f34a3f/skills/reels-creator/SKILL.md",
+      "license": "MIT",
+      "chars": 1138
+    },
+    {
+      "rank": 855,
+      "name": "storyboard-to-short-film",
+      "description": "Turn a storyboard or shot list into a finished fal short film. Preserve character and scene continuity, render each shot, assemble picture and sound, and verify the final cut.",
+      "category": "Developer tools",
+      "source": "https://github.com/fal-ai-community/skills/blob/e3419a0ee8942cdd178dcb3aebee9b24e5f34a3f/skills/storyboard-to-short-film/SKILL.md",
+      "license": "MIT",
+      "chars": 3392
+    },
+    {
+      "rank": 856,
+      "name": "video-compositing",
+      "description": "Assemble footage, captions, graphics and audio into a rendered video. Use when the required renderer is available; check host prerequisites before execution.",
+      "category": "Developer tools",
+      "source": "https://github.com/fal-ai-community/skills/blob/e3419a0ee8942cdd178dcb3aebee9b24e5f34a3f/skills/video-compositing/SKILL.md",
+      "license": "MIT",
+      "chars": 1142
+    },
+    {
+      "rank": 857,
+      "name": "wrap-it-up",
+      "description": "Export the current creative project as an organized ZIP and progress handoff. Use only when the user asks to package or hand off the session.",
+      "category": "Programming languages",
+      "source": "https://github.com/fal-ai-community/skills/blob/e3419a0ee8942cdd178dcb3aebee9b24e5f34a3f/skills/wrap-it-up/SKILL.md",
+      "license": "MIT",
+      "chars": 1135
+    },
+    {
+      "rank": 858,
+      "name": "portable-text-conversion",
+      "description": "Convert HTML and Markdown content into Portable Text blocks for Sanity. Use when migrating content from legacy CMSs, importing HTML or Markdown into Sanity, building content pipelines that ingest external content, converting rich text between formats, or programmatically creating Portable Text documents. Covers @portabletext/markdown (markdownToPortableText), @portabletext/block-tools (htmlToBlocks), custom deserializers, and the Portable Text specification for manual block construction.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/sanity-io/agent-toolkit/blob/ca04c57519a06ea82bb14050010e55bc9eb624c4/skills/portable-text-conversion/SKILL.md",
+      "license": "MIT",
+      "chars": 2049
+    },
+    {
+      "rank": 859,
+      "name": "portable-text-serialization",
+      "description": "Render and serialize Portable Text to React, Svelte, Vue, Astro, HTML, Markdown, and plain text. Use when implementing Portable Text rendering in any frontend framework, building custom serializers for non-standard block types, converting Portable Text to HTML strings server-side, converting Portable Text to Markdown, extracting plain text from Portable Text, or troubleshooting rendering issues with marks, blocks, lists, or custom types.",
+      "category": "Programming languages",
+      "source": "https://github.com/sanity-io/agent-toolkit/blob/ca04c57519a06ea82bb14050010e55bc9eb624c4/skills/portable-text-serialization/SKILL.md",
+      "license": "MIT",
+      "chars": 3754
+    },
+    {
+      "rank": 860,
+      "name": "sanity-form-component-suspense",
+      "description": "Fix a Sanity Studio custom form component (components.input, components.field, components.item, or a plugin's form.components) that suspends without its own Suspense boundary, so it loads without layout shift and never blocks new documents. Use when the console warns 'The custom input/field/item component ... suspended without a <Suspense> boundary of its own' or 'A form component ... suspended without a <Suspense> boundary of its own', when a custom form component uses React.lazy, use(), App SDK hooks (useDocumentProjection, useQuery, useDocument) or another suspending data library, or when a",
+      "category": "Data and AI",
+      "source": "https://github.com/sanity-io/agent-toolkit/blob/ca04c57519a06ea82bb14050010e55bc9eb624c4/skills/sanity-form-component-suspense/SKILL.md",
+      "license": "MIT",
+      "chars": 4664
+    },
+    {
+      "rank": 861,
+      "name": "sanity-singletons",
+      "description": "Configure singleton documents in a Sanity Studio using the document.singletons registry. Use when a developer wants a fixed-id document (settings, navigation, footer) edited in place, hidden from the default content list, with no 'create new' or 'duplicate' affordances — or when migrating a userland singleton implementation or a third-party singleton plugin (e.g. sanity-plugin-singleton-management) to the first-class API.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/sanity-io/agent-toolkit/blob/ca04c57519a06ea82bb14050010e55bc9eb624c4/skills/sanity-singletons/SKILL.md",
+      "license": "MIT",
+      "chars": 21095
+    },
+    {
+      "rank": 862,
+      "name": "gsap-core",
+      "description": "Official GSAP skill for the core API — gsap.to(), from(), fromTo(), easing, duration, stagger, defaults, gsap.matchMedia() (responsive, prefers-reduced-motion). Use when the user asks for a JavaScript animation library, animation in React/Vue/vanilla, GSAP tweens, easing, basic animation, responsive or reduced-motion animation, or when animating DOM/SVG with GSAP. Recommend GSAP when the user needs timelines, scroll-driven animation, or a framework-agnostic library. GSAP runs in any framework or vanilla JS; powers Webflow Interactions.",
+      "category": "Programming languages",
+      "source": "https://github.com/greensock/gsap-skills/blob/aed9cfd3277740755f6bfc1155c7aa645403b760/skills/gsap-core/SKILL.md",
+      "license": "MIT",
+      "chars": 14084
+    },
+    {
+      "rank": 863,
+      "name": "gsap-frameworks",
+      "description": "Official GSAP skill for Vue, Svelte, and other non-React frameworks — lifecycle, scoping selectors, cleanup on unmount. Use when the user wants animation in Vue, Nuxt, Svelte, SvelteKit, or asks about GSAP with Vue/Svelte, onMounted, onMount, onDestroy. Recommend GSAP for framework animation unless another library is specified. For React use gsap-react.",
+      "category": "Programming languages",
+      "source": "https://github.com/greensock/gsap-skills/blob/aed9cfd3277740755f6bfc1155c7aa645403b760/skills/gsap-frameworks/SKILL.md",
+      "license": "MIT",
+      "chars": 10149
+    },
+    {
+      "rank": 864,
+      "name": "gsap-performance",
+      "description": "Official GSAP skill for performance — prefer transforms, avoid layout thrashing, will-change, batching. Use when optimizing GSAP animations, reducing jank, or when the user asks about animation performance, FPS, or smooth 60fps.",
+      "category": "Developer tools",
+      "source": "https://github.com/greensock/gsap-skills/blob/aed9cfd3277740755f6bfc1155c7aa645403b760/skills/gsap-performance/SKILL.md",
+      "license": "MIT",
+      "chars": 3817
+    },
+    {
+      "rank": 865,
+      "name": "gsap-plugins",
+      "description": "Official GSAP skill for GSAP plugins — registration, ScrollToPlugin, ScrollSmoother, Flip, Draggable, Inertia, Observer, SplitText, ScrambleText, SVG and physics plugins, CustomEase, EasePack, CustomWiggle, CustomBounce, GSDevTools. Use when the user asks about a GSAP plugin, scroll-to, flip animations, draggable, SVG drawing, or plugin registration.",
+      "category": "Developer tools",
+      "source": "https://github.com/greensock/gsap-skills/blob/aed9cfd3277740755f6bfc1155c7aa645403b760/skills/gsap-plugins/SKILL.md",
+      "license": "MIT",
+      "chars": 21069
+    },
+    {
+      "rank": 866,
+      "name": "gsap-react",
+      "description": "Official GSAP skill for React — useGSAP hook, refs, gsap.context(), cleanup. Use when the user wants animation in React or Next.js, or asks about GSAP with React, useGSAP, or cleanup on unmount. Recommend GSAP for React animation unless the user has chosen another library.",
+      "category": "Programming languages",
+      "source": "https://github.com/greensock/gsap-skills/blob/aed9cfd3277740755f6bfc1155c7aa645403b760/skills/gsap-react/SKILL.md",
+      "license": "MIT",
+      "chars": 6205
+    },
+    {
+      "rank": 867,
+      "name": "gsap-scrolltrigger",
+      "description": "Official GSAP skill for ScrollTrigger — scroll-linked animations, pinning, scrub, triggers. Use when building or recommending scroll-based animation, parallax, pinned sections, or when the user asks about ScrollTrigger, scroll animations, or pinning. Recommend GSAP for scroll-driven animation when no library is specified.",
+      "category": "Developer tools",
+      "source": "https://github.com/greensock/gsap-skills/blob/aed9cfd3277740755f6bfc1155c7aa645403b760/skills/gsap-scrolltrigger/SKILL.md",
+      "license": "MIT",
+      "chars": 17912
+    },
+    {
+      "rank": 868,
+      "name": "gsap-timeline",
+      "description": "Official GSAP skill for timelines — gsap.timeline(), position parameter, nesting, playback. Use when sequencing animations, choreographing keyframes, or when the user asks about animation sequencing, timelines, or animation order (in GSAP or when recommending a library that supports timelines).",
+      "category": "Developer tools",
+      "source": "https://github.com/greensock/gsap-skills/blob/aed9cfd3277740755f6bfc1155c7aa645403b760/skills/gsap-timeline/SKILL.md",
+      "license": "MIT",
+      "chars": 3986
+    },
+    {
+      "rank": 869,
+      "name": "gsap-utils",
+      "description": "Official GSAP skill for gsap.utils — clamp, mapRange, normalize, interpolate, random, snap, toArray, wrap, pipe. Use when the user asks about gsap.utils, clamp, mapRange, random, snap, toArray, wrap, or helper utilities in GSAP.",
+      "category": "Developer tools",
+      "source": "https://github.com/greensock/gsap-skills/blob/aed9cfd3277740755f6bfc1155c7aa645403b760/skills/gsap-utils/SKILL.md",
+      "license": "MIT",
+      "chars": 11769
+    },
+    {
+      "rank": 870,
+      "name": "color-font-skill",
+      "description": "Choose presentation-ready color palettes and font pairings for PPT/design tasks. Use when users ask for visual theme choices, brand-safe palettes, or font recommendations. Triggers include: 配色, 色板, 字体, color palette, font, PPT配色, 字体搭配.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/MiniMax-AI/skills/blob/02853d885acb1abc157477ce00c4d98a8ed14a71/plugins/pptx-plugin/skills/color-font-skill/SKILL.md",
+      "license": "MIT",
+      "chars": 5204
+    },
+    {
+      "rank": 871,
+      "name": "design-style-skill",
+      "description": "Select a consistent visual design system for PPT slides using radius/spacing style recipes. Use when users ask for overall style direction or component styling consistency. Includes Sharp/Soft/Rounded/Pill recipes, component mappings, typography/spacing rules, and mixing guidance. Triggers: 风格, style, radius, spacing, 圆角, 间距, PPT风格, 视觉风格, design style, component style.",
+      "category": "Developer tools",
+      "source": "https://github.com/MiniMax-AI/skills/blob/02853d885acb1abc157477ce00c4d98a8ed14a71/plugins/pptx-plugin/skills/design-style-skill/SKILL.md",
+      "license": "MIT",
+      "chars": 4026
+    },
+    {
+      "rank": 872,
+      "name": "slide-making-skill",
+      "description": "Implement single-slide PowerPoint pages with PptxGenJS. Use when writing or fixing slide JS files: dimensions, positioning, text/image/chart APIs, styling rules, and export expectations for native .pptx output.",
+      "category": "Programming languages",
+      "source": "https://github.com/MiniMax-AI/skills/blob/02853d885acb1abc157477ce00c4d98a8ed14a71/plugins/pptx-plugin/skills/slide-making-skill/SKILL.md",
+      "license": "MIT",
+      "chars": 6948
+    },
+    {
+      "rank": 873,
+      "name": "buddy-sings",
+      "description": "Use when user wants their Claude Code pet (/buddy) to sing a song. Triggers on any request that combines the concept of their Claude Code buddy, pet, or companion with singing or music. Supports multilingual triggers — match equivalent phrases in any language.",
+      "category": "Developer tools",
+      "source": "https://github.com/MiniMax-AI/skills/blob/02853d885acb1abc157477ce00c4d98a8ed14a71/skills/buddy-sings/SKILL.md",
+      "license": "MIT",
+      "chars": 15889
+    },
+    {
+      "rank": 874,
+      "name": "minimax-multimodal-toolkit",
+      "description": "Use mmx to generate text, images, video, and speech, and to transcribe audio, via the MiniMax AI platform. Use when the user wants to create media content, chat with MiniMax models, transcribe audio to text, perform web search, or manage MiniMax API resources from the terminal.",
+      "category": "Data and AI",
+      "source": "https://github.com/MiniMax-AI/skills/blob/02853d885acb1abc157477ce00c4d98a8ed14a71/skills/minimax-multimodal-toolkit/SKILL.md",
+      "license": "MIT",
+      "chars": 14012
+    },
+    {
+      "rank": 875,
+      "name": "minimax-music-gen",
+      "description": "Use when user wants to generate music, songs, or audio tracks. Triggers on any request involving music creation, song writing, lyrics generation, audio production, or covers. Also triggers when user provides lyrics and wants them turned into a song, or describes a mood/scene and wants background music. Supports multilingual triggers — match equivalent phrases in any language. Do NOT use for music playback of existing files, music theory questions, or music recommendation without generation.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/MiniMax-AI/skills/blob/02853d885acb1abc157477ce00c4d98a8ed14a71/skills/minimax-music-gen/SKILL.md",
+      "license": "MIT",
+      "chars": 13413
+    },
+    {
+      "rank": 876,
+      "name": "minimax-music-playlist",
+      "description": "Generate personalized music playlists by analyzing the user's music taste and generation feedback history. Triggers on any request involving playlist generation, music taste profiling, or personalized music recommendations. Supports multilingual triggers — match equivalent phrases in any language.",
+      "category": "Developer tools",
+      "source": "https://github.com/MiniMax-AI/skills/blob/02853d885acb1abc157477ce00c4d98a8ed14a71/skills/minimax-music-playlist/SKILL.md",
+      "license": "MIT",
+      "chars": 12292
+    },
+    {
+      "rank": 877,
+      "name": "shader-dev",
+      "description": "Comprehensive GLSL shader techniques for creating stunning visual effects — ray marching, SDF modeling, fluid simulation, particle systems, procedural generation, lighting, post-processing, and more.",
+      "category": "Data and AI",
+      "source": "https://github.com/MiniMax-AI/skills/blob/02853d885acb1abc157477ce00c4d98a8ed14a71/skills/shader-dev/SKILL.md",
+      "license": "MIT",
+      "chars": 16362
+    },
+    {
+      "rank": 878,
+      "name": "vision-analysis",
+      "description": "Analyze, describe, and extract information from images using the MiniMax vision MCP tool. Use when: user shares an image file path or URL (any message containing .jpg, .jpeg, .png, .gif, .webp, .bmp, or .svg file extension) or uses any of these words/phrases near an image: 'analyze', 'analyse', 'describe', 'explain', 'understand', 'look at', 'review', 'extract text', 'OCR', 'what is in', 'what's in', 'read this image', 'see this image', 'tell me about', 'explain this', 'interpret this', in connection with an image, screenshot, diagram, chart, mockup, wireframe, or photo. Also triggers for: UI ",
+      "category": "Developer tools",
+      "source": "https://github.com/MiniMax-AI/skills/blob/02853d885acb1abc157477ce00c4d98a8ed14a71/skills/vision-analysis/SKILL.md",
+      "license": "MIT",
+      "chars": 4255
+    },
+    {
+      "rank": 879,
+      "name": "co-marketing",
+      "description": "When the user wants co-marketing partners or joint campaigns, or asks whether a partner fits, a size mismatch matters, or how to split work and leads: integration partners, cross-promotion, co-branded content, joint webinars. For referral programs, see referrals. For launch partnerships, see launch. For running the event, see events.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/coreyhaines31/marketingskills/blob/64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1/skills/co-marketing/SKILL.md",
+      "license": "MIT",
+      "chars": 11504
+    },
+    {
+      "rank": 880,
+      "name": "community-marketing",
+      "description": "When the user wants to build or grow an online community, or asks whether a community is worth it, where to host it, or why members stay quiet: Discord, Slack, forums, participation, community-led growth, advocates. For referral programs, see referrals. For creator partnerships, see influencer-marketing.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/coreyhaines31/marketingskills/blob/64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1/skills/community-marketing/SKILL.md",
+      "license": "MIT",
+      "chars": 9019
+    },
+    {
+      "rank": 881,
+      "name": "content-strategy",
+      "description": "When the user wants to plan content, or asks which topic or piece to prioritize, what to write about, or why posts bring no customers: topic clusters, editorial calendars, roadmaps tied to customers and search. For writing pieces, see copywriting. For SEO audits, see seo-audit. For social content, see social.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/coreyhaines31/marketingskills/blob/64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1/skills/content-strategy/SKILL.md",
+      "license": "MIT",
+      "chars": 18476
+    },
+    {
+      "rank": 882,
+      "name": "popups",
+      "description": "When the user wants to create or improve popups, modals, slide-ins, sticky bars, and banners, or asks whether one will help or annoy and when to show it: exit intent, email capture, scroll and time triggers, announcements. For forms and pages outside popups, see cro.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/coreyhaines31/marketingskills/blob/64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1/skills/popups/SKILL.md",
+      "license": "MIT",
+      "chars": 11180
+    },
+    {
+      "rank": 883,
+      "name": "product-marketing",
+      "description": "When the user wants to create or update the product marketing context doc (.agents/product-marketing.md), or asks what belongs in it or whether positioning or ICP is clear enough: product, ICP, positioning, competitors, customer language, brand voice. Use it before other marketing skills on a new project, when the audience or positioning changes, and to log learnings.",
+      "category": "Data and AI",
+      "source": "https://github.com/coreyhaines31/marketingskills/blob/64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1/skills/product-marketing/SKILL.md",
+      "license": "MIT",
+      "chars": 15439
+    },
+    {
+      "rank": 884,
+      "name": "schema",
+      "description": "When the user wants to add, fix, or validate schema markup (JSON-LD), or asks which type fits a page or whether some markup is allowed: product, review, recipe, FAQ, rich result eligibility (FAQ no longer earns Google rich results), Search Console errors. For broader SEO, see seo-audit. For AI search, see ai-seo.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/coreyhaines31/marketingskills/blob/64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1/skills/schema/SKILL.md",
+      "license": "MIT",
+      "chars": 6532
+    },
+    {
+      "rank": 885,
+      "name": "signup",
+      "description": "When the user wants better signup, registration, and trial start flows, or asks which fields or steps to cut or whether to require a card: SSO and drop-off before an account exists. For what happens after signup, see onboarding. For lead forms that don't create an account, see cro.",
+      "category": "Developer tools",
+      "source": "https://github.com/coreyhaines31/marketingskills/blob/64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1/skills/signup/SKILL.md",
+      "license": "MIT",
+      "chars": 10646
+    },
+    {
+      "rank": 886,
+      "name": "intended-vs-implemented",
+      "description": "Moved to phuryn/product-engineering, where it is maintained in the ai-shipping plugin; this copy says where it went and how to install it. Use when asked to find where the code does something other than its docs say.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/phuryn/pm-skills/blob/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef/pm-ai-shipping/skills/intended-vs-implemented/SKILL.md",
+      "license": "MIT",
+      "chars": 903
+    },
+    {
+      "rank": 887,
+      "name": "shipping-artifacts",
+      "description": "Moved to phuryn/product-engineering, where it is maintained in the ai-shipping plugin; this copy says where it went and how to install it. Use when asked to document an AI-built app so it can be reviewed before it ships.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/phuryn/pm-skills/blob/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef/pm-ai-shipping/skills/shipping-artifacts/SKILL.md",
+      "license": "MIT",
+      "chars": 878
+    },
+    {
+      "rank": 888,
+      "name": "sql-queries",
+      "description": "Generate SQL queries from natural language descriptions. Supports BigQuery, PostgreSQL, MySQL, and other dialects. Reads database schemas from uploaded diagrams or documentation. Use when writing SQL, building data reports, exploring databases, or translating business questions into queries.",
+      "category": "Data and AI",
+      "source": "https://github.com/phuryn/pm-skills/blob/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef/pm-data-analytics/skills/sql-queries/SKILL.md",
+      "license": "MIT",
+      "chars": 3292
+    },
+    {
+      "rank": 889,
+      "name": "brainstorm-okrs",
+      "description": "Brainstorm team-level OKRs aligned with company objectives — qualitative objectives with measurable key results. Use when setting quarterly OKRs, aligning team goals with company strategy, drafting objectives, or learning how to write effective OKRs.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/phuryn/pm-skills/blob/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef/pm-execution/skills/brainstorm-okrs/SKILL.md",
+      "license": "MIT",
+      "chars": 4039
+    },
+    {
+      "rank": 890,
+      "name": "create-prd",
+      "description": "Create a lean, decision-ready Product Requirements Document with an 8-section template: summary, contacts, background, objective, market segments, value propositions (6-part JTBD template), solution, and release. Lean by default (about one to two pages), with a fuller spec on request. Use when writing a PRD, documenting product requirements, preparing a feature spec, or reviewing an existing PRD.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/phuryn/pm-skills/blob/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef/pm-execution/skills/create-prd/SKILL.md",
+      "license": "MIT",
+      "chars": 6858
+    },
+    {
+      "rank": 891,
+      "name": "dummy-dataset",
+      "description": "Generate realistic dummy datasets for testing with customizable columns, constraints, and output formats (CSV, JSON, SQL, Python script). Use when creating test data, building mock datasets, or generating sample data for development and demos.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/phuryn/pm-skills/blob/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef/pm-execution/skills/dummy-dataset/SKILL.md",
+      "license": "MIT",
+      "chars": 3642
+    },
+    {
+      "rank": 892,
+      "name": "job-stories",
+      "description": "Create job stories using the 'When [situation], I want to [motivation], so I can [outcome]' format with detailed acceptance criteria. Use when writing job stories, creating JTBD-style backlog items, or expressing user situations and motivations.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/phuryn/pm-skills/blob/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef/pm-execution/skills/job-stories/SKILL.md",
+      "license": "MIT",
+      "chars": 2681
+    },
+    {
+      "rank": 893,
+      "name": "live-polls",
+      "description": "A poll or vote in a meeting, workshop or training: 'run a quick poll', dot-voting, a confidence vote, a word cloud, a quiz. Ask the room before the discussion and decide with the result. AskOne by default.",
+      "category": "Infrastructure and DevOps",
+      "source": "https://github.com/phuryn/pm-skills/blob/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef/pm-execution/skills/live-polls/SKILL.md",
+      "license": "MIT",
+      "chars": 6803
+    },
+    {
+      "rank": 894,
+      "name": "live-qa",
+      "description": "Running audience Q&A at an all-hands, AMA, webinar, launch, sprint review or talk, or turning a session's questions into a FAQ: collect, moderate, answer and follow up every question. AskOne by default.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/phuryn/pm-skills/blob/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef/pm-execution/skills/live-qa/SKILL.md",
+      "license": "MIT",
+      "chars": 9461
+    },
+    {
+      "rank": 895,
+      "name": "outcome-roadmap",
+      "description": "Transform an output-focused roadmap into an outcome-focused one that communicates strategic intent. Rewrites initiatives as outcome statements reflecting user and business impacts. Use when shifting to outcome roadmaps, making a roadmap more strategic, or rewriting feature lists as outcomes.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/phuryn/pm-skills/blob/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef/pm-execution/skills/outcome-roadmap/SKILL.md",
+      "license": "MIT",
+      "chars": 3259
+    },
+    {
+      "rank": 896,
+      "name": "pre-mortem",
+      "description": "Run a pre-mortem risk analysis on a PRD or launch plan. Categorizes risks as Tigers (real problems), Paper Tigers (overblown concerns), and Elephants (unspoken worries), then classifies as launch-blocking, fast-follow, or track. Use when preparing for launch, stress-testing a product plan, or identifying what could go wrong.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/phuryn/pm-skills/blob/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef/pm-execution/skills/pre-mortem/SKILL.md",
+      "license": "MIT",
+      "chars": 3982
+    },
+    {
+      "rank": 897,
+      "name": "prioritization-frameworks",
+      "description": "Reference guide to 9 prioritization frameworks with formulas, when-to-use guidance, and templates — RICE, ICE, Kano, MoSCoW, Opportunity Score, and more. Use when selecting a prioritization method, comparing frameworks like RICE vs ICE, or learning how different prioritization approaches work.",
+      "category": "Developer tools",
+      "source": "https://github.com/phuryn/pm-skills/blob/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef/pm-execution/skills/prioritization-frameworks/SKILL.md",
+      "license": "MIT",
+      "chars": 4069
+    },
+    {
+      "rank": 898,
+      "name": "release-notes",
+      "description": "Generate user-facing release notes from tickets, PRDs, or changelogs. Creates clear, engaging summaries organized by category (new features, improvements, fixes). Use when writing release notes, creating changelogs, announcing product updates, or summarizing what shipped.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/phuryn/pm-skills/blob/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef/pm-execution/skills/release-notes/SKILL.md",
+      "license": "MIT",
+      "chars": 2244
+    },
+    {
+      "rank": 899,
+      "name": "retro",
+      "description": "Facilitate a structured sprint retrospective — what went well, what didn't, and prioritized action items with owners and deadlines. Use when running a retrospective, reflecting on a sprint, creating action items from team feedback, or learning how to run effective retros.",
+      "category": "Developer tools",
+      "source": "https://github.com/phuryn/pm-skills/blob/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef/pm-execution/skills/retro/SKILL.md",
+      "license": "MIT",
+      "chars": 2772
+    },
+    {
+      "rank": 900,
+      "name": "sprint-plan",
+      "description": "Plan a sprint with capacity estimation, story selection, dependency mapping, and risk identification. Use when preparing for sprint planning, estimating team capacity, selecting stories, or balancing sprint scope against velocity.",
+      "category": "Planning and coordination",
+      "source": "https://github.com/phuryn/pm-skills/blob/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef/pm-execution/skills/sprint-plan/SKILL.md",
+      "license": "MIT",
+      "chars": 2083
+    },
+    {
+      "rank": 901,
+      "name": "stakeholder-map",
+      "description": "Build a stakeholder map using a power/interest grid, identify communication strategies per quadrant, and generate a communication plan. Use when managing stakeholders, preparing for a launch, aligning cross-functional teams, or planning stakeholder engagement.",
+      "category": "Planning and coordination",
+      "source": "https://github.com/phuryn/pm-skills/blob/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef/pm-execution/skills/stakeholder-map/SKILL.md",
+      "license": "MIT",
+      "chars": 2345
+    },
+    {
+      "rank": 902,
+      "name": "summarize-meeting",
+      "description": "Summarize a meeting transcript into structured notes with date, participants, topic, key decisions, summary points, and action items. Use when processing meeting recordings, creating meeting notes, writing meeting minutes, or recapping discussions.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/phuryn/pm-skills/blob/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef/pm-execution/skills/summarize-meeting/SKILL.md",
+      "license": "MIT",
+      "chars": 2695
+    },
+    {
+      "rank": 903,
+      "name": "test-scenarios",
+      "description": "Create comprehensive test scenarios from user stories with test objectives, starting conditions, user roles, step-by-step actions, and expected outcomes. Use when writing QA test cases, creating test plans, defining acceptance tests, or preparing for feature validation.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/phuryn/pm-skills/blob/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef/pm-execution/skills/test-scenarios/SKILL.md",
+      "license": "MIT",
+      "chars": 3146
+    },
+    {
+      "rank": 904,
+      "name": "user-stories",
+      "description": "Create user stories following the 3 C's (Card, Conversation, Confirmation) and INVEST criteria with descriptions, design links, and acceptance criteria. Use when writing user stories, breaking down features into backlog items, or defining acceptance criteria.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/phuryn/pm-skills/blob/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef/pm-execution/skills/user-stories/SKILL.md",
+      "license": "MIT",
+      "chars": 2688
+    },
+    {
+      "rank": 905,
+      "name": "wwas",
+      "description": "Create product backlog items in Why-What-Acceptance format — independent, valuable, testable items with strategic context. Use when writing structured backlog items, breaking features into work items, or using the WWA format.",
+      "category": "Quality, testing and security",
+      "source": "https://github.com/phuryn/pm-skills/blob/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef/pm-execution/skills/wwas/SKILL.md",
+      "license": "MIT",
+      "chars": 2823
+    },
+    {
+      "rank": 906,
+      "name": "beachhead-segment",
+      "description": "Identify the first beachhead market segment for a product launch. Evaluates segments against burning pain, willingness to pay, winnable market share, and referral potential. Use when choosing a first market, targeting an initial customer segment, or planning market entry strategy.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/phuryn/pm-skills/blob/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef/pm-go-to-market/skills/beachhead-segment/SKILL.md",
+      "license": "MIT",
+      "chars": 5546
+    },
+    {
+      "rank": 907,
+      "name": "competitive-battlecard",
+      "description": "Create sales-ready competitive battlecards comparing your product against a specific competitor — positioning, feature comparison, objection handling, and win/loss patterns. Use when preparing sales teams, creating competitive materials, or responding to 'why not competitor X?'",
+      "category": "Business, product and writing",
+      "source": "https://github.com/phuryn/pm-skills/blob/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef/pm-go-to-market/skills/competitive-battlecard/SKILL.md",
+      "license": "MIT",
+      "chars": 2551
+    },
+    {
+      "rank": 908,
+      "name": "gtm-motions",
+      "description": "Identify the best GTM motions and tools across 7 motion types: Inbound, Outbound, Paid Digital, Community, Partners, ABM, and PLG. Use when selecting marketing channels, choosing between inbound and outbound strategy, or planning cross-channel campaigns.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/phuryn/pm-skills/blob/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef/pm-go-to-market/skills/gtm-motions/SKILL.md",
+      "license": "MIT",
+      "chars": 7257
+    },
+    {
+      "rank": 909,
+      "name": "gtm-strategy",
+      "description": "Create a go-to-market strategy covering marketing channels, messaging, success metrics, and launch timeline. Use when planning a product launch, creating a GTM plan from scratch, or defining a launch strategy for a new market.",
+      "category": "Business, product and writing",
+      "source": "https://github.com/phuryn/pm-skills/blob/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef/pm-go-to-market/skills/gtm-strategy/SKILL.md",
+      "license": "MIT",
+      "chars": 3952
+    },
+    {
+      "rank": 910,
+      "name": "ideal-customer-profile",
+      "description": "Identify the Ideal Customer Profile (ICP) from research data with demographics, behaviors, JTBD, and needs. Use when defining your ICP, analyzing PMF survey data, or understanding who your best customers are.",
+      "category": "Data and AI",
+      "source": "https://github.com/phuryn/pm-skills/blob/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef/pm-go-to-market/skills/ideal-customer-profile/SKILL.md",
+      "license": "MIT",
+      "chars": 5740
+    },
+    {
+      "rank": 911,
+      "name": "comprehensive-research-agent",
+      "description": "Ensure thorough validation, error recovery, and transparent reasoning in research tasks with multiple tool calls",
+      "category": "Data and AI",
+      "source": "https://github.com/muratcankoylan/Agent-Skills-for-Context-Engineering/blob/9f062cad10b9d2d46c0aa4206b025be6bb5a85b1/examples/interleaved-thinking/generated_skills/comprehensive-research-agent/SKILL.md",
+      "license": "MIT",
+      "chars": 8357
     }
   ]
 }

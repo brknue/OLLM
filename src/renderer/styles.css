@@ -344,3 +344,13 @@ svg { flex: none; }
 body.paused #topbar { background: repeating-linear-gradient(135deg, var(--bg2), var(--bg2) 12px, var(--bg3, var(--bg2)) 12px, var(--bg3, var(--bg2)) 24px); }
 
 .badge.warn { display: inline-block; }
+
+/* Focus button: hover shows Ultra focus */
+.focus-wrap { position: relative; display: inline-flex; }
+.focus-wrap .hover-menu { display: none; position: absolute; top: 100%; right: 0; padding-top: 4px; z-index: 60; }
+.focus-wrap:hover .hover-menu, .focus-wrap:focus-within .hover-menu { display: block; }
+.focus-wrap .hover-menu .btn { white-space: nowrap; background: var(--bg2); }
+/* Ultra focus: everything dark, only OLLM */
+body.ultra { --bg: #000; --bg2: #050505; --bg3: #0a0a0a; --line: #1c1c1c; --fg: #e8e8ea; --mut: #8a8a90; background: #000; color: #e8e8ea; }
+body.ultra #sidebar { display: none; }
+body.ultra #topbar { background: #000; }

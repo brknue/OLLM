@@ -775,7 +775,34 @@ test('workflow web search, per-item loops and the offline guard', async () => {
   assert.match(r.steps.s, /<untrusted/); assert.match(r.steps.s, /T printers/);
   assert.equal((r.steps.e.match(/## Item/g) || []).length, 3, 'the loop ran once per item');
   fl.save({ ...fl.get(f.id), online: false });
-  await assert.rejects(fl.run(f.id), /needs Online/);
+  // Offline the search step cannot use the web: the error fixer continues without it and remembers why.
+  let searched = 0; research.search = async () => { searched++; return []; };
+  const r2 = await fl.run(f.id);
+  assert.equal(r2.result, 'ok'); assert.equal(searched, 0, 'nothing went online');
+  assert.match(r2.steps.s, /Web search was not possible/);
+  assert.equal(fl.get(f.id).nodes.find((n) => n.id === 's').lessons.length, 1, 'lesson saved for later runs');
+});
+test('error fixer retries a failed agent with a fix and saves the lesson; unfixable errors still fail', async () => {
+  let calls = 0;
+  const { fl } = stubFlows({ reply: async (m) => { calls++; if (/judge|fix failures/.test(m[0].content)) return JSON.stringify({ fixable: true, instruction: 'Answer in one short paragraph.' }); if (calls === 1) throw new Error('weird engine hiccup 42'); return 'fixed answer'; } });
+  const f = fl.create('Fix me');
+  const wf = flowsMod.repair({ nodes: [{ id: 'a', label: 'Writer', role: 'Writer' }], edges: [] }, {});
+  fl.save({ ...fl.get(f.id), prompt: 'Write', speed: 'rabbit', nodes: wf.nodes, edges: wf.edges });
+  const r = await fl.run(f.id);
+  assert.equal(r.result, 'fixed answer');
+  assert.ok(fl.get(f.id).nodes.find((n) => n.id === 'a').lessons.length >= 1);
+  const { fl: fl2 } = stubFlows({ reply: async () => { throw new Error('Stopped by the user'); } });
+  const g = fl2.create('No fix'); fl2.save({ ...fl2.get(g.id), prompt: 'Write', speed: 'rabbit', nodes: wf.nodes, edges: wf.edges });
+  await assert.rejects(fl2.run(g.id));
+});
+test('web search with sources that answer but find nothing returns no results instead of an error', async () => {
+  const { Research } = require('../src/main/research');
+  const r = new Research({ settings: () => ({ searchProvider: 'duckduckgo' }), keys: { get: () => null }, log: { add() {} } });
+  r._ddg = async () => { throw new Error('bot check'); }; r._wikipedia = async () => [];
+  assert.deepEqual(await r._keyless('obscure company xyz', 5), []);
+  r._wikipedia = async () => { throw new Error('down'); };
+  r.ddgPauseUntil = 0;
+  await assert.rejects(r._keyless('obscure company xyz', 5), /No search source answered/);
 });
 
 // ---------- workflow v2: If steps, loops, parallel agents, speeds, access, skills ----------
@@ -873,7 +900,7 @@ test('workflow access can only be raised with confirmation; agents get matching 
   assert.equal(fl.save({ ...fl.get(f.id), access: 'read' }).access, 'read', 'lowering is fine');
   const { Extensions } = require('../src/main/extensions');
   const ext = new Extensions({ dir: tmp(), builtinSkillsDir: path.join(__dirname, '..', 'skills'), libraryDir: path.join(__dirname, '..', 'skills-library'), libraryIndex: require('../catalog/skills-library.json'), log: { add() {} } });
-  assert.equal(ext.library().length, 711);
+  assert.equal(ext.library().length, 911);
   assert.equal(ext.installLibrary({ count: 25 }).added, 25);
   const plannerJson = JSON.stringify({ title: 'T', nodes: [{ id: 'tester', type: 'agent', label: 'Tester', role: 'QA', instructions: 'test it', cap: 'code' }, { id: 'debugger', type: 'agent', label: 'Debugger', role: 'Debugger', instructions: 'fix bugs', cap: 'code' }], edges: [{ from: 'tester', to: 'debugger' }] });
   const s2 = stubFlows({ extensions: ext, reply: async (m, opts) => (opts.responseFormat ? plannerJson : 'analysis') });
@@ -891,7 +918,7 @@ test('OSINT library skills are pinned, licensed and matched to investigation tas
   // Every one of the 711 library skills is pinned to an exact upstream commit and MIT or Apache licensed.
   for (const s of lib) {
     assert.match(s.source, /^https:\/\/github\.com\/[^/]+\/[^/]+\/blob\/[0-9a-f]{40}\//, s.name);
-    assert.match(fs.readFileSync(path.join(__dirname, '..', 'skills-library', s.name, 'SKILL.md'), 'utf8'), /^license: (MIT|MIT-0|Apache-2\.0|MIT OR Apache-2\.0)\b/m, s.name);
+    assert.match(fs.readFileSync(path.join(__dirname, '..', 'skills-library', s.name, 'SKILL.md'), 'utf8'), /^license: (MIT|MIT-0|ISC|Apache-2\.0|MIT OR Apache-2\.0)\b/m, s.name);
   }
   const { match } = require('../src/main/skillmatch');
   const skills = lib.map((s) => ({ id: s.name, name: s.name, description: s.description }));
@@ -907,7 +934,7 @@ test('quick setup installs more expert skills at higher levels', () => {
   const library = require('../catalog/skills-library.json').skills.map((s) => ({ ...s, installed: s.rank <= 5 }));
   const catalog = require('../catalog/models.json');
   const counts = quick.LEVELS.map((l) => quick.plan(l.id, { ram: { totalBytes: 33.9e9 }, gpus: [{ vramBytes: 8e9 }], disk: { freeBytes: 5e11 } }, { catalog, installed: [], library }).items.find((i) => i.kind === 'skills').count);
-  assert.deepEqual(counts, [12, 40, 120, 300, 500, 711]);
+  assert.deepEqual(counts, [12, 40, 120, 300, 500, 911]);
 });
 
 // ---------- second brain ----------
@@ -1230,7 +1257,7 @@ test('offline knowledge parses Kiwix search results into kiwix:// links', () => 
 test('agent helper tools are only offered when the program is installed', () => {
   const { TOOL_DEFS } = require('../src/main/tools');
   const needs = TOOL_DEFS.filter((d) => d.needs).map((d) => d.name + ':' + d.needs);
-  assert.deepEqual(needs, ['run_python:python', 'blender_script:blender', 'convert_document:libreoffice']);
+  assert.deepEqual(needs, ['run_python:python', 'blender_script:blender', 'convert_document:libreoffice', 'screen_view:pc', 'mouse_click:pc', 'type_text:pc', 'press_keys:pc', 'scroll:pc']);
   assert.ok(TOOL_DEFS.find((d) => d.name === 'make_presentation' && !d.needs && d.kind === 'fs_write'));
 });
 
@@ -1255,5 +1282,52 @@ test('ComfyUI blueprints expand into API workflows with defaults, links and seed
   const aux = require('../catalog/aux-models.json');
   assert.match(aux.comfyui.program.sha256, /^[0-9a-f]{64}$/);
   for (const f of aux.comfyui.features) for (const m of f.files) assert.match(m.sha256, /^[0-9a-f]{64}$/, f.id);
-  assert.ok(aux.comfyui.features.every((f) => WORKFLOWS[f.id] || f.blueprint), 'every feature has a workflow');
+  assert.ok(aux.comfyui.features.every((f) => WORKFLOWS[f.id] || f.blueprint || f.template), 'every feature has a workflow');
+});
+
+// ---------- Restrictionless mode ----------
+test('Restrictionless removes every OLLM limit; other modes keep theirs and policies are not shared', () => {
+  const { ToolRunner, policyFor, TOOL_DEFS } = require('../src/main/tools');
+  const ws = tmp();
+  const mk = (mode) => new ToolRunner({ workspaces: [ws], policy: policyFor(mode), log: { add() {} }, confirm: async () => false });
+  const cmd = TOOL_DEFS.find((d) => d.name === 'run_command'), wr = TOOL_DEFS.find((d) => d.name === 'write_file');
+  const free = mk('unrestricted'); free.tainted = true;
+  assert.equal(free.decide(cmd, { command: 'Format-Volume -DriveLetter D' }).decision, 'allow');
+  assert.equal(free.decide(wr, { path: path.join(os.homedir(), '.ssh', 'id_rsa') }).decision, 'allow');
+  assert.equal(free.decide(wr, { path: 'C:\\Windows\\x.txt' }).decision, 'allow');
+  assert.equal(mk('sleep').decide(cmd, { command: 'Format-Volume -DriveLetter D' }).decision, 'deny', 'Sleep mode still blocks disk wiping');
+  assert.equal(mk('ask').decide(cmd, { command: 'dir' }).decision, 'ask');
+  const p = policyFor('ask'); p.web = 'deny'; assert.equal(policyFor('ask').web, 'ask', 'editing one policy never changes the shared mode');
+});
+test('a workflow only becomes Restrictionless after the native confirmation, and then acts fully on its own', async () => {
+  let asked = 0;
+  const { fl } = stubFlows({ reply: async () => 'ok' });
+  fl.confirmUnrestricted = async () => { asked++; return asked > 1; };
+  const f = fl.create('Free');
+  assert.equal((await fl.setAccess(f.id, 'unrestricted')).access, 'none');
+  assert.equal((await fl.setAccess(f.id, 'unrestricted')).access, 'unrestricted');
+  const ctx = fl._ctx(fl.get(f.id));
+  assert.equal(ctx.sleep, true); assert.equal(ctx.access, 'unrestricted');
+  assert.equal(flowsMod.ACCESS.unrestricted.mode, 'unrestricted');
+});
+test('Ultra focus freezes everything except OLLM, the AI apps and their programs, and Windows', () => {
+  const procs = [
+    { pid: 4, ppid: 0, name: 'System', session: 0 }, { pid: 100, ppid: 1, name: 'OLLM.exe', session: 1 }, { pid: 101, ppid: 100, name: 'llama-server.exe', session: 1 },
+    { pid: 200, ppid: 1, name: 'Claude.exe', session: 1 }, { pid: 201, ppid: 200, name: 'node.exe', session: 1 }, { pid: 202, ppid: 201, name: 'bash.exe', session: 1 },
+    { pid: 300, ppid: 1, name: 'chrome.exe', session: 1 }, { pid: 301, ppid: 1, name: 'Discord.exe', session: 1 }, { pid: 302, ppid: 1, name: 'RobloxPlayerBeta.exe', session: 1 }, { pid: 303, ppid: 1, name: 'steam.exe', session: 1 },
+    { pid: 400, ppid: 1, name: 'explorer.exe', session: 1 }, { pid: 401, ppid: 1, name: 'dwm.exe', session: 1 }, { pid: 402, ppid: 1, name: 'NVDisplay.Container.exe', session: 1 }, { pid: 403, ppid: 1, name: 'audiodg.exe', session: 1 },
+  ];
+  const { freeze } = sys.ultraPlan(procs, 100);
+  assert.deepEqual(freeze.sort(), [300, 301, 302, 303]);
+});
+test('Control PC: shortcut names become SendKeys, the Windows key is refused, clicks scale to the real screen', async () => {
+  const { PcControl, toSendKeys, escText } = require('../src/main/pccontrol');
+  assert.equal(toSendKeys('ctrl+s'), '^s'); assert.equal(toSendKeys('ctrl+shift+t'), '^+t'); assert.equal(toSendKeys('alt+f4'), '%{F4}'); assert.equal(toSendKeys('enter'), '{ENTER}');
+  assert.throws(() => toSendKeys('win+r'), /Windows key/);
+  assert.equal(escText('a+b {x}\nnext'), 'a{+}b {{}x{}}{ENTER}next');
+  const pc = new PcControl({ capture: async () => ({ dataUrl: 'data:', width: 1280, height: 720, screenWidth: 2560, screenHeight: 1440 }), log: { add() {} } });
+  assert.throws(() => pc._scale(10, 10), /screenshot first/);
+  await pc.screenshot();
+  assert.deepEqual(pc._scale(640, 360), [1280, 720]);
+  assert.throws(() => pc._scale(5000, 10), /outside/);
 });

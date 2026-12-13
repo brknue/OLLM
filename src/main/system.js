@@ -46,6 +46,25 @@ function focusPlan(procs, ownPid) {
   return { raise, lower };
 }
 
+// Ultra focus: which processes in this Windows session are frozen. Kept running: OLLM and everything
+// it started, the AI apps (Codex, ChatGPT, Claude, Claude Code) and everything they started,
+// Windows itself, and drivers for screen, sound and input devices.
+const ULTRA_KEEP = /^(nv|nvidia|igfx|intel|amd|radeon|rtk|realtek|nahimic|waves|syn|etd|elan|logi|razer|wacom|corsair|steelseries|tabtip|shellhost|widgets|textinputhost|ctfmon|rundll32|sppsvc|securityhealth|smartscreen|lsaiso|fontdrvhost|sihost|winlogon)/i;
+const AI_APPS = /^(codex|chatgpt|claude|ollama|ollama app)(\.exe)?$/i;
+function ultraPlan(procs, ownPid) {
+  const own = procs.find((p) => p.pid === ownPid);
+  const session = own ? own.session : null;
+  const keep = new Set([ownPid]);
+  for (const p of procs) if (AI_APPS.test(p.name)) keep.add(p.pid);
+  for (let grew = true; grew;) { grew = false; for (const p of procs) if (!keep.has(p.pid) && keep.has(p.ppid)) { keep.add(p.pid); grew = true; } }
+  const freeze = [];
+  for (const p of procs) {
+    if (!p.name || p.session === 0 || (session !== null && p.session !== session) || keep.has(p.pid) || PROTECTED.test(p.name) || ULTRA_KEEP.test(p.name)) continue;
+    freeze.push(p.pid);
+  }
+  return { freeze, keep: [...keep] };
+}
+
 // Folders the ultra panic deletes. Only folders that are clearly OLLM's own are ever listed.
 function wipeTargets({ dataDir, exePath, packaged, localAppData, tmp }) {
   const own = (p) => {
@@ -71,7 +90,7 @@ class SystemControl {
 
   _state() { try { return JSON.parse(fs.readFileSync(this.stateFile, 'utf8')); } catch { return {}; } }
   _saveState(s) { fs.writeFileSync(this.stateFile, JSON.stringify(s)); }
-  status() { const s = this._state(); return { focus: !!s.focus, optimized: !!s.optimized, platform: process.platform }; }
+  status() { const s = this._state(); return { focus: !!s.focus, ultra: !!s.ultra, optimized: !!s.optimized, platform: process.platform }; }
   _win() { if (process.platform !== 'win32') throw new Error('Available on Windows only'); }
 
   async _procs() {
@@ -178,6 +197,56 @@ $top = Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First
     return this.status();
   }
 
+  // Ultra focus on: freezes every other program (they keep their windows and data, using no CPU),
+  // raises OLLM and the AI apps, switches to maximum performance and starts a watchdog that
+  // unfreezes everything if OLLM ever exits without turning Ultra focus off.
+  async ultraOn({ only } = {}) {
+    this._win();
+    const s = this._state();
+    if (s.ultra) return { ...this.status(), ultra: true };
+    let plan = ultraPlan(await this._procs(), this.ownPid);
+    if (only) plan = { ...plan, freeze: plan.freeze.filter(only) }; // tests limit what is frozen
+    const frozen = JSON.parse(await this.run(`
+Add-Type -Namespace OLLM -Name Nt -MemberDefinition '[DllImport("ntdll.dll")] public static extern int NtSuspendProcess(IntPtr h); [DllImport("ntdll.dll")] public static extern int NtResumeProcess(IntPtr h);'
+$done = @()
+foreach ($id in (${psJson(plan.freeze)} | ConvertFrom-Json)) { try { $p = [Diagnostics.Process]::GetProcessById($id); if ([OLLM.Nt]::NtSuspendProcess($p.Handle) -eq 0) { $done += @{ pid = $id; name = $p.ProcessName } } } catch {} }
+ConvertTo-Json -Compress -InputObject @($done)`, 120000) || '[]');
+    s.ultra = { at: Date.now(), frozen };
+    this._saveState(s);
+    // Watchdog: a separate hidden PowerShell that waits for OLLM to exit, then unfreezes the list.
+    const script = path.join(os.tmpdir(), `ollm-ultra-watchdog-${this.ownPid}-${Date.now()}.ps1`);
+    fs.writeFileSync(script, `
+$ErrorActionPreference = 'SilentlyContinue'
+Add-Type -Namespace OLLM -Name Nt -MemberDefinition '[DllImport("ntdll.dll")] public static extern int NtResumeProcess(IntPtr h);'
+Wait-Process -Id ${this.ownPid}
+$st = Get-Content -Raw -LiteralPath '${this.stateFile.replace(/'/g, "''")}' | ConvertFrom-Json
+foreach ($f in $st.ultra.frozen) { try { $p = [Diagnostics.Process]::GetProcessById($f.pid); if ($p.ProcessName -eq $f.name) { [void][OLLM.Nt]::NtResumeProcess($p.Handle) } } catch {} }
+$st.PSObject.Properties.Remove('ultra'); $st | ConvertTo-Json -Compress | Set-Content -LiteralPath '${this.stateFile.replace(/'/g, "''")}'
+Remove-Item -LiteralPath $PSCommandPath -Force
+`);
+    // Started through Windows' process service so it is not ended together with OLLM.
+    const wpid = Number(await this.run(`(Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "${script}"' }).ProcessId`).catch(() => 0));
+    s.ultra.watchdog = wpid; s.ultra.script = script; this._saveState(s);
+    if (!s.focus) await this.focusOn().catch(() => {});
+    this.log.add('system', `Ultra focus on: ${frozen.length} programs frozen, only OLLM, the AI apps and Windows keep running`);
+    return { ...this.status(), ultra: true, frozen: frozen.length };
+  }
+
+  async ultraOff() {
+    const s = this._state();
+    if (!s.ultra) return { ...this.status(), ultra: false };
+    await this.run(`
+Add-Type -Namespace OLLM -Name Nt -MemberDefinition '[DllImport("ntdll.dll")] public static extern int NtResumeProcess(IntPtr h);'
+foreach ($f in (${psJson(s.ultra.frozen)} | ConvertFrom-Json)) { try { $p = [Diagnostics.Process]::GetProcessById($f.pid); if ($p.ProcessName -eq $f.name) { [void][OLLM.Nt]::NtResumeProcess($p.Handle) } } catch {} }`, 120000).catch((e) => this.log.add('error', 'Ultra focus restore: ' + e.message));
+    const n = s.ultra.frozen.length;
+    const s2 = this._state(); delete s2.ultra; this._saveState(s2);
+    if (s.ultra.watchdog) await this.run(`Stop-Process -Id ${Number(s.ultra.watchdog)} -Force -ErrorAction SilentlyContinue`).catch(() => {});
+    if (s.ultra.script) fs.rmSync(s.ultra.script, { force: true });
+    await this.focusOff().catch(() => {});
+    this.log.add('system', `Ultra focus off: ${n} programs unfrozen, everything is back to normal`);
+    return { ...this.status(), ultra: false };
+  }
+
   // Pause: freezes OLLM's helper programs (engines, media tools) so they use no CPU or GPU time.
   async _childPids() {
     const procs = await this._procs();
@@ -249,4 +318,4 @@ function cleanTemp(dir, maxAge) {
   return { files, bytes };
 }
 
-module.exports = { SystemControl, focusPlan, wipeTargets, cleanTemp, ALLOW, PROTECTED };
+module.exports = { SystemControl, focusPlan, ultraPlan, wipeTargets, cleanTemp, ALLOW, PROTECTED };

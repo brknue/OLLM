@@ -63,15 +63,17 @@ class Research {
   // research papers, GitHub for projects and libraries. Results are merged without duplicates.
   async _keyless(q, count, signal) {
     const jobs = [];
-    if (Date.now() > this.ddgPauseUntil) jobs.push(this._ddg(q, count, signal).catch((e) => { this.ddgPauseUntil = Date.now() + 10 * 60000; this.log.add('web', 'DuckDuckGo unavailable (' + e.message + '); using other sources for 10 minutes'); return []; }));
-    jobs.push(this._wikipedia(q, 4, signal).catch(() => []));
-    if (/\b(code|error|exception|bug|function|python|javascript|typescript|node|java|c\+\+|c#|rust|go|sql|css|html|react|api|regex|git|npm|pip|powershell|bash|compile)\b/i.test(q)) jobs.push(this._stackoverflow(q, 4, signal).catch(() => []));
-    if (/\b(paper|papers|research|study|studies|arxiv|model|algorithm|neural|theorem|physics|biology|quantum|benchmark)\b/i.test(q)) jobs.push(this._arxiv(q, 4, signal).catch(() => []));
-    if (/\b(github|repo|repository|library|framework|open[- ]source|package|sdk|tool)\b/i.test(q)) jobs.push(this._github(q, 4, signal).catch(() => []));
-    const lists = await Promise.all(jobs);
+    if (Date.now() > this.ddgPauseUntil) jobs.push(this._ddg(q, count, signal).catch((e) => { this.ddgPauseUntil = Date.now() + 10 * 60000; this.log.add('web', 'DuckDuckGo unavailable (' + e.message + '); using other sources for 10 minutes'); return Object.assign([], { __failed: true }); }));
+    jobs.push(this._wikipedia(q, 4, signal).catch(() => Object.assign([], { __failed: true })));
+    if (/\b(code|error|exception|bug|function|python|javascript|typescript|node|java|c\+\+|c#|rust|go|sql|css|html|react|api|regex|git|npm|pip|powershell|bash|compile)\b/i.test(q)) jobs.push(this._stackoverflow(q, 4, signal).catch(() => Object.assign([], { __failed: true })));
+    if (/\b(paper|papers|research|study|studies|arxiv|model|algorithm|neural|theorem|physics|biology|quantum|benchmark)\b/i.test(q)) jobs.push(this._arxiv(q, 4, signal).catch(() => Object.assign([], { __failed: true })));
+    if (/\b(github|repo|repository|library|framework|open[- ]source|package|sdk|tool)\b/i.test(q)) jobs.push(this._github(q, 4, signal).catch(() => Object.assign([], { __failed: true })));
+    let answered = 0;
+    const lists = await Promise.all(jobs.map((j) => j.then((l) => { if (!l.__failed) answered++; return l; })));
     const seen = new Set(), out = [];
     for (let i = 0; out.length < count && lists.some((l) => l.length > i); i++) for (const l of lists) { const r = l[i]; if (r && !seen.has(r.url)) { seen.add(r.url); out.push(r); } }
-    if (!out.length) throw new Error('No search source answered. Check the internet connection, or set up SearXNG or Brave Search in Settings.');
+    // Sources answered but found nothing: that is a result, not an error.
+    if (!out.length && !answered) throw new Error('No search source answered. Check the internet connection, or set up SearXNG or Brave Search in Settings.');
     return out.slice(0, count);
   }
 
@@ -109,7 +111,11 @@ class Research {
     // Offline: answer from the offline knowledge base (compressed Wikipedia) when one is installed.
     const kb = this.offlineKb && this.offlineKb.ready() ? this.offlineKb : null;
     if (s.offline) { if (kb) { this.log.add('web', 'Offline search: ' + q); return kb.search(q, { count, signal }); } this._online(); }
-    try { return await this._searchOnline(q, s, count, signal); } catch (e) {
+    try {
+      const r = await this._searchOnline(q, s, count, signal);
+      if (!r.length && kb) return kb.search(q, { count, signal }); // nothing on the web: try the offline knowledge base
+      return r;
+    } catch (e) {
       if (!kb || (signal && signal.aborted)) throw e;
       this.log.add('web', 'Web search failed (' + e.message + '); using the offline knowledge base');
       return kb.search(q, { count, signal });

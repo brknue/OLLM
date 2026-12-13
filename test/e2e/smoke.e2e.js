@@ -220,6 +220,23 @@ module.exports = async ({ win, DATA, models, settings }) => {
     const ok = await js(`return ['Playwright browser', 'Context7 docs', 'Blender', 'Qdrant memory', 'MarkItDown', 'Excel'].every((n) => document.body.innerText.includes(n))`);
     if (!ok) throw new Error('suggested servers missing');
   });
+  await check('Focus has an Ultra focus option on hover; chat has Restrictionless and Control PC', async () => {
+    const ok = await js(`return !!document.getElementById('ultra-btn') && document.querySelector('.focus-wrap .hover-menu') !== null`);
+    if (!ok) throw new Error('Ultra focus option missing');
+    await js(`document.querySelector('.focus-wrap .hover-menu').style.display = 'block'`); await shot('13-ultra-focus-menu'); await js(`document.querySelector('.focus-wrap .hover-menu').style.display = ''`);
+    await click('#new-chat');
+    await waitFor(`[...document.querySelectorAll('.composer .chip')].some((b) => b.textContent === 'Restrictionless') && [...document.querySelectorAll('.composer .chip')].some((b) => b.textContent === 'Control PC')`, 10000);
+    await shot('14-chat-chips');
+  });
+  await check('AI tools lists the 3D makers and the text, data and image models', async () => {
+    await clickText('.side-nav button', 'AI tools');
+    await waitFor('document.body.innerText.includes("Pixal3D") && document.body.innerText.includes("TripoSplat") && document.body.innerText.includes("GLiNER2") && document.body.innerText.includes("Chronos-3")', 15000);
+  });
+  await check('no emoji anywhere in the interface', async () => {
+    for (const s of ['Workflows', 'AI tools', 'Settings']) { await clickText('.side-nav button', s); await sleep(800); }
+    const found = await js(`return (document.body.innerText.match(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u) || [''])[0]`);
+    if (found) throw new Error('emoji found: ' + found);
+  });
   await check('dark and light themes render', async () => {
     await js(`document.documentElement.dataset.theme = 'light';`);
     await clickText('.side-nav button', 'Settings'); await sleep(600); await shot('07-settings-light');

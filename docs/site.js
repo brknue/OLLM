@@ -4,7 +4,7 @@
   var btn = document.getElementById('theme');
   function paint() {
     var dark = document.documentElement.getAttribute('data-theme') === 'dark';
-    btn.textContent = dark ? '☀' : '☾';
+    btn.textContent = dark ? 'Light' : 'Dark';
     btn.setAttribute('aria-label', dark ? 'Light mode' : 'Dark mode');
   }
   if (btn) {

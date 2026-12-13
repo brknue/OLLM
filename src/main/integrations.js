@@ -89,7 +89,7 @@ class Integrations {
     if (cad) {
       // FutureCAD's CadQuery helpers (extrude_bidir, revolve_bidir), adapted under MIT (see the files).
       const dest = path.join(this.dir, 'venv', 'Lib', 'site-packages', 'cq_monkey_patch');
-      fs.cpSync(path.join(__dirname, 'pyshim', 'cq_monkey_patch'), dest, { recursive: true });
+      fs.cpSync(path.join(__dirname, 'pyshim', 'cq_monkey_patch').replace('app.asar' + path.sep, 'app.asar.unpacked' + path.sep), dest, { recursive: true });
       fs.writeFileSync(path.join(this.dir, 'venv', '.ollm-cad'), CAD_PACKAGES.join('\n'));
     }
     this.log.add('tools', 'Python toolbox ready' + (cad ? ' (with CadQuery)' : ''));

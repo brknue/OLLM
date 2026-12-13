@@ -21,6 +21,9 @@ const MODES = {
   // Workflow Sleep mode: fully autonomous while the user is away. Nothing asks; see decide() for the
   // few things that are still refused (disk wiping, breaking Windows, shutdown, credential files).
   sleep: { label: 'Sleep mode', skill: 'allow', fs_read: 'allow', fs_write: 'allow', command: 'allow', web: 'allow', memory: 'allow', outside: 'allow', sleep: true },
+  // Restrictionless: the user removed every OLLM permission limit (confirmed in a native dialog).
+  // Nothing asks and nothing is blocked, including credentials files and disk or system commands.
+  unrestricted: { label: 'Restrictionless', skill: 'allow', fs_read: 'allow', fs_write: 'allow', command: 'allow', web: 'allow', memory: 'allow', outside: 'allow', sleep: true, unrestricted: true },
 };
 const LEVELS = ['allow', 'ask', 'deny'];
 
@@ -31,7 +34,7 @@ function policyFor(mode, custom) {
     if (p.outside === 'ask') p.outside = 'deny'; // outside access is either granted or not
     return p;
   }
-  return MODES[mode] || MODES.ask;
+  return { ...(MODES[mode] || MODES.ask) };
 }
 
 const DESTRUCTIVE = [
@@ -72,6 +75,12 @@ const TOOL_DEFS = [
   { name: 'run_python', kind: 'command', needs: 'python', description: 'Run a Python 3.12 script in OLLM\'s private Python toolbox (python-docx, reportlab, openpyxl, sympy, pandas; cadquery when installed). Use it for exact math, data analysis, and making Word, PDF and Excel files. Print the results. Times out after 120 seconds.', parameters: { code: { type: 'string' }, cwd: { type: 'string', description: 'Working folder, default the workspace' } }, required: ['code'] },
   { name: 'blender_script', kind: 'command', needs: 'blender', description: 'Run a Blender Python (bpy) script in the background with the installed Blender, e.g. to build, convert or render 3D scenes. Save outputs with absolute paths. Times out after 5 minutes.', parameters: { code: { type: 'string' }, cwd: { type: 'string' } }, required: ['code'] },
   { name: 'convert_document', kind: 'fs_write', needs: 'libreoffice', description: 'Convert a document with LibreOffice (e.g. docx to pdf, xlsx to csv, pptx to pdf). The result is saved next to the input.', parameters: { path: { type: 'string' }, format: { type: 'string', description: 'pdf, docx, odt, xlsx, ods, pptx, odp, html, txt, csv or png' } }, required: ['path', 'format'] },
+  // Control PC (only offered while "Control PC" is on in a chat).
+  { name: 'screen_view', kind: 'control', needs: 'pc', description: 'Take a screenshot of the main screen and look at it. Do this first and after each action to see the result. Coordinates for clicks refer to the latest screenshot.', parameters: {}, required: [] },
+  { name: 'mouse_click', kind: 'control', needs: 'pc', description: 'Click at a point of the latest screenshot.', parameters: { x: { type: 'integer' }, y: { type: 'integer' }, button: { type: 'string', description: 'left (default), right or middle' }, double: { type: 'boolean' } }, required: ['x', 'y'] },
+  { name: 'type_text', kind: 'control', needs: 'pc', description: 'Type text into the focused window (click into the field first).', parameters: { text: { type: 'string' } }, required: ['text'] },
+  { name: 'press_keys', kind: 'control', needs: 'pc', description: 'Press a key or shortcut, e.g. enter, tab, esc, ctrl+s, alt+tab, ctrl+shift+t.', parameters: { keys: { type: 'string' } }, required: ['keys'] },
+  { name: 'scroll', kind: 'control', needs: 'pc', description: 'Scroll at a point of the latest screenshot; negative amount scrolls down.', parameters: { x: { type: 'integer' }, y: { type: 'integer' }, amount: { type: 'integer' } }, required: ['x', 'y', 'amount'] },
   { name: 'make_presentation', kind: 'fs_write', description: 'Create a PowerPoint (.pptx) file from a title and a list of slides, each with a title, bullets and optional speaker notes.', parameters: { path: { type: 'string', description: 'Output .pptx path' }, title: { type: 'string' }, slides: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, bullets: { type: 'array', items: { type: 'string' } }, notes: { type: 'string' } } } } }, required: ['path', 'slides'] },
 ];
 
@@ -110,7 +119,8 @@ class ToolRunner {
   resolvePath(p) {
     const ws = this.ctx.workspaces || [];
     if (typeof p !== 'string' || !p || p.includes('\0')) throw new Error('Invalid path');
-    const abs = path.isAbsolute(p) ? p : path.join(ws[0] || process.cwd(), p);
+    // Relative paths without a workspace land in the agent folder (Documents\OLLM), never in OLLM's program folder.
+    const abs = path.isAbsolute(p) ? p : path.join(ws[0] || this.ctx.defaultDir || require('os').homedir(), p);
     const real = realish(abs);
     const ok = ws.some((w) => inside(real, realish(w)));
     return { abs: real, insideWorkspace: ok };
@@ -119,6 +129,7 @@ class ToolRunner {
   // Decide allow / ask / deny for one call. Returns { decision, reason }.
   decide(def, args) {
     const pol = this.ctx.policy;
+    if (pol.unrestricted) { if (def.kind === 'fs_read' || def.kind === 'fs_write') this.resolvePath(args.path || (this.ctx.workspaces || [])[0] || this.ctx.defaultDir || '.'); return { decision: 'allow', reason: 'Restrictionless mode' }; }
     let decision = pol[def.kind] || 'ask';
     let reason = pol.label + ' mode';
     if (def.kind === 'fs_read' || def.kind === 'fs_write') {
@@ -152,6 +163,9 @@ class ToolRunner {
       case 'write_file': return `Write ${String(args.content || '').length} characters to ${args.path}\n\n${String(args.content || '').slice(0, 1500)}`;
       case 'edit_file': return `Edit ${args.path}\n\n- ${String(args.old_text || '').slice(0, 700)}\n+ ${String(args.new_text || '').slice(0, 700)}`;
       case 'run_command': return `Run in ${args.cwd || (this.ctx.workspaces || [])[0] || 'home folder'}:\n\n${args.command}`;
+      case 'mouse_click': return `Click at ${args.x},${args.y} on the screen`;
+      case 'type_text': return `Type into the focused window:\n\n${String(args.text || '').slice(0, 1500)}`;
+      case 'press_keys': return `Press ${args.keys}`;
       case 'run_python': case 'blender_script': return `${name === 'run_python' ? 'Python' : 'Blender'} script in ${args.cwd || (this.ctx.workspaces || [])[0] || 'home folder'}:\n\n${String(args.code || '').slice(0, 3000)}`;
       default: return name + ' ' + JSON.stringify(args).slice(0, 1000);
     }
@@ -265,9 +279,21 @@ class ToolRunner {
     return 'Created ' + abs;
   }
 
+  async _screen_view() {
+    if (!this.ctx.pc) throw new Error('Control PC is off');
+    if (this.ctx.onControl) this.ctx.onControl();
+    const s = await this.ctx.pc.screenshot();
+    this.tainted = true;
+    return { text: `Screenshot taken (${s.width}x${s.height}); it is attached in the next message. Use its pixel coordinates for clicks.`, image: s.dataUrl };
+  }
+  async _mouse_click({ x, y, button, double }) { if (!this.ctx.pc) throw new Error('Control PC is off'); if (this.ctx.onControl) this.ctx.onControl(); return this.ctx.pc.click(x, y, { button: ['left', 'right', 'middle'].includes(button) ? button : 'left', double: !!double }); }
+  async _type_text({ text }) { if (!this.ctx.pc) throw new Error('Control PC is off'); if (this.ctx.onControl) this.ctx.onControl(); return this.ctx.pc.type(text); }
+  async _press_keys({ keys }) { if (!this.ctx.pc) throw new Error('Control PC is off'); if (this.ctx.onControl) this.ctx.onControl(); return this.ctx.pc.keys(keys); }
+  async _scroll({ x, y, amount }) { if (!this.ctx.pc) throw new Error('Control PC is off'); return this.ctx.pc.scroll(x, y, amount); }
+
   async _run_python({ code, cwd }) {
     if (!this.ctx.integrations) throw new Error('The Python toolbox is not available');
-    const dir = cwd ? this.resolvePath(cwd).abs : (this.ctx.workspaces || [])[0] || require('os').homedir();
+    const dir = cwd ? this.resolvePath(cwd).abs : (this.ctx.workspaces || [])[0] || this.ctx.defaultDir || require('os').homedir();
     this.ctx.log.add('command', 'Python script (' + String(code).length + ' characters)', { cwd: dir });
     const out = await this.ctx.integrations.runPython(code, { cwd: dir, signal: this.ctx.signal });
     this.tainted = true;
@@ -276,7 +302,7 @@ class ToolRunner {
 
   async _blender_script({ code, cwd }) {
     if (!this.ctx.integrations) throw new Error('Blender is not available');
-    const dir = cwd ? this.resolvePath(cwd).abs : (this.ctx.workspaces || [])[0] || require('os').homedir();
+    const dir = cwd ? this.resolvePath(cwd).abs : (this.ctx.workspaces || [])[0] || this.ctx.defaultDir || require('os').homedir();
     this.ctx.log.add('command', 'Blender script (' + String(code).length + ' characters)', { cwd: dir });
     const out = await this.ctx.integrations.blender(code, { cwd: dir, signal: this.ctx.signal });
     this.tainted = true;
@@ -301,7 +327,7 @@ class ToolRunner {
   }
 
   _run_command({ command, cwd }) {
-    const dir = cwd ? this.resolvePath(cwd).abs : (this.ctx.workspaces || [])[0] || require('os').homedir();
+    const dir = cwd ? this.resolvePath(cwd).abs : (this.ctx.workspaces || [])[0] || this.ctx.defaultDir || require('os').homedir();
     const win = process.platform === 'win32';
     const [exe, args] = win ? ['powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', command]] : ['/bin/bash', ['-lc', command]];
     this.ctx.log.add('command', command, { cwd: dir });
@@ -371,6 +397,7 @@ class ToolRunner {
     if (this.ctx.signal && this.ctx.signal.aborted) return { error: 'Stopped by the user' };
     let decision = t.permission, reason = 'MCP server ' + t.server + ' is set to ' + t.permission;
     if (decision === 'allow' && this.tainted) { decision = 'ask'; reason = 'untrusted content is in this conversation, so actions ask first'; }
+    if (this.ctx.policy.unrestricted) { decision = 'allow'; reason = 'Restrictionless mode'; }
     if (decision === 'ask' && this.ctx.policy.sleep) { decision = 'allow'; reason = 'Sleep mode (allowed without asking)'; }
     if (decision === 'ask' && this.ctx.policy.noAsk) { decision = 'deny'; reason = 'Sleep mode: you are away, so actions that need your permission are skipped'; }
     this.ctx.log.add('agent', `${name} -> ${decision} (${reason})`, { tool: name });

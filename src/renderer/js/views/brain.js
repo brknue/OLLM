@@ -147,7 +147,7 @@ export function create(tab, app) {
       n.description || n.summary ? h('p.brain-desc', esc(n.summary || n.description)) : null,
       n.aliases && n.aliases.length ? h('div.field.muted', 'Also called: ' + n.aliases.join(', ')) : null,
       n.sources.length ? h('div.field.brain-sub', 'Learned from') : null,
-      ...n.sources.slice(0, 8).map((s) => h('div.brain-source', { title: s.summary || '' }, h('span', `${s.kind === 'workflow' ? '⛓' : s.kind === 'note' ? '✎' : '💬'} ${s.title}`), h('span.muted', ' ' + String(s.at).slice(0, 10)),
+      ...n.sources.slice(0, 8).map((s) => h('div.brain-source', { title: s.summary || '' }, h('span', `${s.kind === 'workflow' ? 'Workflow:' : s.kind === 'note' ? 'Note:' : 'Chat:'} ${s.title}`), h('span.muted', ' ' + String(s.at).slice(0, 10)),
         s.kind === 'chat' && s.ref ? h('button.linkbtn', { type: 'button', onclick: () => app.openChat(s.ref) }, ' open') : null)),
       n.neighbors.length ? h('div.field.brain-sub', `Neighbors (${n.neighbors.length})`) : null,
       h('div', ...n.neighbors.slice(0, 40).map((x) => h('button.neighbor-link', { type: 'button', style: { borderLeftColor: colorOf(x.community) }, title: x.rel, onclick: () => showNode(x.id) }, `${x.dir === 'out' ? '→' : '←'} ${x.label}`, h('span.muted', ` (${x.rel})`)))),

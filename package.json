@@ -1,7 +1,7 @@
 {
   "name": "ollm",
   "productName": "OLLM",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Open-source, privacy-first local AI workspace: local language models, agents, web research, coding and a terminal in one desktop app.",
   "main": "src/main/main.js",
   "author": "brknue",
@@ -41,7 +41,8 @@
     ],
     "asarUnpack": [
       "node_modules/@lydell/node-pty*/**",
-      "node_modules/sherpa-onnx-*/**"
+      "node_modules/sherpa-onnx-*/**",
+      "src/main/pyshim/**"
     ],
     "win": {
       "icon": "build/icon.ico",

@@ -2,7 +2,7 @@
 // OLLM main process. Owns every privileged operation; the UI runs sandboxed with context
 // isolation and can only call the validated IPC handlers registered below (see preload.js).
 
-const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage, session, Menu, desktopCapturer, nativeTheme, Notification } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage, session, Menu, desktopCapturer, nativeTheme, Notification, screen, globalShortcut } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -35,6 +35,8 @@ const { protectSession, BANNER_CSS } = require('./crbtools');
 const { SystemControl } = require('./system');
 const pausegate = require('./pausegate');
 
+// Development test runs use their own profile, so they can run next to an installed OLLM.
+if (process.env.OLLM_E2E && !app.isPackaged) app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'ollm-e2e-profile-')));
 if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
 app.enableSandbox();
 app.setAppUserModelId('io.github.brknue.ollm');
@@ -68,6 +70,21 @@ const { Integrations } = require('./integrations');
 const integrations = new Integrations({ dir: P('python'), media, log });
 const { Comfy } = require('./comfy');
 const comfy = new Comfy({ dir: P('comfyui'), media, log });
+const { PcControl } = require('./pccontrol');
+// Screenshots for Control PC: the primary screen, scaled so its long side is at most 1280 pixels.
+const pc = new PcControl({ log, capture: async () => {
+  const d = screen.getPrimaryDisplay();
+  const sw = Math.round(d.size.width * d.scaleFactor), sh = Math.round(d.size.height * d.scaleFactor);
+  const k = Math.min(1, 1280 / Math.max(sw, sh));
+  const w = Math.round(sw * k), hh = Math.round(sh * k);
+  const src = (await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: w, height: hh } }))[0];
+  if (!src) throw new Error('No screen to capture');
+  const img = src.thumbnail;
+  return { dataUrl: 'data:image/jpeg;base64,' + img.toJPEG(80).toString('base64'), width: img.getSize().width, height: img.getSize().height, screenWidth: sw, screenHeight: sh };
+} });
+let controlChatOk = false;
+const { PyModels } = require('./pymodels');
+const pymodels = new PyModels({ dataDir: DATA, comfy, keys, log, offline: () => settings.get('offline') });
 const speech = new Speech({ dir: P('speech'), downloads, log, media });
 const tune = new Tune({ engine, models, log, media });
 const system = new SystemControl({ dir: DATA, log, packaged: app.isPackaged });
@@ -110,6 +127,7 @@ const flows = new Flows({ dir: DATA, assistant, research, settings, keys, models
     if (r.response === 1) log.add('security', 'Sleep mode turned on for a workflow');
     return r.response === 1;
   },
+  confirmUnrestricted: () => confirmUnrestricted('workflow'),
   keepAwake: () => { const { powerSaveBlocker } = require('electron'); const id = powerSaveBlocker.start('prevent-app-suspension'); log.add('automation', 'Keeping the PC awake for a Sleep-mode workflow'); return () => { if (powerSaveBlocker.isStarted(id)) powerSaveBlocker.stop(id); }; },
   onLearn: (item) => brain.learn(item) });
 // Second brain: learns from finished chats and workflow runs in the background, when nothing else runs.
@@ -125,10 +143,32 @@ const brain = new Brain({ dir: DATA, assistant, models, settings, log,
   onChange: () => send('brain:changed') });
 assistant.brain = brain;
 assistant.integrations = integrations;
+assistant.pc = pc;
+const controlRuns = new Set();
+assistant.onControl = (runId) => {
+  if (controlRuns.has(runId)) return;
+  controlRuns.add(runId);
+  if (win && !win.isDestroyed() && !win.isMinimized()) win.minimize();
+  try { globalShortcut.register('Control+Alt+X', () => { assistant.stopAll(); log.add('security', 'Control PC stopped with Ctrl+Alt+X'); }); } catch { /* taken */ }
+};
 assistant.cadDir = P('studio');
+assistant.agentDir = path.join(app.getPath('documents'), 'OLLM');
+fs.mkdirSync(assistant.agentDir, { recursive: true });
 flows.brain = brain;
 const automation = new Automation({ dir: DATA, assistant, research, extensions, chats, log, notify: (title, body) => { if (Notification.isSupported()) new Notification({ title, body }).show(); send('models:changed'); } });
 assistant.automation = automation;
+
+// Restrictionless mode removes every OLLM limit, so turning it on is confirmed in a native dialog
+// (once per app session for chat; every time for a workflow).
+let unrestrictedChatOk = false;
+async function confirmUnrestricted(where) {
+  if (process.env.OLLM_E2E && !app.isPackaged) return true; // development end-to-end tests only
+  const r = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Cancel', 'Remove all limits'], defaultId: 0, cancelId: 0, noLink: true, title: 'Restrictionless mode',
+    message: where === 'chat' ? 'Let the AI in this chat act with no limits?' : 'Let this workflow run with no limits at all?',
+    detail: 'OLLM will not ask and will not block anything: files anywhere (including password and key files), any command (including formatting disks, changing boot settings and shutting down), installs, git and the web. A mistake or a web page that misleads the AI could delete your data or break Windows. Everything is logged in Activity and file edits can be undone; Stop or Panic ends it. The AI models keep their own built-in rules.' });
+  if (r.response === 1) log.add('security', 'Restrictionless mode turned on (' + where + ')');
+  return r.response === 1;
+}
 
 // Key for the local API: kept in the OS-encrypted key store when available, otherwise per session.
 let sessionApiKey = null;
@@ -247,14 +287,30 @@ function registerIpc() {
   });
   handle('chat:switch', (id, msgId) => { const c = chats.switchTo(chats.get(str(id, 40)), str(msgId, 40)); chats.save(c); return { ...c, thread: chats.thread(c) }; });
   handle('chat:siblings', (id, msgId) => chats.siblings(chats.get(str(id, 40)), str(msgId, 40)));
-  handle('chat:send', (req) => {
+  handle('chat:send', async (req) => {
     if (!req || typeof req !== 'object') throw new Error('Invalid request');
+    if (req.control && !controlChatOk) {
+      if (process.env.OLLM_E2E && !app.isPackaged) controlChatOk = true;
+      else {
+        const r = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Cancel', 'Let the AI control my PC'], defaultId: 0, cancelId: 0, noLink: true, title: 'Control PC',
+          message: 'Let the AI see your screen and use your mouse and keyboard?',
+          detail: 'While it works, OLLM minimizes itself and the AI takes screenshots, clicks, types and presses keys in any program. Do not touch the mouse meanwhile. Stop it any time with Ctrl+Alt+X (works everywhere), Stop all or Panic. Text on websites could try to mislead it, so use it for tasks you watch.' });
+        controlChatOk = r.response === 1;
+        if (controlChatOk) log.add('security', 'Control PC turned on for chats');
+      }
+      if (!controlChatOk) throw new Error('Control PC was not confirmed');
+    }
+    if (req.unrestricted && !unrestrictedChatOk) { unrestrictedChatOk = await confirmUnrestricted('chat'); if (!unrestrictedChatOk) throw new Error('Restrictionless mode was not confirmed'); }
     return assistant.start({
       runId: /^[a-f0-9]{12}$/.test(String(req.runId || '')) && !assistant.runs.has(req.runId) ? req.runId : null,
       convId: req.convId ? str(req.convId, 40) : null, text: str(req.text || '', 400000), attachments: Array.isArray(req.attachments) ? req.attachments : [], model: req.model ? str(req.model, 300) : null,
       agent: !!req.agent, isPrivate: !!req.isPrivate, privateId: req.privateId ? str(String(req.privateId), 40) : null, knowledgeId: req.knowledgeId ? str(req.knowledgeId, 20) : null, persona: req.persona ? str(req.persona, 200) : null,
-      research: req.research === 'deep' ? 'deep' : null, team: !!req.team, web: !!req.web, sleep: !!req.sleep, regenerateOf: req.regenerateOf ? str(req.regenerateOf, 40) : null, editOf: req.editOf ? str(req.editOf, 40) : null,
-    }, (ev) => send('chat:event', ev));
+      research: req.research === 'deep' ? 'deep' : null, team: !!req.team, web: !!req.web, sleep: !!req.sleep, unrestricted: !!req.unrestricted && unrestrictedChatOk, control: !!req.control && controlChatOk, regenerateOf: req.regenerateOf ? str(req.regenerateOf, 40) : null, editOf: req.editOf ? str(req.editOf, 40) : null,
+    }, (ev) => {
+      send('chat:event', ev);
+      // After a Control PC run, OLLM comes back and the global stop key is released.
+      if (ev.type === 'end' && controlRuns.delete(ev.runId)) { if (!controlRuns.size) { try { globalShortcut.unregister('Control+Alt+X'); } catch { /* not set */ } } if (win && !win.isDestroyed()) { win.restore(); win.focus(); } }
+    });
   });
   handle('chat:stop', (runId) => assistant.stop(str(runId, 40)));
   handle('chat:stopAll', () => { assistant.stopAll(); for (const [id, p] of pendingConfirms) { p.resolve(false); pendingConfirms.delete(id); } return true; });
@@ -490,6 +546,8 @@ function registerIpc() {
     for (const [id, p] of pendingConfirms) { p.resolve(false); pendingConfirms.delete(id); }
     speech.stopListening();
     assistant.privateConvs.clear();
+    unrestrictedChatOk = false;
+    controlChatOk = false;
     if (imageAbort) imageAbort.abort();
     if (toolAbort) toolAbort.abort();
     comfy.stop();
@@ -538,6 +596,19 @@ function registerIpc() {
     toolAbort = new AbortController();
     return comfy.run(id, f, { text: opts.text ? str(String(opts.text), 500) : '', video }, { outDir: P('studio'), signal: toolAbort.signal });
   });
+  // Python AI models: GLiNER2, Chronos-3, Granite Embedding Vision R2, StarVector.
+  handle('pym:status', () => pymodels.status());
+  handle('pym:install', () => pymodels.install());
+  handle('pym:run', async (task, opts = {}) => {
+    task = str(task, 20); opts = opts && typeof opts === 'object' ? opts : {};
+    toolAbort = new AbortController();
+    const signal = toolAbort.signal;
+    if (task === 'entities') return pymodels.run('entities', { text: str(String(opts.text || ''), 20000), labels: Array.isArray(opts.labels) ? opts.labels.slice(0, 30).map((x) => str(String(x), 60)) : [] }, { signal });
+    if (task === 'forecast') return pymodels.run('forecast', { series: Array.isArray(opts.series) ? opts.series.slice(-4096).map(Number).filter(Number.isFinite) : [], horizon: Number(opts.horizon) || 12 }, { signal });
+    if (task === 'visual_search') { const r = await dialog.showOpenDialog(win, { title: 'Folder of images or scanned pages', properties: ['openDirectory'] }); if (r.canceled) return null; return pymodels.run('visual_search', { folder: r.filePaths[0], query: str(String(opts.query || ''), 500) }, { signal }); }
+    if (task === 'svg') { const f = await pickFile('Logo or icon to turn into SVG', IMG); if (!f) return null; fs.mkdirSync(P('studio'), { recursive: true }); return pymodels.run('svg', { image: f, out: path.join(P('studio'), 'vector-' + new Date().toISOString().replace(/[:.]/g, '-') + '.svg') }, { signal }); }
+    throw new Error('Unknown model task');
+  });
   handle('tools:reveal', (file) => { const f = path.resolve(str(file, 2000)); if (!f.startsWith(path.resolve(P('studio')))) throw new Error('Not an AI tools output'); shell.showItemInFolder(f); return true; });
 
   // Code editor: Sweep Next-Edit predicts the next change of the window around the cursor.
@@ -571,6 +642,38 @@ function registerIpc() {
   // ---------- Focus mode, PC optimization ----------
   handle('system:status', () => ({ ...system.status(), paused: pausegate.isPaused(), resumable: readJson(P('pause.json'), null) }));
   handle('system:focus', async (on) => { const r = on ? await system.focusOn() : await system.focusOff(); send('system:changed'); return r; });
+  // Ultra focus: OLLM fills the screen, other screens go black, every other program is frozen
+  // (Windows, drivers and the AI apps keep running). Ctrl+Alt+F or the button turns it off.
+  let ultraOverlays = [];
+  const ultraExit = async () => {
+    for (const w of ultraOverlays) if (!w.isDestroyed()) w.close();
+    ultraOverlays = [];
+    try { globalShortcut.unregister('Control+Alt+F'); } catch { /* not registered */ }
+    if (win && !win.isDestroyed()) { win.setFullScreen(false); win.setAlwaysOnTop(false); }
+    const r = await system.ultraOff();
+    send('system:changed');
+    return r;
+  };
+  handle('system:ultra', async (on) => {
+    if (!on) return ultraExit();
+    if (!(process.env.OLLM_E2E && !app.isPackaged)) {
+      const c = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Cancel', 'Start Ultra focus'], defaultId: 1, cancelId: 0, noLink: true, title: 'Ultra focus',
+        message: 'Use this PC only for AI until you turn Ultra focus off?',
+        detail: 'OLLM fills the screen and every other program is frozen: games, browsers, chat apps and the rest stop using the processor and memory bandwidth, but nothing is closed and nothing is lost. Windows, your drivers, Codex, ChatGPT, Claude and Claude Code keep running. Turn it off with the Exit Ultra focus button or Ctrl+Alt+F, and everything continues where it was. If OLLM closes unexpectedly, the programs are unfrozen automatically.' });
+      if (c.response !== 1) return { ...system.status(), ultra: false };
+    }
+    const r = await system.ultraOn();
+    win.setFullScreen(true);
+    const here = screen.getDisplayMatching(win.getBounds());
+    for (const d of screen.getAllDisplays()) {
+      if (d.id === here.id) continue;
+      const o = new BrowserWindow({ ...d.bounds, frame: false, backgroundColor: '#000000', focusable: false, skipTaskbar: true, show: false, webPreferences: { sandbox: true } });
+      o.setFullScreen(true); o.showInactive(); ultraOverlays.push(o);
+    }
+    try { globalShortcut.register('Control+Alt+F', () => { ultraExit().catch(() => {}); }); } catch { /* shortcut taken */ }
+    send('system:changed');
+    return r;
+  });
   handle('system:optimize', async () => { await Promise.all([...engine.instances].filter(([, i]) => !i.busy).map(([role]) => engine.stop(role))); return system.optimize(); });
   handle('system:undoOptimize', () => system.undoOptimize());
 
@@ -665,6 +768,10 @@ async function readAttachment(file) {
     if (st.size > 15 * 1024 * 1024) throw new Error(name + ' is larger than 15 MB');
     const ext = name.split('.').pop().toLowerCase().replace('jpg', 'jpeg');
     return { type: 'image', name, dataUrl: `data:image/${ext};base64,` + fs.readFileSync(file).toString('base64') };
+  }
+  if (/\.(mp4|webm|mov|mkv|m4v|avi)$/i.test(name)) {
+    if (st.size > 400 * 1024 * 1024) throw new Error(name + ' is larger than 400 MB');
+    return { type: 'video', name, bytes: new Uint8Array(fs.readFileSync(file)) };
   }
   if (DOC_EXT.test(name)) {
     if (st.size > 50 * 1024 * 1024) throw new Error(name + ' is larger than 50 MB');
@@ -787,12 +894,13 @@ app.whenReady().then(async () => {
   registerIpc();
   createWindow();
   if (!hw) detectHardware().catch((e) => log.add('error', 'Hardware detection failed: ' + e.message));
+  if (system.status().ultra) system.ultraOff().catch(() => {}); // OLLM closed during Ultra focus: unfreeze everything
   if (system.status().focus) system.focusOff().catch(() => {}); // OLLM closed while Focus mode was on: restore every program's priority
   extensions.startEnabled();
   if (settings.get('localApiEnabled')) localApi.start(settings.get('localApiPort')).catch((e) => log.add('error', 'Local API: ' + e.message));
   // End-to-end tests drive the real window (development builds only; never in the installed app).
   if (process.env.OLLM_E2E && !app.isPackaged) win.webContents.once('did-finish-load', () => require(path.resolve(process.env.OLLM_E2E))({ win, app, DATA, models, engine, settings }).then((code) => app.exit(code || 0), (e) => { console.error('E2E FAILED', e); app.exit(1); }));
-  if (settings.get('checkUpdatesOnStart') && app.isPackaged) setTimeout(() => checkUpdates().then((r) => r.available && send('update:available', r)).catch(() => {}), 15000);
+  if (settings.get('checkUpdatesOnStart') && app.isPackaged && !settings.get('offline')) setTimeout(() => checkUpdates().then((r) => r.available && send('update:available', r)).catch(() => {}), 15000);
 });
 
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
@@ -810,7 +918,7 @@ app.on('before-quit', (e) => {
   system.focusOff().catch(() => {});
   localApi.stop();
   speech.stopListening();
-  engine.stopAll().finally(() => app.quit());
+  Promise.all([engine.stopAll(), system.status().ultra ? system.ultraOff().catch(() => {}) : null]).finally(() => app.quit());
 });
 app.on('window-all-closed', () => app.quit());
 

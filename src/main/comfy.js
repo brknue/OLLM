@@ -103,6 +103,85 @@ function blueprintToApi(bp, objectInfo, values) {
   return { api, outs };
 }
 
+// Expands a full workflow template (saved by ComfyUI's UI, possibly with nested subgraphs) into API
+// format. Widget values are matched to inputs using GET /object_info. overrides(node) may return
+// input values to replace (for example the image of a LoadImage node).
+const SKIP = new Set(['Note', 'MarkdownNote']); // preview nodes stay: some pass their image on
+const UI_WIDGETS = new Set(['LOAD_3D', 'COLOR']); // custom types the UI stores as widget values
+const LINK_ONLY = (t) => typeof t === 'string' && /^[A-Z][A-Z0-9_,]*$/.test(t) && !['INT', 'FLOAT', 'STRING', 'BOOLEAN', 'COMBO'].includes(t) && !t.startsWith('COMFY_') && !UI_WIDGETS.has(t);
+function widgetValues(n, info) {
+  const spec = { ...(info.input.required || {}), ...(info.input.optional || {}) };
+  const vals = (n.widgets_values || []).slice();
+  const out = {};
+  let k = 0;
+  const take = (name, s) => {
+    if (k >= vals.length) return;
+    out[name] = vals[k++];
+    if (s && s[1] && s[1].control_after_generate) k++;
+    if (s && s[0] === 'COMFY_DYNAMICCOMBO_V3') {
+      const opt = (s[1].options || []).find((o) => o.key === out[name]);
+      if (opt) for (const [sub, ss] of Object.entries({ ...((opt.inputs || {}).required || {}), ...((opt.inputs || {}).optional || {}) })) if (!LINK_ONLY(ss[0])) take(name + '.' + sub, ss);
+    }
+  };
+  if (Array.isArray(n.widgets_values)) for (const [name, s] of Object.entries(spec)) if (!LINK_ONLY(Array.isArray(s[0]) ? 'COMBO' : s[0])) take(name, s);
+  return out;
+}
+function templateToApi(tpl, objectInfo, overrides = () => null, enable = []) {
+  const on = new Set(enable.map(String));
+  const defs = new Map(((tpl.definitions && tpl.definitions.subgraphs) || []).map((s) => [s.id, s]));
+  const api = {};
+  const pending = []; // [nodeKey, inputName, ref] where ref may point at a subgraph output
+  const sgOut = new Map(); // "<instanceKey>" -> [[key, slot] per output slot]
+  const passthrough = new Map(); // reroute key -> ref
+  const linkMapOf = (links) => new Map((links || []).map((l) => (Array.isArray(l) ? [l[0], { origin_id: l[1], origin_slot: l[2], target_id: l[3], target_slot: l[4] }] : [l.id, l])));
+  function flatten(nodes, links, prefix, sgInputs) {
+    const lm = linkMapOf(links);
+    const ref = (linkId) => {
+      const l = lm.get(linkId);
+      if (!l) return undefined;
+      if (l.origin_id === -10) return sgInputs ? sgInputs[l.origin_slot] : undefined;
+      return { key: prefix + l.origin_id, slot: l.origin_slot };
+    };
+    for (const n of nodes) {
+      const key = prefix + n.id;
+      if (SKIP.has(n.type) || ((n.mode === 2 || n.mode === 4) && !on.has(String(key)))) continue;
+      if (n.type === 'Reroute') { const inp = (n.inputs || [])[0]; if (inp && inp.link != null) passthrough.set(key, ref(inp.link)); continue; }
+      const def = defs.get(n.type);
+      if (def) {
+        // A subgraph instance: its inputs come from this node's links or widget values.
+        const wv = (n.widgets_values || []).slice(); let wi = 0;
+        const byName = {};
+        for (const inp of n.inputs || []) { if (inp.link != null) byName[inp.name] = ref(inp.link); else if (inp.widget) byName[inp.name] = wv[wi++]; }
+        const inner = (def.inputs || []).map((i) => byName[i.name]);
+        flatten(def.nodes, def.links, key + ':', inner);
+        const outs = [];
+        for (const l of linkMapOf(def.links).values()) if (l.target_id === -20) outs[l.target_slot] = { key: key + ':' + l.origin_id, slot: l.origin_slot };
+        sgOut.set(key, outs);
+        continue;
+      }
+      const info = objectInfo[n.type];
+      if (!info) throw new Error('ComfyUI is missing the node ' + n.type);
+      const inputs = widgetValues(n, info);
+      for (const inp of n.inputs || []) if (inp.link != null) { const r = ref(inp.link); if (r !== undefined) pending.push([key, inp.name, r]); }
+      Object.assign(inputs, overrides(n, inputs) || {});
+      api[key] = { class_type: n.type, inputs };
+    }
+  }
+  flatten(tpl.nodes || [], tpl.links || [], '', null);
+  // Resolve references to subgraph outputs and reroutes into real [nodeId, slot] pairs.
+  const resolve = (r, depth = 0) => {
+    if (!r || typeof r !== 'object' || Array.isArray(r) || depth > 20) return r;
+    if (passthrough.has(r.key)) return resolve(passthrough.get(r.key), depth + 1);
+    if (sgOut.has(r.key)) return resolve(sgOut.get(r.key)[r.slot], depth + 1);
+    return [r.key, r.slot];
+  };
+  for (const [key, name, r] of pending) if (api[key]) { const v = resolve(r); if (Array.isArray(v) && !api[v[0]]) delete api[key].inputs[name]; else api[key].inputs[name] = v; }
+  // Drop nodes whose required link inputs point at skipped nodes (outputs nobody needs).
+  return api;
+}
+
+function listFiles(dir) { const out = []; const walk = (d) => { let es = []; try { es = fs.readdirSync(d, { withFileTypes: true }); } catch { return; } for (const e of es) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else out.push(p); } }; walk(dir); return out; }
+
 class Comfy {
   constructor({ dir, media, log, idleMinutes = 10 }) { Object.assign(this, { dir, media, log, idleMinutes }); this.proc = null; this.port = 0; this.starting = null; this.busy = false; this.timer = null; }
 
@@ -181,12 +260,13 @@ class Comfy {
   // Runs one feature on an input file; saves the outputs into outDir. Returns { files }.
   async run(id, file, opts = {}, { outDir, signal } = {}) {
     const feat = C.features.find((x) => x.id === id);
-    if (!feat || (!WORKFLOWS[id] && !feat.blueprint)) throw new Error('Unknown ComfyUI tool');
+    if (!feat || (!WORKFLOWS[id] && !feat.blueprint && !feat.template)) throw new Error('Unknown ComfyUI tool');
     if (!this.featureReady(id)) throw new Error('This ComfyUI tool is not installed yet');
     if (this.busy) throw new Error('ComfyUI is busy with another job');
     this.busy = true; clearTimeout(this.timer);
     try {
       const port = await this._ensure();
+      const before = new Set(listFiles(path.join(this.dir, 'output')));
       const inp = await this._upload(port, file);
       const uploaded = [inp];
       let prompt;
@@ -200,6 +280,11 @@ class Comfy {
         prompt = { ...api, 9001: { class_type: 'LoadImage', inputs: { image: inp } }, 9002: { class_type: 'LoadVideo', inputs: { file: vid } },
           9003: { class_type: 'GetVideoComponents', inputs: { video: ['9002', 0] } }, 9004: { class_type: 'CreateVideo', inputs: { images: final, fps: ['9003', 2] } },
           9005: { class_type: 'SaveVideo', inputs: { video: ['9004', 0], filename_prefix: 'ollm-' + id, format: 'auto', 'format.codec': 'auto' } } };
+      } else if (feat.template) {
+        // Built from ComfyUI's own installed workflow template for this model.
+        const tpl = JSON.parse(fs.readFileSync(path.join(this.root(), 'python_embeded', 'Lib', 'site-packages', 'comfyui_workflow_templates_json', 'templates', feat.template), 'utf8'));
+        const info = await (await fetch(`http://127.0.0.1:${port}/object_info`)).json();
+        prompt = templateToApi(tpl, info, (n) => (n.type === 'LoadImage' ? { image: inp } : /^Save/.test(n.type) ? { filename_prefix: 'ollm-' + id } : null), feat.enable || []);
       } else prompt = WORKFLOWS[id](inp, opts);
       const r = await fetch(`http://127.0.0.1:${port}/prompt`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt, client_id: 'ollm' }) });
       const j = await r.json();
@@ -220,12 +305,11 @@ class Comfy {
         throw new Error('ComfyUI could not finish: ' + (err ? String(err[1].exception_message || '').trim().slice(0, 300) : 'unknown error'));
       }
       fs.mkdirSync(outDir, { recursive: true });
+      // Every file the run saved (images, videos, 3D models) is moved to the studio folder.
       const files = [];
-      for (const o of Object.values(h.outputs || {})) for (const im of o.images || []) {
-        if (im.type !== 'output') continue;
-        const src = path.join(this.dir, 'output', im.subfolder || '', im.filename);
-        if (!fs.existsSync(src)) continue;
-        const dest = path.join(outDir, `${id}-${new Date().toISOString().replace(/[:.]/g, '-')}-${path.basename(im.filename)}`);
+      for (const src of listFiles(path.join(this.dir, 'output'))) {
+        if (before.has(src)) continue;
+        const dest = path.join(outDir, `${id}-${new Date().toISOString().replace(/[:.]/g, '-')}-${path.basename(src)}`);
         fs.renameSync(src, dest); files.push(dest);
       }
       for (const u of uploaded) fs.rmSync(path.join(this.dir, 'input', u), { force: true });
@@ -236,4 +320,4 @@ class Comfy {
   }
 }
 
-module.exports = { Comfy, WORKFLOWS, blueprintToApi };
+module.exports = { Comfy, WORKFLOWS, blueprintToApi, templateToApi };

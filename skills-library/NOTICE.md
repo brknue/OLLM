@@ -1,6 +1,6 @@
 # Skill library attribution
 
-Every skill in this folder names its exact source file (pinned to a commit) and license in its own SKILL.md header. All are MIT or Apache-2.0 licensed. This list repeats each skill's copyright line, as those licenses require.
+Every skill in this folder names its exact source file (pinned to a commit) and license in its own SKILL.md header. All are MIT, ISC or Apache-2.0 licensed. This list repeats each skill's copyright line, as those licenses require.
 
 ## MIT, Copyright (c) 2024 Seth Hobson (wshobson/agents)
 
@@ -18,6 +18,22 @@ adversarial-reviewer, agent-protocol, ai-decision-authority, api-test-suite-buil
 
 osint-methodology, source-assessment, domain-investigation, competing-hypotheses, confidence-levels, control-coverage-mapping, devils-advocacy, feedback-loops, hash-investigation, intelligence-sharing, intelligence-writing, ioc-export, ip-investigation, key-assumptions-check, kql-writing, likelihood-language, maturity-assessment, sigma-writing, sops, stakeholder-management, stix-bundle, structured-analytic-techniques, threat-assessment, tlp-guide, writing-assessments, yara-writing
 
+## MIT, Copyright (c) Microsoft Corporation. (microsoft/skills)
+
+aks-known-issues, azure-advisor, azure-advisor-actionability, azure-ai-agents-persistent-dotnet, azure-ai-document-intelligence-dotnet, azure-ai-openai-dotnet, azure-ai-projects-dotnet, azure-ai-voicelive-dotnet, azure-eventgrid-dotnet, azure-eventhub-dotnet, azure-identity-dotnet, azure-maps-search-dotnet, azure-mgmt-apicenter-dotnet, azure-mgmt-applicationinsights-dotnet, azure-mgmt-arizeaiobservabilityeval-dotnet, azure-mgmt-botservice-dotnet, azure-mgmt-fabric-dotnet, azure-mgmt-mongodbatlas-dotnet, azure-mgmt-weightsandbiases-dotnet, azure-resource-manager-durabletask-dotnet, azure-resource-manager-mysql-dotnet, azure-resource-manager-playwright-dotnet, azure-resource-manager-postgresql-dotnet, azure-resource-manager-redis-dotnet, azure-security-keyvault-keys-dotnet
+
+## MIT, Copyright (c) 2026 Pawel Huryn (phuryn/pm-skills)
+
+intended-vs-implemented, shipping-artifacts, sql-queries, brainstorm-okrs, create-prd, dummy-dataset, job-stories, live-polls, live-qa, outcome-roadmap, pre-mortem, prioritization-frameworks, release-notes, retro, sprint-plan, stakeholder-map, summarize-meeting, test-scenarios, user-stories, wwas, beachhead-segment, competitive-battlecard, gtm-motions, gtm-strategy, ideal-customer-profile
+
+## MIT, Copyright (c) 2026 fal.ai (fal-ai-community/skills)
+
+branded-graphics, character-sheet, ecommerce-product-photography, fal-audio-generation, fal-gamedev, fal-media, fal-motion-graphics, fal-redesign, fal-regenerate-3d, fal-script-writer, fal-shot-craft, fal-video-generation, fal-video-production, game-asset-production, h3-cinematic-prompter, localize-and-repurpose, model-routing, photo-editing, product-ad-campaign, reels-creator, storyboard-to-short-film, video-compositing, wrap-it-up
+
+## Apache-2.0, Copyright (c) "Licensor" shall mean the copyright owner or entity authorized by (getsentry/skills)
+
+blog-writing-guide, browse-local-sentry, code-review, code-simplifier, commit, create-branch, doc-coauthoring, document-api-endpoint, find-bugs, pr-link-issue, pr-screenshots, pr-writer, presentation-creator, secret-serialization, sred-work-summary, triage-frontend-issues, typing-exclusion-worker
+
 ## MIT, Copyright (c) 2025 Jesse Vincent (obra/superpowers)
 
 systematic-debugging, verification-before-completion, test-driven-development, brainstorming, writing-plans, requesting-code-review, dispatching-parallel-agents, executing-plans, finishing-a-development-branch, receiving-code-review, using-git-worktrees
@@ -26,9 +42,29 @@ systematic-debugging, verification-before-completion, test-driven-development, b
 
 adaptyv, bgpt-paper-search, consciousness-council, dhdna-profiler, folklore-variant-evidence, molecular-dynamics, paperzilla, scikit-bio, tiledbvcf, umap-learn
 
+## Apache-2.0, Copyright (c) anthropics (anthropics/skills)
+
+academy-guide, algorithmic-art, canvas-design, discernment-nudge, frontend-design, internal-comms, mcp-builder, pdf, slack-gif-creator, theme-factory
+
+## Apache-2.0, Copyright (c) "Licensor" shall mean the copyright owner or entity authorized by (huggingface/skills)
+
+hf-share-trace, hf-space-static, hf-jobs, hf-sandbox, hf-cloud-aws-context-discovery, hf-cloud-sagemaker-deployment-planner, hf-mem, huggingface-datasets, huggingface-papers, trl-training
+
 ## MIT, Copyright (c) 2026 Bri Russell (briiirussell/cybersecurity-skills)
 
 osint-recon, personal-opsec, ai-risk-management, csf-mapping, disk-forensics, recon, siem-detection, threat-modeling, vuln-research
+
+## Apache-2.0, Copyright (c) "Licensor" shall mean the copyright owner or entity authorized by (cloudflare/skills)
+
+artifacts, cloudflare-app-bootstrap, k2, nextjs-on-cloudflare, programmable-flow-protection, sandbox-migrate-to-next, sandbox-stable, web-perf, workers-profiling
+
+## MIT, Copyright (c) 2025-present 650 Industries, Inc. (aka Expo) (expo/skills)
+
+eas-hosting, eas-update, expo-animation, expo-dev-client, expo-dom, expo-native-ui, expo-overview, expo-project-structure, expo-router
+
+## MIT, Copyright (c) 2026 MiniMax (MiniMax-AI/skills)
+
+color-font-skill, design-style-skill, slide-making-skill, buddy-sings, minimax-multimodal-toolkit, minimax-music-gen, minimax-music-playlist, shader-dev, vision-analysis
 
 ## MIT, Copyright (c) BuildWithClaude Community (plugin all-skills in davepoon/buildwithclaude)
 
@@ -50,9 +86,33 @@ ocr-grammar-fixer, podcast-metadata-specialist, podcast-transcriber, audio-quali
 
 typescript-expert, python-expert, php-developer, rust-expert, java-developer, ruby-expert, golang-expert, cpp-engineer
 
+## Apache-2.0, Copyright (c) "Licensor" shall mean the copyright owner or entity authorized by (google-labs-code/stitch-skills)
+
+react-vite-dashboard, remotion, stitch-code-to-design, design-md, enhance-prompt, site-md, stitch-loop, taste-design
+
+## MIT, Copyright (c) 2018-2025 Stichting DuckDB Foundation (duckdb/duckdb-skills)
+
+attach-db, convert-file, duckdb-docs, query, read-file, read-memories, s3-explore, spatial
+
+## MIT, Copyright (c) 2026 GreenSock (greensock/gsap-skills)
+
+gsap-core, gsap-frameworks, gsap-performance, gsap-plugins, gsap-react, gsap-scrolltrigger, gsap-timeline, gsap-utils
+
 ## MIT, Copyright (c) BuildWithClaude Community (plugin agents-development-architecture in davepoon/buildwithclaude)
 
 nextjs-app-router-developer, wordpress-developer, laravel-vue-developer, react-performance-optimization, directus-developer, drupal-developer, backend-architect
+
+## Apache-2.0, Copyright (c) openai (openai/skills)
+
+cli-creator, cloudflare-deploy, define-goal, linear, playwright-interactive, security-best-practices, yeet
+
+## MIT, Copyright (c) 2025 Corey Haines (coreyhaines31/marketingskills)
+
+co-marketing, community-marketing, content-strategy, popups, product-marketing, schema, signup
+
+## MIT, Copyright (c) 2024–2025 Stripe (stripe/ai)
+
+connect-required-verification-information, metronome, stripe-docs, stripe-implementation-planner, stripe-pay, stripe-projects
 
 ## MIT, Copyright (c) BuildWithClaude Community (plugin agents-research in davepoon/buildwithclaude)
 
@@ -74,6 +134,18 @@ server-components, auth-patterns, server-actions, route-handlers
 
 review-agent, mcp-security-auditor, mcp-server-architect, mcp-testing-engineer
 
+## MIT, Copyright (c) openai (openai/skills)
+
+notion-knowledge-capture, notion-meeting-intelligence, notion-research-documentation, notion-spec-to-implementation
+
+## MIT, Copyright (c) 2026 Callstack Incubator (callstackincubator/agent-skills)
+
+validate-skills, create-react-native-library, assess-react-native-migration, writing-user-docs
+
+## MIT, Copyright (c) 2025 Sanity (sanity-io/agent-toolkit)
+
+portable-text-conversion, portable-text-serialization, sanity-form-component-suspense, sanity-singletons
+
 ## MIT, Copyright (c) Santhosh Gandhi (plugin venture-capital-intelligence in davepoon/buildwithclaude)
 
 explain-equity-terms, soft-screening-startup, analyze-pitch-deck
@@ -90,6 +162,10 @@ ralph-review-trio, opus-reviewer, sonnet-reviewer
 
 mcp-registry-navigator, project-supervisor-orchestrator, mcp-deployment-orchestrator
 
+## MIT, Copyright (c) 2026 Vercel, Inc. (vercel-labs/skills)
+
+pr-labeling, triage, find-skills
+
 ## MIT, Copyright (c) BuildWithClaude Community (plugin agents-specialized-domains in davepoon/buildwithclaude)
 
 report-generator, moc-agent
@@ -105,6 +181,10 @@ social-media-copywriter, social-media-clip-creator
 ## MIT, Copyright (c) BuildWithClaude Community (plugin agents-infrastructure-operations in davepoon/buildwithclaude)
 
 database-optimization, devops-troubleshooter
+
+## MIT, Copyright (c) 2025 Mengxin Zhu (zxkane/aws-skills)
+
+aws-cost-operations, aws-mcp-setup
 
 ## MIT, Copyright (c) 2026 assafkip (assafkip/investigators-copilot); itself adapted from jamditis/claude-skills-journalism (MIT)
 
@@ -181,3 +261,11 @@ ag2-architect
 ## MIT, Copyright (c) BuildWithClaude Community (plugin all-agents in davepoon/buildwithclaude)
 
 arbitrage-bot
+
+## Apache-2.0, Copyright (c) "Licensor" shall mean the copyright owner or entity authorized by (google-gemini/gemini-skills)
+
+genie-4-live-world
+
+## MIT, Copyright (c) 2025 Context Engineering Agent Skills Contributors (muratcankoylan/Agent-Skills-for-Context-Engineering)
+
+comprehensive-research-agent
