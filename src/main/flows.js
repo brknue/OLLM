@@ -718,6 +718,7 @@ class Flows {
     const awake = ctx.sleep && this.keepAwake ? this.keepAwake() : null; // Sleep mode: the PC must not go to sleep mid-run
     const ac = new AbortController(); this.aborts.set(id, ac);
     const byId = new Map(f.nodes.map((n) => [n.id, n]));
+    const skipped = [], maxSkips = Math.floor(f.nodes.filter((n) => ['agent', 'search', 'fetch'].includes(n.type)).length / 3); // none for small workflows
     const { forward, loops } = classify2(f.nodes, f.edges);
     const inOf = (nid) => forward.filter((e) => e.to === nid);
     // Steps reached only through a loop wait ("dormant") until an If step sends work to them.
@@ -761,7 +762,19 @@ class Flows {
           return this._step({ ...n, instructions: `${n.instructions || ''}\n\nError fixer note (the last attempt failed with: ${fix.error}): ${fix.note}`, fallbackAgent: fix.asAgent }, inputs, { task: ask, ctx, target: fix.asAgent && !target ? this._target({ type: 'agent', cap: 'reasoning', model: 'local' }, ctx, ask) : target, signal: ac.signal, round: s.runs, onStep: report });
         })
         .then((r) => { s.out = r.text; if (n.type === 'decision') choice.set(n.id, r.choice); s.state = 'done'; })
-        .catch((e) => { s.state = 'error'; if (!failure) failure = e; ac.abort(); })
+        .catch((e) => {
+          // One research or agent step that still fails after the fixer does not stop the whole workflow:
+          // it is skipped with a note the next steps can see, unless too many steps fail (a real problem).
+          const why = String(e.message || e).replace(/^"[^"]*" failed: /, '').slice(0, 200);
+          const softOk = !ac.signal.aborted && ['agent', 'search', 'fetch'].includes(n.type) && !ctx.finalIds.has(n.id) && skipped.length < maxSkips && !/^Stopped|No local model is installed/.test(why)
+            && !skipped.some((x) => x.why === why); // the same error twice is a real problem, not a one-off
+          if (!softOk) { s.state = 'error'; if (!failure) failure = e; ac.abort(); return; }
+          skipped.push({ label: n.label, why });
+          s.out = `(The step "${n.label}" could not finish (${why}) and was skipped. Continue with the other material and say clearly what is missing because of it.)`;
+          s.state = 'done';
+          this.log.add('automation', `Skipped "${n.label}" after the error fixer could not save it: ${why}`);
+          report({ node: n.id, state: 'done', result: s.out, error: null, warning: why, round: s.runs });
+        })
         .finally(() => { if (isLocal) localBusy--; running.delete(n.id); });
       running.set(n.id, p);
     };
@@ -828,9 +841,10 @@ class Flows {
       if (ac.signal.aborted) throw new Error('Stopped');
       const ans = st.get('answer');
       if (ans.state !== 'done') throw new Error('The workflow ended without reaching "Back to you" (check the If-step branches)');
+      if (skipped.length) ans.out = `${ans.out}\n\n---\n**Note:** ${skipped.length === 1 ? 'one step' : skipped.length + ' steps'} could not finish and ${skipped.length === 1 ? 'was' : 'were'} skipped, so this result may be incomplete: ${skipped.map((x) => `${x.label} (${x.why})`).join('; ')}.`;
       this._saveRun(id, steps, ans.out);
       if (awake) awake();
-      return { result: ans.out, steps: Object.fromEntries([...st].map(([k, v]) => [k, v.out])) };
+      return { result: ans.out, skipped, steps: Object.fromEntries([...st].map(([k, v]) => [k, v.out])) };
     } catch (e) {
       await Promise.allSettled(running.values());
       this._saveRun(id, steps, null);

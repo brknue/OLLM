@@ -98,7 +98,9 @@ class Assistant {
   // needVision: load the vision projector (which costs video memory) only when images are present.
   async localServer(entry, role = 'chat', needVision = false, { parallel = 1, ctx: ctxWanted = 0 } = {}) {
     const s = this.settings.get();
-    const hw = this.hwRef();
+    // First run (or after Clear OLLM) the hardware may not be detected yet: detect it now instead of failing.
+    const hw = this.hwRef() || (this.detectHw ? await this.detectHw() : null);
+    if (!hw) throw new Error('Hardware not detected yet: open Models once and try again');
     let backend = s.backend || hardware.pickBackend(hw);
     const plan = hardware.plan(hw, s.profile, entry.size, s.custom);
     if (ctxWanted > plan.ctx && role === 'chat') plan.ctx = Math.min(ctxWanted, 32768); // slow workflow levels need longer answers
@@ -190,7 +192,7 @@ class Assistant {
         let msgs = messages;
         for (let attempt = 0; ; attempt++) {
           const promptTok = promptTokens(msgs, tools);
-          if (promptTok > ctxTok - 768 && attempt < 4) { msgs = shrinkMessages(msgs, Math.floor((ctxTok - 1024) * 0.85)); this.log.add('engine', 'Shortened a prompt to fit the model\'s context'); }
+          if (promptTok > ctxTok * 0.7 && attempt < 4) { msgs = shrinkMessages(msgs, Math.floor(ctxTok * 0.6)); this.log.add('engine', 'Shortened a prompt to fit the model\'s context'); }
           const room = Math.max(256, ctxTok - promptTokens(msgs, tools) - 64);
           const p = { ...params, max_tokens: Math.min(params.max_tokens || room, room) };
           try {

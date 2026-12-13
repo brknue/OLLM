@@ -1355,3 +1355,26 @@ test('Ultra panic deletes folders OLLM made, never a user folder of the same nam
   assert.ok(!targets.includes(path.resolve(project)));
   fs.rmSync(t, { recursive: true, force: true });
 });
+
+test('a failing research step is skipped with a note instead of stopping the whole workflow', async () => {
+  const { fl } = stubFlows({ reply: async (m) => {
+    const sys = m[0].content;
+    if (/fix failures|diagnos/i.test(sys)) return JSON.stringify({ fixable: true, instruction: 'Try again.' });
+    const role = (/You are the (.+?) in/.exec(sys) || [])[1];
+    if (role === 'Researcher B') throw new Error('engine fell over');
+    return `[${role}] ` + (role === 'Writer' && /could not finish/.test(m[m.length - 1].content) ? 'noted gap' : 'ok');
+  } });
+  const f = fl.create('Resilient');
+  const wf = flowsMod.repair({ nodes: [{ id: 'a', label: 'Researcher A', role: 'Researcher A' }, { id: 'b', label: 'Researcher B', role: 'Researcher B' }, { id: 'c', label: 'Researcher C', role: 'Researcher C' }, { id: 'w', label: 'Writer', role: 'Writer' }],
+    edges: [{ from: 'human', to: 'a' }, { from: 'human', to: 'b' }, { from: 'human', to: 'c' }, { from: 'a', to: 'w' }, { from: 'b', to: 'w' }, { from: 'c', to: 'w' }, { from: 'w', to: 'answer' }] }, {});
+  fl.save({ ...fl.get(f.id), prompt: 'Research', speed: 'rabbit', nodes: wf.nodes, edges: wf.edges });
+  const r = await fl.run(f.id);
+  assert.match(r.result, /noted gap/);
+  assert.match(r.result, /Researcher B \(engine fell over\)/);
+  assert.equal(r.skipped.length, 1);
+  // A small workflow (or the final writer) still fails loudly.
+  const { fl: fl2 } = stubFlows({ reply: async () => { throw new Error('engine fell over'); } });
+  const g = fl2.create('Small'); const w2 = flowsMod.repair({ nodes: [{ id: 'a', label: 'Writer', role: 'Writer' }], edges: [] }, {});
+  fl2.save({ ...fl2.get(g.id), prompt: 'Write', speed: 'rabbit', nodes: w2.nodes, edges: w2.edges });
+  await assert.rejects(fl2.run(g.id), /engine fell over/);
+});

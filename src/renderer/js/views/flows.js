@@ -329,7 +329,7 @@ export function create(tab, app) {
     for (const c of ['running', 'done', 'error', 'waiting', 'skipped']) e.classList.toggle(c, !!s && s.state === c);
     let tag = e.querySelector('.fnode-time');
     const round = s && s.round > 1 ? ` · round ${s.round}` : '';
-    const txt = s ? (s.state === 'running' ? (s.progress || 'working…') + round : s.state === 'done' ? (s.choice ? s.choice.toUpperCase() + ' · ' : '') + (s.ms != null ? (s.ms / 1000).toFixed(1) + ' s' : 'done') + round : s.state === 'error' ? 'failed' : s.state === 'skipped' ? 'skipped' : s.state === 'waiting' ? 'waiting' : '') : '';
+    const txt = s ? (s.state === 'running' ? (s.progress || 'working…') + round : s.state === 'done' ? (s.warning ? 'skipped after an error' : (s.choice ? s.choice.toUpperCase() + ' · ' : '') + (s.ms != null ? (s.ms / 1000).toFixed(1) + ' s' : 'done') + round) : s.state === 'error' ? 'failed' : s.state === 'skipped' ? 'skipped' : s.state === 'waiting' ? 'waiting' : '') : '';
     if (!tag) { tag = h('div.fnode-time'); e.append(tag); }
     tag.textContent = txt;
     drawEdges();
@@ -487,7 +487,7 @@ export function create(tab, app) {
       parts.push(h('div.row', btn('Delete step', deleteSelected, { danger: true, small: true }), btn('Duplicate', () => duplicate(n), { small: true })));
     }
     if (s && s.state !== 'waiting') parts.push(h('h4', s.state === 'error' ? 'Error' : s.state === 'running' ? 'Working…' : s.state === 'skipped' ? 'Skipped (its branch was not taken)' : 'Result' + (s.model ? ' · ' + s.model : '') + (s.ms != null ? ' · ' + (s.ms / 1000).toFixed(1) + ' s' : '') + (s.round > 1 ? ' · round ' + s.round : '')),
-      s.choice ? h('p', h('strong', 'Answer: ' + s.choice), s.note ? ' (' + s.note + ')' : '') : null, s.error ? h('p.badge.bad', s.error) : s.result ? markdown(s.result) : null);
+      s.choice ? h('p', h('strong', 'Answer: ' + s.choice), s.note ? ' (' + s.note + ')' : '') : null, s.error ? h('p.badge.bad', s.error) : s.warning ? h('p.badge.warn', 'Skipped after an error: ' + s.warning) : s.result ? markdown(s.result) : null);
     side.replaceChildren(...parts.filter(Boolean));
   }
   function drawStatus() {

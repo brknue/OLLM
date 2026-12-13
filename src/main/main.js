@@ -108,7 +108,7 @@ function confirm(req) {
   });
 }
 
-const assistant = new Assistant({ extensions, settings, engine, models, router, keys, usage, memory, kb, research, chats, log, hwRef: () => hw, historyDir: P('history'), confirm });
+const assistant = new Assistant({ extensions, settings, engine, models, router, keys, usage, memory, kb, research, chats, log, hwRef: () => hw, detectHw: () => detectHardware(), historyDir: P('history'), confirm });
 
 const { Flows } = require('./flows');
 const flows = new Flows({ dir: DATA, assistant, research, settings, keys, models, extensions, log, hwRef: () => hw,
@@ -152,7 +152,8 @@ assistant.onControl = (runId) => {
   try { globalShortcut.register('Control+Alt+X', () => { assistant.stopAll(); log.add('security', 'Control PC stopped with Ctrl+Alt+X'); }); } catch { /* taken */ }
 };
 assistant.cadDir = P('studio');
-assistant.agentDir = path.join(app.getPath('documents'), 'OLLM');
+// Development test runs keep agent files in their own temp data folder, never in the user's Documents.
+assistant.agentDir = process.env.OLLM_E2E && !app.isPackaged ? path.join(DATA, 'documents') : path.join(app.getPath('documents'), 'OLLM');
 markOwnFolder(assistant.agentDir);
 flows.brain = brain;
 const automation = new Automation({ dir: DATA, assistant, research, extensions, chats, log, notify: (title, body) => { if (Notification.isSupported()) new Notification({ title, body }).show(); send('models:changed'); } });
@@ -496,7 +497,7 @@ function registerIpc() {
   handle('flows:setOpen', (ids) => flows.setOpen(Array.isArray(ids) ? ids.map((x) => str(x, 20)) : []));
   handle('flows:check', async (prompt) => { if (!hw) await detectHardware(); return flows.check(str(String(prompt || ''), 20000), hw); });
   handle('flows:plan', (id) => flows.plan(str(id, 20), { onStep: (e) => send('flows:event', { id, ...e }) }));
-  handle('flows:run', (id, input) => flows.run(str(id, 20), str(String(input || ''), 20000), { onStep: (e) => send('flows:event', { id, ...e }) }));
+  handle('flows:run', async (id, input) => { if (!hw) await detectHardware(); return flows.run(str(id, 20), str(String(input || ''), 20000), { onStep: (e) => send('flows:event', { id, ...e }) }); });
   handle('flows:stop', (id) => flows.stop(str(id, 20)));
   handle('brain:graph', () => brain.graph());
   handle('brain:node', (id) => brain.node(str(id, 40)));

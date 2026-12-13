@@ -2,6 +2,17 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [0.8.1] - 2026-12-13
+
+### Fixed
+- **Workflows keep going when one step fails.** Before, a single step that still failed after the error fixer stopped the whole workflow, including the steps running next to it. Now that step is skipped with a note the next steps can see, and the result says what is missing. The workflow still stops when more than a third of its steps fail or the same error repeats (a real problem, such as no model).
+- Answers keep at least about a third of the model's context free, so long research steps are not cut off mid-answer.
+- A workflow started before OLLM had detected the PC's hardware (first start, or after Clear OLLM) failed every step with "Cannot read properties of null".
+- Development test runs no longer write into the user's Documents\OLLM folder.
+
+### Tested
+- A 13-step research workflow (4 parallel web researchers with tools, Mid speed, Restrictionless) on Qwen3.5 9B with an 8192-token context ran to the end in 37 minutes with no errors (`test/e2e/workflow-stress.e2e.js`).
+
 ## [0.8.0] - 2026-12-13
 
 ### Added
