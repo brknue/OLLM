@@ -1378,3 +1378,37 @@ test('a failing research step is skipped with a note instead of stopping the who
   fl2.save({ ...fl2.get(g.id), prompt: 'Write', speed: 'rabbit', nodes: w2.nodes, edges: w2.edges });
   await assert.rejects(fl2.run(g.id), /engine fell over/);
 });
+
+test('Incognito: idle chats are forgotten after 32 hours, files are written without undo copies, nothing is remembered', async () => {
+  const { Assistant } = require('../src/main/assistant.js');
+  const a = new Assistant({ settings: { get: () => ({}) }, log: { add() {} } });
+  const now = Date.now();
+  a.privateConvs.set('old', { messages: {}, lastUsed: now - 33 * 3600e3 });
+  a.privateConvs.set('fresh', { messages: {}, lastUsed: now - 3600e3 });
+  a.privateConvs.set('busy', { messages: {}, lastUsed: now - 40 * 3600e3 });
+  a.runs.set('r1', { req: { privateId: 'busy' } });
+  assert.deepEqual(a.wipeIdleIncognito(32 * 3600e3, now), ['old']);
+  assert.ok(a.privateConvs.has('fresh') && a.privateConvs.has('busy'));
+  const { ToolRunner } = require('../src/main/tools.js');
+  const ws = tmp();
+  const t = new ToolRunner({ workspaces: [ws], policy: policyFor('full'), log: { add() {} }, historyDir: null, confirm: async () => true, memory: null });
+  await t.call('write_file', { path: path.join(ws, 'a.txt'), content: 'hi' });
+  assert.equal(fs.readFileSync(path.join(ws, 'a.txt'), 'utf8'), 'hi');
+  assert.equal(t.changes[0].backup, null);
+  assert.match(await t._remember({ text: 'secret' }), /Incognito/);
+});
+
+test('thinking-loop detection and recommended sampling per model family', () => {
+  const { looping, samplingFor } = require('../src/main/assistant.js');
+  const loop = 'Let me think about this. ' + 'The user wants one word. I should answer with one fruit. Wait, let me reconsider the question again. '.repeat(30);
+  assert.equal(looping(loop), true);
+  const fine = Array.from({ length: 60 }, (_, i) => `Step ${i}: the value of x${i} is ${i * 7} so the sum grows to ${i * i}.`).join(' ');
+  assert.equal(looping(fine), false);
+  assert.equal(looping('short'), false);
+  const dither = 'So the answer is 2. ' + Array.from({ length: 8 }, (_, i) => `Wait, maybe it is a trick ${i}? No. Okay, I'll go with 2. ` + 'Some other thoughts about apples and fruit and eating them slowly. '.repeat(3)).join('');
+  assert.equal(looping(dither), true);
+  assert.equal(samplingFor({ family: 'Qwen3.5', tasks: ['chat'] }).presence_penalty, 1.5);
+  assert.equal(samplingFor({ family: 'Qwen3.5', tasks: ['chat'] }, false).top_p, 0.8);
+  assert.equal(samplingFor({ family: 'Ornith', tasks: ['code'] }, undefined, 0.7).temperature, 0.7);
+  assert.equal(samplingFor({ family: 'Gemma 4', tasks: ['chat'] }).top_k, 64);
+});

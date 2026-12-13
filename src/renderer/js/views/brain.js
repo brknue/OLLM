@@ -14,7 +14,7 @@ function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${(n 
 export function create(tab, app) {
   const el = h('section.brain');
   const graphEl = h('div.brain-graph');
-  const emptyEl = h('div.brain-empty', h('strong', 'Your second brain is empty.'), h('span', 'It grows by itself as you chat and run workflows: every project adds the concepts, tools and facts it involved, linked to what OLLM already knows. Private chats are never added.'));
+  const emptyEl = h('div.brain-empty', h('strong', 'Your second brain is empty.'), h('span', 'It grows by itself as you chat and run workflows: every project adds the concepts, tools and facts it involved, linked to what OLLM already knows. Incognito chats are never added.'));
   const search = h('input.brain-search', { type: 'text', placeholder: 'Search nodes...', autocomplete: 'off' });
   const results = h('div.brain-results');
   const info = h('div.brain-info-content', h('span.empty', 'Click a node to inspect it'));

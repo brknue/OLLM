@@ -240,7 +240,7 @@ function websitesMenu(e) {
 async function panic() {
   await guard(() => api['privacy:panic']());
   app.running.clear(); $('estop').hidden = true; renderTabs();
-  toast('Panic: everything stopped, microphone off, private chats forgotten, browser data wiped');
+  toast('Panic: everything stopped, microphone off, Incognito chats forgotten, browser data wiped');
 }
 
 function setupConfirm() {
@@ -290,7 +290,8 @@ let saveTimer = null;
 function saveSession() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    const state = { tabs: app.tabs.map((t) => ({ type: t.type, title: t.title, pinned: t.pinned, state: t.view.state ? t.view.state() : t.state, active: t.id === app.active })) };
+    // Incognito chat tabs are never saved, not even their title.
+    const state = { tabs: app.tabs.filter((t) => !(t.view.incognito && t.view.incognito())).map((t) => ({ type: t.type, title: t.title, pinned: t.pinned, state: t.view.state ? t.view.state() : t.state, active: t.id === app.active })) };
     api['session:save'](state).catch(() => {});
   }, 400);
 }

@@ -1,7 +1,8 @@
 // Chat tab: conversation, streaming answers, agent tool calls, branches, attachments, voice and screen input.
 import { api, h, icon, iconBtn, btn, toast, modal, guard, markdown, cleanErr, select } from '../ui.js';
 import { setRunning } from '../app.js';
-import { recordVoice, startMicStream, playWav, toWav } from '../voice.js';
+import { recordVoice, startMicStream, toWav } from '../voice.js';
+import { readAloud, stopReading } from '../reader.js';
 
 const SUGGESTIONS = [
   'Explain how vector databases work, simply',
@@ -27,7 +28,7 @@ export function create(tab, app) {
   const chip = (label, key, title) => { const b = h('button.chip' + (s[key] ? '.on' : ''), { type: 'button', title, 'aria-pressed': String(!!s[key]), onclick: () => { s[key] = !s[key]; b.classList.toggle('on', s[key]); b.setAttribute('aria-pressed', String(s[key])); if (s[key] && ['agent', 'research', 'team'].includes(key)) for (const [k, c] of [['agent', agentChip], ['research', researchChip], ['team', teamChip]]) if (k !== key) { s[k] = false; c.classList.remove('on'); } if (key === 'isPrivate') onPrivate(); } }, label); return b; };
   const agentChip = chip('Agent', 'agent', 'Let the AI use tools: files, commands and the web, under your permission settings');
   const researchChip = chip('Deep research', 'research', 'Search the web in several steps and write a cited report');
-  const privateChip = chip('Private', 'isPrivate', 'Nothing is saved to disk and memory is not used');
+  const privateChip = chip('Incognito', 'isPrivate', 'Incognito: nothing is saved on this PC (no history, logs, memory or undo copies) and only local models are used. Forgotten when you close the tab or OLLM, when the PC restarts or crashes, and after 32 hours without use.');
   const sleepChip = chip('Sleep', 'sleep', 'Sleep mode: the AI never asks you questions; it looks things up on the web itself and decides on its own, listing its assumptions. Actions that would need your permission are skipped.');
   const freeChip = chip('Restrictionless', 'unrestricted', 'Restrictionless: the AI gets every tool with no OLLM limits (no questions, no blocks, files and commands anywhere). Confirmed once in a Windows dialog.');
   const controlChip = chip('Control PC', 'control', 'Control PC: the AI sees your screen and uses your mouse and keyboard to do the task (confirmed once in a Windows dialog). Stop with Ctrl+Alt+X.');
@@ -69,8 +70,18 @@ export function create(tab, app) {
   kbSel.addEventListener('change', () => { s.knowledgeId = kbSel.value; app.saveSession(); });
   personaSel.addEventListener('change', () => { s.persona = personaSel.value; app.saveSession(); });
   function onPrivate() {
-    if (s.isPrivate && s.convId) { toast('Private mode starts a new chat'); s.convId = null; s.thread = []; messages.replaceChildren(); showHome(); }
-    app.setTitle(tab, s.isPrivate ? 'Private chat' : 'New chat');
+    if (s.isPrivate && s.convId) { toast('Incognito starts a new chat'); s.convId = null; s.thread = []; messages.replaceChildren(); showHome(); }
+    else if (!s.isPrivate && (s.thread.length || messages.children.length)) wipeIncognito('Incognito chat deleted'); // leaving Incognito forgets it
+    if (s.isPrivate && s.model !== 'auto' && !s.model.startsWith('local:')) { s.model = 'auto'; modelSel.value = 'auto'; }
+    app.setTitle(tab, s.isPrivate ? 'Incognito chat' : 'New chat');
+  }
+  // Forgets the Incognito chat everywhere (main process and this page) and starts a fresh one.
+  function wipeIncognito(note) {
+    if (s.runId) stop();
+    api['chat:forgetPrivate'](s.privateId).catch(() => {});
+    s.privateId = 'p' + tab.id + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+    s.thread = []; messages.replaceChildren(); textarea.value = ''; s.attachments = []; renderAttachments(); showHome();
+    if (note) toast(note);
   }
 
   // ---------- rendering ----------
@@ -79,7 +90,7 @@ export function create(tab, app) {
     const branch = branchNav(m, siblings);
     return h('div.msg.msg-user', { dataset: { id: m.id } }, h('div', { style: { maxWidth: '85%', display: 'grid', justifyItems: 'end' } },
       atts.length ? h('div', atts) : null, h('div.bubble', m.content),
-      h('div.msg-meta', branch, h('span.msg-actions', iconBtn('copy', 'Copy', () => { navigator.clipboard.writeText(m.content); toast('Copied'); }), s.isPrivate ? null : iconBtn('edit', 'Edit and resend', () => editMessage(m))))));
+      h('div.msg-meta', branch, h('span.msg-actions', iconBtn('copy', 'Copy', () => { navigator.clipboard.writeText(m.content); toast('Copied'); }), iconBtn('edit', 'Edit and resend', () => editMessage(m))))));
   }
   function branchNav(m, siblings) {
     if (!siblings || siblings.length < 2) return null;
@@ -95,12 +106,13 @@ export function create(tab, app) {
     for (const tc of m.toolCalls || []) wrap.append(toolBlock(tc.name, tc.arguments, m._results && m._results[tc.id], tc.id));
     const st = m.stats || {};
     const meta = [st.tps ? st.tps + ' tok/s' : null, st.usage ? `${st.usage.input || 0} in / ${st.usage.output || 0} out tokens` : null, Number.isFinite(st.cost) && st.cost !== null ? '$' + st.cost.toFixed(4) : null].filter(Boolean).join(' · ');
-    if (!m.toolCalls || m.content) wrap.append(h('div.msg-meta', branchNav(m, siblings), meta ? h('span', meta) : null, h('span.msg-actions',
+    if (m.stopped) wrap.append(h('p.muted.small', 'Stopped by you. This is what the model wrote' + (m.reasoning ? ' and thought (open Reasoning)' : '') + ' up to then.'));
+    if (!m.toolCalls || m.content || m.stopped) wrap.append(h('div.msg-meta', branchNav(m, siblings), meta ? h('span', meta) : null, h('span.msg-actions',
       iconBtn('copy', 'Copy', () => { navigator.clipboard.writeText(m.content || ''); toast('Copied'); }),
-      iconBtn('volume', 'Read aloud', () => speak(m.content)),
-      s.isPrivate ? null : iconBtn('refresh', 'Regenerate', () => regenerate(m)),
-      m.provider === 'local' && m.modelId ? iconBtn('thumbUp', 'Good answer (helps automatic model choice)', () => guard(() => api['models:feedback'](m.modelId, 'up'), 'Thanks: noted for model routing')) : null,
-      m.provider === 'local' && m.modelId ? iconBtn('thumbDown', 'Bad answer', () => guard(() => api['models:feedback'](m.modelId, 'down'), 'Noted for model routing')) : null)));
+      readBtn(m.content),
+      iconBtn('refresh', 'Regenerate', () => regenerate(m)),
+      m.provider === 'local' && m.modelId && !s.isPrivate ? iconBtn('thumbUp', 'Good answer (helps automatic model choice)', () => guard(() => api['models:feedback'](m.modelId, 'up'), 'Thanks: noted for model routing')) : null,
+      m.provider === 'local' && m.modelId && !s.isPrivate ? iconBtn('thumbDown', 'Bad answer', () => guard(() => api['models:feedback'](m.modelId, 'down'), 'Noted for model routing')) : null)));
     return wrap;
   }
   function toolBlock(name, args, result, id) {
@@ -215,7 +227,7 @@ export function create(tab, app) {
     const id = await modal('Share a screenshot', (close) => h('div', h('p.muted', 'Pick a screen or window. One still image is attached to your message; nothing is recorded.'),
       h('div.gallery', sources.map((src) => h('figure', { role: 'button', tabIndex: 0, style: { cursor: 'pointer' }, onclick: () => close(src.id), onkeydown: (e) => { if (e.key === 'Enter') close(src.id); } }, h('img', { src: src.thumb, alt: '' }), h('figcaption', src.name))))), [{ label: 'Cancel', value: null }]);
     if (!id) return;
-    const url = await guard(() => api['screen:capture'](id));
+    const url = await guard(() => api['screen:capture'](id, !!s.isPrivate));
     if (url) addAttachment({ type: 'image', name: 'screenshot.png', dataUrl: url });
   }
 
@@ -249,20 +261,9 @@ export function create(tab, app) {
     } catch (e) { toast(cleanErr(e), 'error'); } finally { micBtn.classList.remove('on'); micBtn.title = 'Voice input'; }
   }
 
-  // Kokoro (local model) when installed, otherwise the system voices. Resolves when finished.
-  async function speak(text) {
-    speechSynthesis.cancel();
-    const st = await api['speech:status']().catch(() => null);
-    if (st && st.available && st.components.find((c) => c.id === 'kokoro' && c.installed)) {
-      const wav = await guard(() => api['speech:speak'](text));
-      if (wav) return playWav(wav);
-    }
-    return new Promise((resolve) => {
-      const u = new SpeechSynthesisUtterance(String(text || '').replace(/```[\s\S]*?```/g, ' code block ').replace(/[#*_`>]/g, ''));
-      u.onend = resolve; u.onerror = resolve;
-      speechSynthesis.speak(u);
-    });
-  }
+  // Read aloud (see reader.js): Kokoro for English when installed, else a Windows voice for the text's language.
+  function speak(text, button) { return readAloud(text, { button, onError: (e) => toast(cleanErr(e), 'error') }); }
+  function readBtn(text) { const b = iconBtn('volume', 'Read aloud', () => speak(text, b)); return b; }
 
   // Voice conversation: speech is detected and transcribed on this PC, answers are read aloud.
   // With the wake word switched on in Settings, each turn starts with the wake phrase.
@@ -283,7 +284,7 @@ export function create(tab, app) {
   }
   function stopTalk() {
     if (!talk) { talkBtn.classList.remove('on'); return; }
-    talk.stopMic(); talk.off(); api['speech:stop']();
+    talk.stopMic(); talk.off(); api['speech:stop'](); stopReading();
     talk = null; talkBtn.classList.remove('on');
   }
   function onSpeech(e) {
@@ -315,17 +316,25 @@ export function create(tab, app) {
   }
 
   const findTool = (id) => [...messages.querySelectorAll('details.tool')].find((n) => n.dataset.toolId === id);
+  // Incognito keeps the visible thread in memory (for Redo and Edit): a message replaces everything after its parent.
+  function trackIncognito(m, isUser) {
+    if (!m || !m.id) return;
+    if (s.thread.some((x) => x.id === m.id) && !isUser) return;
+    const at = m.parent ? s.thread.findIndex((x) => x.id === m.parent) : -1;
+    s.thread = (m.parent && at >= 0 ? s.thread.slice(0, at + 1) : m.parent ? s.thread : []).filter((x) => x.id !== m.id).concat(m);
+  }
   let unsub = null;
   function onEvent(ev) {
     if (ev.runId !== s.runId) return;
     switch (ev.type) {
       case 'conversation': if (!s.isPrivate && ev.id !== 'private') { const isNew = !s.convId; s.convId = ev.id; if (isNew) { app.setTitle(tab, ev.title); app.refreshChats(); } } break;
-      case 'user': messages.querySelector('.pending-user')?.remove(); messages.append(renderUser(ev.message, ev.siblings)); break;
+      case 'user': messages.querySelector('.pending-user')?.remove(); if (![...messages.children].some((n) => n.dataset && n.dataset.id === ev.message.id)) messages.append(renderUser(ev.message, ev.siblings)); // Redo keeps the question shown once if (s.isPrivate) trackIncognito(ev.message, true); break;
       case 'route': if (live) live.el.remove(); startLive(ev); break;
       case 'status': if (live) live.status.lastChild.textContent = ev.text; else { startLive(null); live.status.lastChild.textContent = ev.text; } break;
       case 'delta': if (!live) startLive(null); if (ev.content) live.content += ev.content; if (ev.reasoning) live.reasoning += ev.reasoning; repaint(); break;
       case 'message': {
         // An agent step finished: freeze it and start a fresh live block for the next step.
+        if (s.isPrivate) trackIncognito(ev.message);
         if (live) { const route = live.el.querySelector('.route'); live.el.replaceWith(renderAssistant(ev.message, null)); if (ev.message.toolCalls) { live = null; startLive(null); if (route) live.el.prepend(route); } else live = null; }
         break;
       }
@@ -336,7 +345,13 @@ export function create(tab, app) {
       case 'error': if (talk) api['speech:busy'](false); if (live) live.el.remove(); live = null; messages.append(h('div.msg', h('div.card', { style: { borderColor: 'var(--danger)' } }, h('strong', 'Something went wrong. '), ev.error))); break;
       case 'done':
         if (talk) { const say = ev.message && ev.message.content; (say ? speak(say) : Promise.resolve()).then(() => { api['speech:busy'](false); if (talk && talk.wake) api['speech:sleep'](); }); }
-        if (live && live.content) { live.status.remove(); } else if (live) live.el.remove();
+        // Incognito answers are not reloaded from disk, so the finished answer is drawn here with its buttons.
+        if (s.isPrivate && ev.message) {
+          trackIncognito(ev.message);
+          const shown = [...messages.children].some((n) => n.dataset && n.dataset.id === ev.message.id); // already drawn by its 'message' event
+          if (!shown) { const done = renderAssistant(ev.message, null); if (live) live.el.replaceWith(done); else messages.append(done); } else if (live) live.el.remove();
+        }
+        else if (live && live.content) { live.status.remove(); } else if (live) live.el.remove();
         live = null;
         if (ev.note) messages.append(h('p.muted', ev.note));
         if (ev.undoRun) messages.append(h('div.row', h('span.muted.small', 'The agent changed files.'), btn('Undo these changes', async (e) => { const n = await guard(() => api['agent:undo'](ev.undoRun)); if (n !== undefined) { toast('Restored ' + n + ' file changes'); e.currentTarget.disabled = true; } }, { small: true, icon: 'undo' })));
@@ -364,7 +379,7 @@ export function create(tab, app) {
     } catch (e) { s.runId = null; toast(cleanErr(e), 'error'); }
   }
   function stop() { if (s.runId) api['chat:stop'](s.runId); }
-  el.addEventListener('keydown', (e) => { if (e.key === 'Escape' && s.runId) stop(); });
+  el.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (s.runId) stop(); stopReading(); } });
   function regenerate(m) { const idx = s.thread.findIndex((x) => x.id === m.id); const u = [...s.thread.slice(0, idx)].reverse().find((x) => x.role === 'user'); if (!u) return; trimAfter(u.id); send({ text: u.content, regenerateOf: u.id }); }
   async function editMessage(m) {
     const ta = h('textarea.input', { rows: 6, value: m.content });
@@ -379,7 +394,9 @@ export function create(tab, app) {
   window.addEventListener('ollm-models', fillSelectors);
   window.addEventListener('ollm-settings', fillSelectors);
   if (s.convId) load(s.convId);
-  if (s.isPrivate) app.setTitle(tab, 'Private chat');
+  if (s.isPrivate) app.setTitle(tab, 'Incognito chat');
+  // After 32 hours without use, OLLM forgets the Incognito chat; the page clears it too.
+  const unsubWipe = api.on('chat:incognitoWiped', (ev) => { if (s.isPrivate && ev && ev.privateId === s.privateId) wipeIncognito('Incognito chat deleted after 32 hours without use'); });
 
   return {
     el,
@@ -390,7 +407,8 @@ export function create(tab, app) {
     focus: (st) => { if (st && st.prompt) { textarea.value = st.prompt; autosize(); } textarea.focus(); },
     setPrompt: (text, attachments = []) => { textarea.value = text; for (const a of attachments) addAttachment(a); autosize(); textarea.focus(); },
     sendNow: (text, attachments = []) => { for (const a of attachments) addAttachment(a); send({ text }); },
-    dispose: () => { stopTalk(); if (s.runId) stop(); if (unsub) unsub(); if (s.isPrivate) api['chat:forgetPrivate'](s.privateId); window.removeEventListener('ollm-models', fillSelectors); window.removeEventListener('ollm-settings', fillSelectors); },
+    incognito: () => !!s.isPrivate,
+    dispose: () => { stopTalk(); stopReading(); unsubWipe(); if (s.runId) stop(); if (unsub) unsub(); if (s.isPrivate) api['chat:forgetPrivate'](s.privateId); window.removeEventListener('ollm-models', fillSelectors); window.removeEventListener('ollm-settings', fillSelectors); },
   };
 }
 

@@ -243,6 +243,7 @@ class ToolRunner {
   }
 
   _backup(abs) {
+    if (!this.ctx.historyDir) { this.changes.push({ path: abs, backup: null }); return; } // Incognito: no copies on disk, so no undo
     const dir = path.join(this.ctx.historyDir, this.runId);
     fs.mkdirSync(dir, { recursive: true });
     let backup = null;
@@ -410,6 +411,7 @@ class ToolRunner {
   }
 
   _remember({ text }) {
+    if (!this.ctx.memory) return 'Not saved: this is an Incognito chat, so nothing is remembered.';
     const m = this.ctx.memory.add({ text: String(text).slice(0, 1000), source: 'agent' });
     return 'Saved to memory (id ' + m.id + ')';
   }

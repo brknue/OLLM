@@ -2,6 +2,19 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [0.9.0] - 2026-12-13
+
+### Added
+- **Incognito chats** (replace Private): nothing about the chat is written on this PC (no history, log lines, memory, second brain, undo copies, saved tab or screenshot log), only local models are used, and the chat is forgotten when the tab or OLLM closes, on restart, shutdown or crash, when Incognito is turned off, and after 32 hours without use (also checked when the PC wakes up). The model engine is restarted afterwards so no text stays in its memory. Redo, Edit, Copy and Read aloud now work in Incognito.
+- **Reasoning after Stop**: when you stop an answer, what the model wrote and thought so far is kept and saved, marked "Stopped by you".
+
+### Fixed
+- **Thinking loops and overthinking.** Local models now use their makers' recommended sampling (for Qwen3.5 and Qwen4: top-k 20 and a presence penalty against repetition), and a loop guard stops thinking that repeats itself, keeps doubting a decided answer, or runs far too long for the question. The model then answers from its own notes. On 20 test prompts with Qwen3.5 9B: 20/20 correct instead of 19/20, 41% less time, 38% less thinking; "If I have 3 apples and eat one, how many do I have?" took 108 s and never answered before, now 14 s.
+- A model that spent all its room thinking and gave no answer now answers again without thinking instead of showing an empty reply.
+- **Redo** failed with "Cannot read properties of undefined (reading 'id')" on the first message of a chat, and answered the wrong message later in a chat.
+- **Read aloud** can be stopped (click again or Esc), no longer overlaps, starts speaking at once, reads long answers fully (sentence by sentence; Windows voices no longer stop after about 15 seconds), skips links, code and formatting, and picks a voice for the text's language (Kokoro for English, otherwise a matching Windows voice).
+- Leftover temporary voice recordings from a crash are deleted at the next start.
+
 ## [0.8.1] - 2026-12-13
 
 ### Fixed

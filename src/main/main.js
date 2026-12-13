@@ -164,6 +164,20 @@ assistant.automation = automation;
 let unrestrictedChatOk = false;
 // Downloads kept by "Clear OLLM" when asked: models, engines, ComfyUI and its models, Python runtimes, voices, offline Wikipedia.
 const KEEP_ON_RESET = ['models', 'engines', 'comfyui', 'pyml', 'pyml-models', 'python', 'speech', 'offline-kb'];
+// Incognito: chats live only in memory and are forgotten after 32 hours without use (checked every
+// 10 minutes and right after the PC wakes up). Closing the tab or OLLM, a restart or a crash ends the
+// process, so nothing is left. The model engine is restarted when idle so no text stays in its memory.
+const INCOGNITO_IDLE_MS = 32 * 3600 * 1000;
+function clearIncognitoMemory() {
+  if (assistant.runs.size) return;
+  engine.stop('chat').catch(() => {});
+}
+function wipeIdleIncognito() {
+  const gone = assistant.wipeIdleIncognito(INCOGNITO_IDLE_MS);
+  for (const key of gone) send('chat:incognitoWiped', { privateId: key });
+  if (gone.length) clearIncognitoMemory();
+}
+setInterval(wipeIdleIncognito, 10 * 60000).unref();
 async function confirmUnrestricted(where) {
   if (process.env.OLLM_E2E && !app.isPackaged) return true; // development end-to-end tests only
   const r = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Cancel', 'Remove all limits'], defaultId: 0, cancelId: 0, noLink: true, title: 'Restrictionless mode',
@@ -317,7 +331,7 @@ function registerIpc() {
   });
   handle('chat:stop', (runId) => assistant.stop(str(runId, 40)));
   handle('chat:stopAll', () => { assistant.stopAll(); for (const [id, p] of pendingConfirms) { p.resolve(false); pendingConfirms.delete(id); } return true; });
-  handle('chat:forgetPrivate', (id) => assistant.privateConvs.delete(str(String(id), 40)));
+  handle('chat:forgetPrivate', (id) => { const ok = assistant.forgetIncognito(str(String(id), 40)); clearIncognitoMemory(); return ok; });
   handle('chat:compare', (text, ids) => assistant.compare(str(text, 100000), Array.isArray(ids) ? ids.map((x) => str(x, 100)) : [], (ev) => send('chat:event', { runId: 'compare', ...ev })));
   handle('agent:confirm-reply', (id, ok) => { const p = pendingConfirms.get(str(id, 40)); if (!p) return false; pendingConfirms.delete(id); p.resolve(ok === true); log.add('agent', 'User ' + (ok === true ? 'approved' : 'declined') + ' an action'); return true; });
   handle('agent:undo', (runId) => { const n = undoRun(P('history'), str(runId, 60)); log.add('agent', `Undid ${n} file changes (run ${runId})`); return n; });
@@ -425,11 +439,11 @@ function registerIpc() {
 
   // Screen sharing: the UI lists screens/windows; capture happens only after the user picks one.
   handle('screen:sources', async () => (await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 320, height: 180 } })).map((s) => ({ id: s.id, name: s.name, thumb: s.thumbnail.toDataURL() })));
-  handle('screen:capture', async (id) => {
+  handle('screen:capture', async (id, incognito) => {
     const sources = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 1920, height: 1080 } });
     const s = sources.find((x) => x.id === str(id, 200));
     if (!s) throw new Error('That screen or window is no longer available');
-    log.add('security', 'Captured a screenshot of "' + s.name + '" for the chat');
+    if (!incognito) log.add('security', 'Captured a screenshot of "' + s.name + '" for the chat');
     return s.thumbnail.toDataURL();
   });
 
@@ -913,6 +927,9 @@ app.whenReady().then(async () => {
     return;
   }
   Menu.setApplicationMenu(null);
+  require('electron').powerMonitor.on('resume', wipeIdleIncognito); // a PC asleep for over 32 hours wakes up wiped
+  // Voice recordings and image inputs are temp files deleted after use; remove any a crash left behind.
+  try { for (const f of fs.readdirSync(os.tmpdir())) if (/^ollm-(rec|init|vid)-/.test(f)) fs.rmSync(path.join(os.tmpdir(), f), { force: true, recursive: true }); } catch { /* ignore */ }
   nativeTheme.themeSource = settings.get('theme');
   hardenSessions();
   registerIpc();
@@ -923,7 +940,7 @@ app.whenReady().then(async () => {
   extensions.startEnabled();
   if (settings.get('localApiEnabled')) localApi.start(settings.get('localApiPort')).catch((e) => log.add('error', 'Local API: ' + e.message));
   // End-to-end tests drive the real window (development builds only; never in the installed app).
-  if (process.env.OLLM_E2E && !app.isPackaged) win.webContents.once('did-finish-load', () => require(path.resolve(process.env.OLLM_E2E))({ win, app, DATA, models, engine, settings }).then((code) => app.exit(code || 0), (e) => { console.error('E2E FAILED', e); app.exit(1); }));
+  if (process.env.OLLM_E2E && !app.isPackaged) win.webContents.once('did-finish-load', () => require(path.resolve(process.env.OLLM_E2E))({ win, app, DATA, models, engine, settings, assistant, wipeIdleIncognito }).then((code) => app.exit(code || 0), (e) => { console.error('E2E FAILED', e); app.exit(1); }));
   if (settings.get('checkUpdatesOnStart') && app.isPackaged && !settings.get('offline')) setTimeout(() => checkUpdates().then((r) => r.available && send('update:available', r)).catch(() => {}), 15000);
 });
 

@@ -8,7 +8,7 @@ OLLM shows what it found on your computer and recommends a starter set. *Install
 - **Model menu:** *Auto* picks the best installed model for each request; the line above each answer shows which one and why. Pick a model to use it for the whole chat. Online models are marked *(online)*.
 - **Attach** files (text, code, images) with the clip, drag and drop, or paste images. **Screenshot** shares one still image of a screen or window you pick. **Microphone** records your voice and turns it into text on your computer (install *Voice input* in Models first).
 - **Branches:** edit a message or regenerate an answer; the arrows under a message switch between versions.
-- **Private:** nothing is saved and memory is not used. Closing the tab forgets the chat.
+- **Incognito:** nothing about the chat is saved on this PC: no history, no log lines, no memory, no second brain, no undo copies of files, and the tab is not restored. Only models on this PC are used. The chat is forgotten when you close the tab or OLLM, when the PC restarts, shuts down or crashes, when you turn Incognito off, and after 32 hours without use. Copy, Read aloud, Redo and Edit work as usual.
 - **Thumbs up/down** on local answers teach Auto which models work best for you.
 - Right-click a chat in the sidebar to pin, rename, export or delete it. **Ctrl+K** searches all chats; press Enter to search the web instead.
 
@@ -72,7 +72,7 @@ The buttons at the top right control the whole PC:
 - **Focus** gives OLLM all of your PC's power. Every other program drops to the lowest CPU priority (it keeps running; nothing is closed), while OLLM, Codex, ChatGPT, Claude and Claude Code run at high priority and Windows uses its maximum performance power plan. Click again and everything is restored exactly. If OLLM closes while Focus is on, priorities are restored at the next start.
 - **Optimize PC** switches to the maximum performance power plan, makes OLLM use your fast graphics card, unloads idle models, deletes temporary files older than a day and shows what slows your PC down. *Undo* restores the power plan and graphics setting.
 - **Pause → Short pause** freezes all AI work instantly and frees graphics memory, for gaming. **Continue** picks up exactly where it stopped. **Pause → Long pause** saves the progress of running workflows and chats in under a minute and closes OLLM so you can turn off the PC; next time OLLM offers to continue (finished workflow steps are not run again) and deletes the saved data once used.
-- **Panic** stops all AI, turns off the microphone, forgets private chats and wipes browser data.
+- **Panic** stops all AI, turns off the microphone, forgets Incognito chats and wipes browser data.
 - **Ultra panic** deletes everything OLLM stored (models, chats, memory, knowledge, skills, keys, settings, logs) and the folders it created (Documents\OLLM), uninstalls OLLM and removes its shortcuts. It asks three times in Windows dialogs. Files your agents created in your own folders are kept, and so is the installer you downloaded.
 
 ## Ultra focus, Restrictionless and Control PC

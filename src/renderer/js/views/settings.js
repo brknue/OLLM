@@ -29,7 +29,7 @@ export function create(tab, app) {
       toggle('HTTPS only', s.browserHttpsOnly, (v) => set({ browserHttpsOnly: v }), 'Upgrades plain http links to https.'),
       toggle('Strip third-party cookies', s.browserBlockThirdPartyCookies, (v) => set({ browserBlockThirdPartyCookies: v }), 'Also trims cross-site referrers and sends Do-Not-Track and Global Privacy Control.'),
       toggle('Hide cookie banners', s.browserHideBanners, (v) => set({ browserHideBanners: v }), 'Hidden with CSS only; nothing is accepted for you.'),
-      h('p.muted.small', 'Panic (top right, Ctrl+Shift+P) stops all AI, turns off the microphone, forgets private chats and wipes browser-tab data.')));
+      h('p.muted.small', 'Panic (top right, Ctrl+Shift+P) stops all AI, turns off the microphone, forgets Incognito chats and wipes browser-tab data.')));
 
     const modeNotes = { read: 'The agent can read files in your workspaces and search the web. It cannot change anything.', ask: 'Reading is allowed; every change, command and web request asks you first.', workspace: 'The agent may read and change files inside your workspace folders. Commands ask first.', full: 'The agent may act anywhere on this computer. Destructive commands and writes outside workspaces still ask.', custom: 'Choose for each kind of action.' };
     const perm = section('Agent permissions',

@@ -3,7 +3,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 const call = (ch) => (...a) => ipcRenderer.invoke(ch, ...a);
-const EVENTS = new Set(['downloads:update', 'engine:status', 'chat:event', 'agent:confirm', 'log:entry', 'terminal:data', 'terminal:exit', 'models:changed', 'kb:progress', 'media:progress', 'toast', 'update:available', 'update:progress', 'speech:event', 'auto:event', 'browser:blocked', 'flows:event', 'brain:changed', 'system:changed']);
+const EVENTS = new Set(['downloads:update', 'engine:status', 'chat:event', 'chat:incognitoWiped', 'agent:confirm', 'log:entry', 'terminal:data', 'terminal:exit', 'models:changed', 'kb:progress', 'media:progress', 'toast', 'update:available', 'update:progress', 'speech:event', 'auto:event', 'browser:blocked', 'flows:event', 'brain:changed', 'system:changed']);
 
 const channels = [
   'app:info', 'link:open', 'app:reveal', 'hw:get', 'hw:detect', 'settings:get', 'settings:set',
