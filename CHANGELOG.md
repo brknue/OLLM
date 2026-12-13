@@ -2,6 +2,11 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [0.7.2] - 2026-12-13
+
+### Fixed
+- Switching a workflow to Restrictionless failed with "Invalid argument" (the access name was longer than the app allowed).
+
 ## [0.7.1] - 2026-12-13
 
 ### Added

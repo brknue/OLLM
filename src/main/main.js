@@ -504,7 +504,7 @@ function registerIpc() {
   handle('brain:recall', (q) => brain.recall(str(String(q || ''), 2000)));
   handle('flows:speeds', async (steps) => { if (!hw) await detectHardware(); return flows.speeds(hw, Number.isInteger(steps) && steps > 0 && steps < 100 ? steps : undefined); });
   handle('flows:access', () => flows.access());
-  handle('flows:setAccess', (id, level) => flows.setAccess(str(id, 20), str(level, 10)));
+  handle('flows:setAccess', (id, level) => flows.setAccess(str(id, 20), str(level, 20)));
   handle('skills:library', () => extensions.library());
   handle('skills:installLibrary', (opts) => extensions.installLibrary({ count: opts && Number(opts.count), names: opts && Array.isArray(opts.names) ? opts.names.map((x) => str(x, 64)) : undefined }));
   handle('auto:workflows', () => automation.listWorkflows());

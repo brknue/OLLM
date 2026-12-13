@@ -228,6 +228,10 @@ module.exports = async ({ win, DATA, models, settings }) => {
     await waitFor(`[...document.querySelectorAll('.composer .chip')].some((b) => b.textContent === 'Restrictionless') && [...document.querySelectorAll('.composer .chip')].some((b) => b.textContent === 'Control PC')`, 10000);
     await shot('14-chat-chips');
   });
+  await check('a workflow can be switched to Restrictionless and back', async () => {
+    const r = await js(`const f = await window.ollm['flows:create']('Access test'); const a = await window.ollm['flows:setAccess'](f.id, 'unrestricted'); const b = await window.ollm['flows:setAccess'](f.id, 'ask'); await window.ollm['flows:remove'](f.id); return [a.access, b.access]`);
+    if (r[0] !== 'unrestricted' || r[1] !== 'ask') throw new Error('access was ' + r);
+  });
   await check('AI tools lists the 3D makers and the text, data and image models', async () => {
     await clickText('.side-nav button', 'AI tools');
     await waitFor('document.body.innerText.includes("Pixal3D") && document.body.innerText.includes("TripoSplat") && document.body.innerText.includes("GLiNER2") && document.body.innerText.includes("Chronos-3")', 15000);
