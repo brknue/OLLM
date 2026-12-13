@@ -2,6 +2,11 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [0.7.1] - 2026-12-13
+
+### Added
+- **Video analyzer** MCP server suggestion: an agent can watch a TikTok, YouTube, Instagram, X or Vimeo link (transcript, key frames, on-screen text). Together with the Playwright browser server, an agent can search a site, open videos and links, and analyse them.
+
 ## [0.7.0] - 2026-12-13
 
 ### Added
