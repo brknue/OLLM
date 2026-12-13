@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en" data-theme="dark" class="ease">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="color-scheme" content="dark light">
+  <title>OLLM</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="appbar" id="bar"></header>
+  <main class="screen" id="chat"></main>
+  <main class="screen" id="models" hidden></main>
+  <main class="screen" id="settings" hidden></main>
+  <div id="snack" aria-live="polite"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

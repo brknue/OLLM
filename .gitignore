@@ -9,3 +9,15 @@ release/
 /coverage/
 .DS_Store
 Thumbs.db
+
+# Local tool settings
+.claude/
+# Android: built in CI
+android/app/src/main/assets/www/
+android/app/build/
+android/.gradle/
+android/build/
+android/local.properties
+*.keystore
+*.jks
+*.p12

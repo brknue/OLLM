@@ -1,0 +1,28 @@
+#!/bin/bash
+# Runs inside the Android emulator job: installs the APK, runs the in-app self-test (downloads Qwen3.5 0.8B,
+# loads it with wllama and asks a question), then takes screenshots of the real interface.
+set -u
+APK="$1"; OUT="$2"
+mkdir -p "$OUT"
+adb install -r "$APK" || exit 1
+adb logcat -c
+adb shell am start -n app.ollm.android/.MainActivity --es selftest 1
+result=""
+for i in $(seq 1 180); do
+  sleep 5
+  result=$(adb logcat -d -s OLLM:I | grep -o 'OLLM_SELFTEST .*' | tail -1)
+  [ -n "$result" ] && break
+done
+adb logcat -d > "$OUT/logcat.txt"
+adb exec-out screencap -p > "$OUT/01-selftest.png"
+echo "SELFTEST: ${result:-none}"
+echo "${result:-none}" > "$OUT/selftest.txt"
+# The normal interface: start screen, drawer, models and settings.
+adb shell am force-stop app.ollm.android
+adb shell am start -n app.ollm.android/.MainActivity
+sleep 8; adb exec-out screencap -p > "$OUT/02-start.png"
+adb shell input keyevent KEYCODE_BACK; sleep 2; adb exec-out screencap -p > "$OUT/03-after-back.png"
+adb shell am start -n app.ollm.android/.MainActivity; sleep 3
+adb shell cmd uimode night yes; sleep 4; adb exec-out screencap -p > "$OUT/04-dark.png"
+adb shell cmd uimode night no; sleep 4; adb exec-out screencap -p > "$OUT/05-light.png"
+echo "$result" | grep -q '"ok":true'

@@ -1,0 +1,16 @@
+{
+  "name": "ollm-android-web",
+  "private": true,
+  "version": "1.0.0",
+  "description": "The interface of OLLM for Android (runs in the app's WebView).",
+  "license": "Apache-2.0",
+  "scripts": {
+    "build": "node build.js"
+  },
+  "dependencies": {
+    "@wllama/wllama": "4.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

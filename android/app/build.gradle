@@ -1,0 +1,40 @@
+plugins { id 'com.android.application' }
+
+// Version from the tag (android-v1.2.3) or 1.0.0 for local builds.
+def tag = System.getenv('GITHUB_REF_NAME') ?: 'android-v1.0.0'
+def ver = tag.replaceFirst(/^android-v/, '')
+def parts = ver.tokenize('.').collect { it.toInteger() }
+
+android {
+    namespace 'app.ollm.android'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'app.ollm.android'
+        minSdk 29
+        targetSdk 35
+        versionCode parts[0] * 10000 + parts[1] * 100 + parts[2]
+        versionName ver
+    }
+    // The release key is never stored in the repository: CI writes it from GitHub secrets.
+    signingConfigs {
+        release {
+            def ks = System.getenv('OLLM_KEYSTORE')
+            if (ks) {
+                storeFile file(ks)
+                storeType 'pkcs12'
+                storePassword System.getenv('OLLM_KEYSTORE_PASSWORD')
+                keyAlias 'ollm'
+                keyPassword System.getenv('OLLM_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig System.getenv('OLLM_KEYSTORE') ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    // The wasm engine is stored uncompressed so the app starts faster.
+    androidResources { noCompress 'wasm' }
+}
