@@ -6,6 +6,6 @@ release/
 .env.*
 !.env.example
 *.part
-coverage/
+/coverage/
 .DS_Store
 Thumbs.db
