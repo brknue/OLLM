@@ -58,7 +58,7 @@ async function hybrid(items, query, embed, k) {
   let vec = [];
   if (embed && items.some((x) => x.vec)) {
     try {
-      const [qv] = await embed([query]);
+      const [qv] = await embed([embed.forQuery ? embed.forQuery(query) : query]);
       if (qv) vec = items.map((x, i) => [i, x.vec ? cosine(qv, x.vec) : -1]).filter(([, s]) => s > 0.3).sort((a, b) => b[1] - a[1]).slice(0, 50).map(([i]) => i);
     } catch { /* embedding engine unavailable: keyword only */ }
   }
@@ -120,6 +120,7 @@ class Memory {
 }
 
 const { extractText, DOC_EXT } = require('./documents');
+const CODE_EXT = /\.(js|mjs|cjs|ts|tsx|jsx|py|rb|go|rs|java|kt|cs|c|h|cpp|hpp|php|sh|ps1|sql|lua|swift|vue|svelte)$/i;
 const TEXT_EXT = /\.(txt|md|markdown|rst|csv|tsv|json|ya?ml|toml|ini|xml|html?|css|js|mjs|cjs|ts|tsx|jsx|py|rb|go|rs|java|kt|cs|c|h|cpp|hpp|php|sh|ps1|sql|lua|swift|vue|svelte)$/i;
 const SKIP_DIRS = /^(node_modules|\.git|dist|build|release|out|target|__pycache__|\.venv|venv|\.next|coverage)$/;
 
@@ -154,7 +155,8 @@ class KnowledgeBase {
   remove(id) { fs.rmSync(this._file(id), { force: true }); }
 
   // Incremental indexing: only changed files are re-read. onProgress(done, total).
-  async index(id, { embed, onProgress = () => {}, maxFiles = 5000 } = {}) {
+  // codeEmbed: a code-search embedding model (CodeRankEmbed), used when most files are source code.
+  async index(id, { embed, codeEmbed, onProgress = () => {}, maxFiles = 5000 } = {}) {
     const d = readJson(this._file(id), null);
     if (!d) throw new Error('Knowledge base not found');
     const files = [];
@@ -188,6 +190,10 @@ class KnowledgeBase {
       d.files[f] = sig;
       if (done % 25 === 0) onProgress(done, files.length);
     }
+    const kind = codeEmbed && files.length && files.filter((f) => CODE_EXT.test(f)).length / files.length >= 0.6 ? 'code' : 'text';
+    if (d.embedKind && d.embedKind !== kind) for (const c of d.chunks) delete c.vec; // vectors from another model do not mix
+    d.embedKind = kind;
+    if (kind === 'code') embed = codeEmbed;
     if (embed) {
       const todo = d.chunks.filter((c) => !c.vec);
       for (let i = 0; i < todo.length; i += 32) {
@@ -204,10 +210,17 @@ class KnowledgeBase {
     return { files: Object.keys(d.files).length, chunks: d.chunks.length, embedded: d.chunks.filter((c) => c.vec).length };
   }
 
-  async search(id, query, { embed, k = 6 } = {}) {
+  // rerank(query, texts) -> scores: when a reranker model is installed, the best of 3x more
+  // candidates are re-ordered by it, which finds the right passage far more often.
+  async search(id, query, { embed, codeEmbed, rerank, k = 6 } = {}) {
     const d = readJson(this._file(id), null);
     if (!d) return [];
-    return (await hybrid(d.chunks, query, embed, k)).map((c) => ({ file: c.file, n: c.n, text: c.text }));
+    const use = d.embedKind === 'code' ? codeEmbed : embed;
+    let hits = await hybrid(d.chunks, query, use, rerank ? k * 3 : k);
+    if (rerank && hits.length > 1) {
+      try { const sc = await rerank(query, hits.map((c) => c.text)); hits = hits.map((c, i) => [c, sc[i] ?? -Infinity]).sort((a, b) => b[1] - a[1]).map(([c]) => c); } catch { /* reranker unavailable: keep fused order */ }
+    }
+    return hits.slice(0, k).map((c) => ({ file: c.file, n: c.n, text: c.text }));
   }
 }
 

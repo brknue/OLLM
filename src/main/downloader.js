@@ -13,6 +13,7 @@ const { EventEmitter } = require('events');
 const ALLOWED_HOSTS = [
   /^huggingface\.co$/, /^(?:[a-z0-9-]+\.)*hf\.co$/, /^cdn-lfs(?:-[a-z0-9]+)?\.huggingface\.co$/, /^cas-bridge\.xethub\.hf\.co$/,
   /^github\.com$/, /^objects\.githubusercontent\.com$/, /^release-assets\.githubusercontent\.com$/,
+  /^(master|mirror)\.download\.kiwix\.org$/, // offline knowledge packs (Kiwix)
 ];
 
 function hostAllowed(url) {

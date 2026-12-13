@@ -85,7 +85,32 @@ const MCP_SUGGESTIONS = [
   { id: 'sequential-thinking', name: 'Sequential thinking', command: 'npx', args: ['-y', '@modelcontextprotocol/server-sequential-thinking'], needs: 'Node.js', note: 'Structured step-by-step problem solving.', url: 'https://github.com/modelcontextprotocol/servers/tree/main/src/sequentialthinking' },
   { id: 'fetch', name: 'Fetch', command: 'uvx', args: ['mcp-server-fetch'], needs: 'Python uv', note: 'Fetch web pages as Markdown.', url: 'https://github.com/modelcontextprotocol/servers/tree/main/src/fetch' },
   { id: 'git', name: 'Git', command: 'uvx', args: ['mcp-server-git', '--repository', '<folder>'], needs: 'Python uv', note: 'Read and work with a git repository.', url: 'https://github.com/modelcontextprotocol/servers/tree/main/src/git' },
-  { id: 'time', name: 'Time', command: 'uvx', args: ['mcp-server-time'], needs: 'Python uv', note: 'Current time and time zone conversion.', url: 'https://github.com/modelcontextprotocol/servers/tree/main/src/time' },
+  { id: 'time', name: 'Time', command: 'uvx', args: ['mcp-server-time'], needs: 'Python uv', note: 'Current time and time zone conversion.', url: 'https://github.com/modelcontextprotocol/servers/tree/main/src/time' },  // Popular community and vendor servers (each package checked on npm/PyPI, December 2026). Some need an account key: OLLM asks for it as an environment variable.
+  { id: 'playwright', name: 'Playwright browser', command: 'npx', args: ['-y', '@playwright/mcp@latest'], needs: 'Node.js', note: 'Microsoft\'s browser automation: open pages, click, type and read them (Apache-2.0).', url: 'https://github.com/microsoft/playwright-mcp' },
+  { id: 'chrome-devtools', name: 'Chrome DevTools', command: 'npx', args: ['-y', 'chrome-devtools-mcp@latest'], needs: 'Node.js + Chrome', note: 'Google\'s server for debugging and profiling web pages in Chrome (Apache-2.0).', url: 'https://github.com/ChromeDevTools/chrome-devtools-mcp' },
+  { id: 'context7', name: 'Context7 docs', command: 'npx', args: ['-y', '@upstash/context7-mcp'], needs: 'Node.js, internet', note: 'Up-to-date library documentation and code examples for coding agents (MIT).', url: 'https://github.com/upstash/context7' },
+  { id: 'desktop-commander', name: 'Desktop Commander', command: 'npx', args: ['-y', '@wonderwhy-er/desktop-commander'], needs: 'Node.js', note: 'Terminal commands, process control and file editing across the PC (MIT). Give it "ask" permission.', url: 'https://github.com/wonderwhy-er/DesktopCommanderMCP' },
+  { id: 'git-hub', name: 'GitHub', command: 'docker', args: ['run', '-i', '--rm', '-e', 'GITHUB_PERSONAL_ACCESS_TOKEN', 'ghcr.io/github/github-mcp-server'], env: ['GITHUB_PERSONAL_ACCESS_TOKEN'], needs: 'Docker + GitHub token', note: 'GitHub\'s official server: issues, pull requests, code search and repositories (MIT).', url: 'https://github.com/github/github-mcp-server' },
+  { id: 'brave-search', name: 'Brave Search', command: 'npx', args: ['-y', '@brave/brave-search-mcp-server'], env: ['BRAVE_API_KEY'], needs: 'Node.js + free Brave key', note: 'Web, news and image search with your Brave Search API key (MIT).', url: 'https://github.com/brave/brave-search-mcp-server' },
+  { id: 'duckduckgo', name: 'DuckDuckGo search', command: 'uvx', args: ['duckduckgo-mcp-server'], needs: 'Python uv', note: 'Keyless web search and page fetching through DuckDuckGo (MIT).', url: 'https://github.com/nickclyde/duckduckgo-mcp-server' },
+  { id: 'wikipedia', name: 'Wikipedia', command: 'uvx', args: ['wikipedia-mcp'], needs: 'Python uv', note: 'Search and read Wikipedia articles and summaries (MIT).', url: 'https://github.com/rudra-ravi/wikipedia-mcp' },
+  { id: 'arxiv', name: 'arXiv papers', command: 'uvx', args: ['arxiv-mcp-server'], needs: 'Python uv', note: 'Search, download and read research papers from arXiv (Apache-2.0).', url: 'https://github.com/blazickjp/arxiv-mcp-server' },
+  { id: 'markitdown', name: 'MarkItDown', command: 'uvx', args: ['markitdown-mcp'], needs: 'Python uv', note: 'Microsoft\'s converter: PDF, Word, Excel, PowerPoint, images and audio to Markdown (MIT).', url: 'https://github.com/microsoft/markitdown' },
+  { id: 'excel', name: 'Excel', command: 'uvx', args: ['excel-mcp-server', 'stdio'], needs: 'Python uv', note: 'Create and edit Excel workbooks: sheets, formulas, charts, pivot tables, no Excel needed (MIT).', url: 'https://github.com/haris-musa/excel-mcp-server' },
+  { id: 'word', name: 'Word documents', command: 'uvx', args: ['--from', 'office-word-mcp-server', 'word_mcp_server'], needs: 'Python uv', note: 'Create and edit .docx files: headings, tables, images, styles (MIT).', url: 'https://github.com/GongRzhe/Office-Word-MCP-Server' },
+  { id: 'powerpoint', name: 'PowerPoint', command: 'uvx', args: ['--from', 'office-powerpoint-mcp-server', 'ppt_mcp_server'], needs: 'Python uv', note: 'Build .pptx presentations with layouts, charts and images (MIT).', url: 'https://github.com/GongRzhe/Office-PowerPoint-MCP-Server' },
+  { id: 'sqlite', name: 'SQLite', command: 'uvx', args: ['mcp-server-sqlite', '--db-path', '<file.db>'], needs: 'Python uv', note: 'Query and analyse a local SQLite database (reference server, MIT).', url: 'https://github.com/modelcontextprotocol/servers-archived/tree/main/src/sqlite' },
+  { id: 'postgres', name: 'PostgreSQL (Postgres MCP Pro)', command: 'uvx', args: ['postgres-mcp', '--access-mode=restricted'], env: ['DATABASE_URI'], needs: 'Python uv + database', note: 'Read-only SQL, schema exploration and index tuning for PostgreSQL (MIT).', url: 'https://github.com/crystaldba/postgres-mcp' },
+  { id: 'qdrant', name: 'Qdrant memory', command: 'uvx', args: ['mcp-server-qdrant'], env: ['QDRANT_URL', 'COLLECTION_NAME'], needs: 'Python uv + Qdrant', note: 'Store and search memories in a Qdrant vector database, e.g. http://localhost:6333 (Apache-2.0).', url: 'https://github.com/qdrant/mcp-server-qdrant' },
+  { id: 'blender', name: 'Blender', command: 'uvx', args: ['blender-mcp'], needs: 'Python uv + Blender add-on', note: 'Let agents model, light and render scenes in Blender through its add-on (MIT).', url: 'https://github.com/ahujasid/blender-mcp' },
+  { id: 'kubernetes', name: 'Kubernetes', command: 'npx', args: ['-y', 'mcp-server-kubernetes'], needs: 'Node.js + kubectl', note: 'Inspect and manage Kubernetes clusters from your kubeconfig (MIT).', url: 'https://github.com/Flux159/mcp-server-kubernetes' },
+  { id: 'aws-docs', name: 'AWS documentation', command: 'uvx', args: ['awslabs.aws-documentation-mcp-server@latest'], needs: 'Python uv, internet', note: 'Search and read the official AWS documentation (Apache-2.0).', url: 'https://github.com/awslabs/mcp' },
+  { id: 'notion', name: 'Notion', command: 'npx', args: ['-y', '@notionhq/notion-mcp-server'], env: ['NOTION_TOKEN'], needs: 'Node.js + Notion token', note: 'Notion\'s official server: search, read and edit pages and databases (MIT).', url: 'https://github.com/makenotion/notion-mcp-server' },
+  { id: 'obsidian', name: 'Obsidian', command: 'uvx', args: ['mcp-obsidian'], env: ['OBSIDIAN_API_KEY'], needs: 'Python uv + Local REST API plugin', note: 'Read, search and edit notes in your Obsidian vault.', url: 'https://github.com/MarkusPfundstein/mcp-obsidian' },
+  { id: 'zotero', name: 'Zotero', command: 'uvx', args: ['zotero-mcp'], needs: 'Python uv + Zotero', note: 'Search your Zotero library, read annotations and cite papers (MIT).', url: 'https://github.com/54yyyu/zotero-mcp' },
+  { id: 'youtube-transcript', name: 'YouTube transcripts', command: 'npx', args: ['-y', '@kimtaeyoon83/mcp-server-youtube-transcript'], needs: 'Node.js, internet', note: 'Fetch the transcript of a YouTube video for summaries (MIT).', url: 'https://github.com/kimtaeyoon83/mcp-server-youtube-transcript' },
+  { id: 'calculator', name: 'Calculator', command: 'uvx', args: ['mcp-server-calculator'], needs: 'Python uv', note: 'Exact arithmetic so models never guess at numbers (MIT).', url: 'https://github.com/githejie/mcp-server-calculator' },
+  { id: 'firecrawl', name: 'Firecrawl', command: 'npx', args: ['-y', 'firecrawl-mcp'], env: ['FIRECRAWL_API_KEY'], needs: 'Node.js + Firecrawl key', note: 'Crawl and scrape whole websites into clean Markdown (MIT).', url: 'https://github.com/firecrawl/firecrawl-mcp-server' },
 ];
 
 function parseSkill(text) {
@@ -204,7 +229,7 @@ class Extensions {
     this.log.add('extensions', `Installed skill ${folder} (${copied} files${skipped ? ', ' + skipped + ' non-text files skipped' : ''})`);
     return { id: folder, copied, skipped };
   }
-  // ---------- skill library (111 skills shipped with OLLM, installed on request) ----------
+  // ---------- skill library (711 skills shipped with OLLM, installed on request) ----------
   library() {
     const have = new Set(this.listSkills().map((s) => s.id));
     return this.libraryIndex.skills.map((s) => ({ rank: s.rank, name: s.name, description: s.description, category: s.category, source: s.source, installed: have.has(s.name) }));
@@ -212,7 +237,7 @@ class Extensions {
   // Installs the top `count` library skills by rank (or the given names); returns how many were new.
   installLibrary({ count, names } = {}) {
     if (!this.libraryDir) throw new Error('No skill library');
-    const want = names && names.length ? this.libraryIndex.skills.filter((s) => names.includes(s.name)) : this.libraryIndex.skills.slice(0, Math.max(0, Math.min(200, Number(count) || 0)));
+    const want = names && names.length ? this.libraryIndex.skills.filter((s) => names.includes(s.name)) : this.libraryIndex.skills.slice(0, Math.max(0, Math.min(5000, Number(count) || 0)));
     const have = new Set(this.listSkills().map((s) => s.id));
     let added = 0;
     for (const s of want) {

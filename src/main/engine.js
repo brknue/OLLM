@@ -119,7 +119,7 @@ class Engine extends EventEmitter {
   async ensure(role, opts) {
     const cur = this.instances.get(role);
     const slots = Math.max(1, Math.min(4, Number(opts.parallel) || 1));
-    const sig = JSON.stringify([opts.backend, opts.modelPath, opts.mmprojPath || '', opts.ctx, opts.threads, opts.batch, opts.gpuLayers, opts.fitTargetMiB, !!opts.embedding, opts.loras || [], slots]);
+    const sig = JSON.stringify([opts.backend, opts.modelPath, opts.mmprojPath || '', opts.ctx, opts.threads, opts.batch, opts.gpuLayers, opts.fitTargetMiB, !!opts.embedding, opts.pooling || '', !!opts.rerank, opts.loras || [], slots]);
     if (cur && cur.sig === sig && cur.state !== 'stopped') {
       if (cur.ready) await cur.ready;
       cur.lastUsed = Date.now();
@@ -141,7 +141,8 @@ class Engine extends EventEmitter {
       '-c', String((opts.ctx || 4096) * slots), '-t', String(opts.threads || 4), '-b', String(opts.batch || 512),
       '-ngl', String(opts.gpuLayers || 'auto'), '--fit-target', String(opts.fitTargetMiB || 1024), '-np', String(slots), ...(slots > 1 ? ['-kvu'] : [])];
     if (opts.mmprojPath) args.push('--mmproj', opts.mmprojPath);
-    if (opts.embedding) args.push('--embeddings', '--pooling', 'mean');
+    if (opts.embedding) args.push('--embeddings', '--pooling', opts.pooling || 'mean');
+    if (opts.rerank) args.push('--reranking');
     // LoRA: load without applying, then set scales over HTTP (FNAME:SCALE is ambiguous with C:\ paths).
     const loras = (opts.loras || []).filter((l) => fs.existsSync(l.path) && !l.path.includes(','));
     if (loras.length) args.push('--lora', loras.map((l) => l.path).join(','), '--lora-init-without-apply');

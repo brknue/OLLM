@@ -64,12 +64,14 @@ class Models {
     const m = this.catalogList.find((x) => x.id === id);
     if (!m) throw new Error('Unknown model: ' + id);
     if (this.get(id) && !this.installed().find((x) => x.id === id).missing) return this.get(id);
-    const need = (m.size || 0) + (m.mmprojSize || 0);
+    // Big models come as several GGUF files (model-00001-of-0000N.gguf …); llama.cpp loads the first and finds the rest.
+    const files = m.parts && m.parts.length ? m.parts : [{ file: m.file, size: m.size, sha256: m.sha256 }];
+    const need = files.reduce((a, f) => a + (f.size || 0), 0) + (m.mmprojSize || 0);
     const st = await fs.promises.statfs(fs.existsSync(this.dir) ? this.dir : os.homedir());
     const free = st.bavail * st.bsize;
     if (need * 1.02 + 512 * 1024 * 1024 > free) throw new Error(`Not enough disk space: ${(need / 1e9).toFixed(1)} GB needed, ${(free / 1e9).toFixed(1)} GB free`);
     const folder = path.join(this.dir, id);
-    const jobs = [{ url: hfUrl(m.repo, m.file), dest: path.join(folder, path.basename(m.file)), sha256: m.sha256, size: m.size, label: m.name }];
+    const jobs = files.map((f, i) => ({ url: hfUrl(m.repo, f.file), dest: path.join(folder, path.basename(f.file)), sha256: f.sha256, size: f.size, label: m.name + (files.length > 1 ? ` (part ${i + 1} of ${files.length})` : '') }));
     if (m.mmproj) jobs.push({ url: hfUrl(m.repo, m.mmproj), dest: path.join(folder, path.basename(m.mmproj)), sha256: m.mmprojSha256, size: m.mmprojSize, label: m.name + ' (vision)' });
     for (const j of jobs) {
       if (fs.existsSync(j.dest)) continue;
@@ -86,7 +88,7 @@ class Models {
     const reg = this._reg();
     reg[id] = {
       id, name: m.name, family: m.family, tasks: m.tasks, tier: m.tier, params: m.params, quant: m.quant, license: m.license, openSource: !!m.openSource,
-      path: jobs[0].dest, mmproj: jobs[1] ? jobs[1].dest : null, size: need, sha256: m.sha256, context: m.context, source: 'catalog', installedAt: new Date().toISOString(),
+      path: jobs[0].dest, mmproj: m.mmproj ? jobs[jobs.length - 1].dest : null, size: need, sha256: m.sha256, context: m.context, source: 'catalog', installedAt: new Date().toISOString(),
     };
     this._save(reg);
     this.log.add('models', 'Installed ' + m.name);

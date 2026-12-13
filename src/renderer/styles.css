@@ -338,3 +338,7 @@ svg { flex: none; }
 .brain div.vis-tooltip { background: #1a1a2e; color: #e0e0e0; border: 1px solid #3a3a5e; border-radius: 6px; padding: 6px 8px; font-size: 12px; white-space: pre-wrap; max-width: 360px; }
 .flow-chip.sleep.on { background: #3b2a5c; border-color: #9b7be0; color: #e8dcff; }
 .chip.on[aria-pressed="true"]:is([title^="Sleep mode"]) { background: #3b2a5c; border-color: #9b7be0; color: #e8dcff; }
+
+/* Focus / Pause top-bar controls */
+.sysbtn.on { background: var(--accent); color: var(--accentfg, #fff); border-color: var(--accent); }
+body.paused #topbar { background: repeating-linear-gradient(135deg, var(--bg2), var(--bg2) 12px, var(--bg3, var(--bg2)) 12px, var(--bg3, var(--bg2)) 24px); }

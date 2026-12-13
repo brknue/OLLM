@@ -465,6 +465,56 @@
     "cfg": 5.0,
     "flowShift": 3.0
    }
+  },
+  {
+   "id": "wan2.2-t2v-a14b",
+   "name": "Wan 2.2 T2V A14B (Q3_K_M, two experts)",
+   "license": "apache-2.0",
+   "licenseUrl": "https://huggingface.co/Wan-AI/Wan2.2-T2V-A14B",
+   "openSource": true,
+   "minRamGB": 32,
+   "recVramGB": 12,
+   "notes": "The larger Wan 2.2 text-to-video model (14B high-noise + 14B low-noise experts), noticeably better motion and detail than TI2V 5B. Best with 12 GB+ of graphics memory; on 8 GB it runs with offloading and takes much longer.",
+   "components": {
+    "diffusion_model": {
+     "repo": "QuantStack/Wan2.2-T2V-A14B-GGUF",
+     "file": "LowNoise/Wan2.2-T2V-A14B-LowNoise-Q3_K_M.gguf",
+     "size": 7174468096,
+     "sha256": "13bf25ca46c94d210bd20796093f2f6cec35d3331004c0e50ff0f961c7b68947",
+     "url": "https://huggingface.co/QuantStack/Wan2.2-T2V-A14B-GGUF/resolve/main/LowNoise/Wan2.2-T2V-A14B-LowNoise-Q3_K_M.gguf"
+    },
+    "high_noise_diffusion_model": {
+     "repo": "QuantStack/Wan2.2-T2V-A14B-GGUF",
+     "file": "HighNoise/Wan2.2-T2V-A14B-HighNoise-Q3_K_M.gguf",
+     "size": 7174468096,
+     "sha256": "0a1166c9429630be04d5a9351abae7972acd18cee34ea52c130986ff1ab827b6",
+     "url": "https://huggingface.co/QuantStack/Wan2.2-T2V-A14B-GGUF/resolve/main/HighNoise/Wan2.2-T2V-A14B-HighNoise-Q3_K_M.gguf"
+    },
+    "t5xxl": {
+     "repo": "city96/umt5-xxl-encoder-gguf",
+     "file": "umt5-xxl-encoder-Q4_K_M.gguf",
+     "size": 3655145312,
+     "sha256": "17cf97a5bbbc60a646d6105b832b6f657ce904a8a1ad970e4b59df0c67584a40",
+     "url": "https://huggingface.co/city96/umt5-xxl-encoder-gguf/resolve/main/umt5-xxl-encoder-Q4_K_M.gguf"
+    },
+    "vae": {
+     "repo": "Comfy-Org/Wan_2.1_ComfyUI_repackaged",
+     "file": "split_files/vae/wan_2.1_vae.safetensors",
+     "size": 253815318,
+     "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+     "url": "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors"
+    }
+   },
+   "defaults": {
+    "width": 832,
+    "height": 480,
+    "frames": 33,
+    "fps": 16,
+    "steps": 10,
+    "highNoiseSteps": 8,
+    "cfg": 3.5,
+    "flowShift": 3
+   }
   }
  ],
  "models3d": [
@@ -608,5 +658,198 @@
    "sha256": "3abdd9154f07e68c42570fa9809733ed711133cf47290c98fe8e6a13433bca54",
    "license": "mit"
   }
- ]
+ ],
+ "mediaTools": {
+  "note": "Native media tools added in 0.5.0. Programs and model files are pinned and SHA-256 verified; each runs as a separate local program.",
+  "programs": {
+   "crispasr": {
+    "name": "CrispASR 0.8.59 (Vulkan)",
+    "url": "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.59/crispasr-windows-x86_64-vulkan.zip",
+    "size": 38182166,
+    "sha256": "08c555326f17cef477829241e02f81687072869ec77db4f99964fef4daf93392",
+    "exe": "crispasr.exe",
+    "license": "MIT",
+    "source": "https://github.com/CrispStrobe/CrispASR"
+   },
+   "deepfilter": {
+    "name": "DeepFilterNet 0.5.6",
+    "url": "https://github.com/Rikorose/DeepFilterNet/releases/download/v0.5.6/deep-filter-0.5.6-x86_64-pc-windows-msvc.exe",
+    "size": 26912256,
+    "sha256": "75e11fa16445f560cb6b021521ddb89e89270d13b83089705d98776f58fd7915",
+    "exe": "deep-filter.exe",
+    "single": true,
+    "license": "MIT OR Apache-2.0",
+    "source": "https://github.com/Rikorose/DeepFilterNet"
+   },
+   "rife": {
+    "name": "RIFE ncnn Vulkan 20221029",
+    "url": "https://github.com/nihui/rife-ncnn-vulkan/releases/download/20221029/rife-ncnn-vulkan-20221029-windows.zip",
+    "size": 431540241,
+    "sha256": "d8e4d772d26cd8006ef0ad0bc82eb191b53c68677d1ae2f42506d74cbbbea606",
+    "exe": "rife-ncnn-vulkan.exe",
+    "license": "MIT",
+    "source": "https://github.com/nihui/rife-ncnn-vulkan"
+   },
+   "moss": {
+    "name": "OpenMOSS 0.3.0 server (Vulkan)",
+    "url": "https://github.com/pwilkin/openmoss/releases/download/v0.3.0/moss-tts-vulkan-windows-x64.zip",
+    "size": 15902158,
+    "sha256": "709c5c67e76c4180a38c6516cf908665fa2df6613900298a7d2c58eba5914733",
+    "exe": "moss-tts-server.exe",
+    "license": "Apache-2.0",
+    "source": "https://github.com/pwilkin/openmoss"
+   }
+  },
+  "tools": [
+   {
+    "id": "qwen3-asr-1.7b",
+    "name": "Qwen3-ASR 1.7B speech to text",
+    "task": "stt",
+    "program": "crispasr",
+    "license": "apache-2.0",
+    "files": {
+     "model": {
+      "url": "https://huggingface.co/cstr/qwen3-asr-1.7b-GGUF/resolve/main/qwen3-asr-1.7b-q4_k.gguf",
+      "size": 1607208832,
+      "sha256": "c63ddb13133829495c8317f5135b2b3a81dd5e4c5f9e3691f5e18c1b87ed8626"
+     }
+    },
+    "notes": "Most accurate voice input in OLLM: 30 languages plus 22 Chinese dialects. Used automatically for voice input when installed."
+   },
+   {
+    "id": "qwen3-asr-0.6b",
+    "name": "Qwen3-ASR 0.6B speech to text",
+    "task": "stt",
+    "program": "crispasr",
+    "license": "apache-2.0",
+    "files": {
+     "model": {
+      "url": "https://huggingface.co/cstr/qwen3-asr-0.6b-GGUF/resolve/main/qwen3-asr-0.6b-q8_0.gguf",
+      "size": 1006809760,
+      "sha256": "f547589d5ca582e093b2d3312ad9ff13b609b43d413f972c0e92b823dde70a00"
+     }
+    },
+    "notes": "Smaller, faster Qwen3-ASR for older PCs."
+   },
+   {
+    "id": "chatterbox-v3",
+    "name": "Chatterbox Multilingual V3 voice",
+    "task": "tts",
+    "program": "crispasr",
+    "license": "mit",
+    "files": {
+     "t3": {
+      "url": "https://huggingface.co/cstr/chatterbox-GGUF/resolve/main/chatterbox-v3-t3-q8_0.gguf",
+      "size": 639286176,
+      "sha256": "c896a0d882aedd61083e5ea1b6764e52fa09a5734cba54b55fdcec18036e8211"
+     },
+     "s3gen": {
+      "url": "https://huggingface.co/cstr/chatterbox-GGUF/resolve/main/chatterbox-v3-s3gen-q8_0.gguf",
+      "size": 364590688,
+      "sha256": "ad2d99210a469e7d5ee66780a1e2e8604473e2dcc2ee09cef3409dbed2015c83"
+     }
+    },
+    "notes": "Natural text to speech in 23 languages (Resemble AI)."
+   },
+   {
+    "id": "htdemucs",
+    "name": "Demucs HTDemucs stem splitter",
+    "task": "separate",
+    "program": "crispasr",
+    "license": "mit",
+    "files": {
+     "model": {
+      "url": "https://huggingface.co/cstr/htdemucs-GGUF/resolve/main/htdemucs-q8_0.gguf",
+      "size": 54838272,
+      "sha256": "d378b50ce50608093e5f64416bcefacce3f7bc45c0cd9141c276750cb8662942"
+     }
+    },
+    "notes": "Splits a song into vocals, drums, bass and other."
+   },
+   {
+    "id": "basic-pitch",
+    "name": "Basic Pitch audio to MIDI",
+    "task": "midi",
+    "program": "crispasr",
+    "license": "apache-2.0",
+    "files": {
+     "model": {
+      "url": "https://huggingface.co/cstr/basic-pitch-GGUF/resolve/main/basic-pitch-f32.gguf",
+      "size": 145408,
+      "sha256": "b88612fcbb90daadae97928e748d064fe997fbcf25e34c0fdda58868e3c0f730"
+     }
+    },
+    "notes": "Spotify's note detector: any instrument to a MIDI file."
+   },
+   {
+    "id": "deepfilternet3",
+    "name": "DeepFilterNet3 noise removal",
+    "task": "denoise",
+    "program": "deepfilter",
+    "license": "mit",
+    "files": {},
+    "notes": "Removes background noise from speech recordings (48 kHz)."
+   },
+   {
+    "id": "realesrgan-x4plus",
+    "name": "Real-ESRGAN x4plus upscaler",
+    "task": "upscale",
+    "program": "sd",
+    "license": "bsd-3-clause",
+    "files": {
+     "model": {
+      "url": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth",
+      "size": 67040989,
+      "sha256": "4fa0d38905f75ac06eb49a7951b426670021be3018265fd191d2125df9d682f1"
+     }
+    },
+    "notes": "Makes photos 4x larger and sharper (run by stable-diffusion.cpp)."
+   },
+   {
+    "id": "realesrgan-anime",
+    "name": "Real-ESRGAN x4plus Anime 6B upscaler",
+    "task": "upscale",
+    "program": "sd",
+    "license": "bsd-3-clause",
+    "files": {
+     "model": {
+      "url": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.2.4/RealESRGAN_x4plus_anime_6B.pth",
+      "size": 17938799,
+      "sha256": "f872d837d3c90ed2e05227bed711af5671a6fd1c9f7d7e91c911a61f155e99da"
+     }
+    },
+    "notes": "4x upscaling tuned for anime and drawings."
+   },
+   {
+    "id": "rife",
+    "name": "RIFE in-between frames",
+    "task": "interpolate",
+    "program": "rife",
+    "license": "mit",
+    "files": {},
+    "notes": "Creates smooth in-between frames from two images (animation keyframes)."
+   },
+   {
+    "id": "moss-sfx",
+    "name": "MOSS-SoundEffect V2",
+    "task": "sfx",
+    "program": "moss",
+    "license": "apache-2.0",
+    "files": {
+     "model": {
+      "url": "https://huggingface.co/ilintar/moss-soundeffect-gguf/resolve/main/moss-soundeffect-2.0.gguf",
+      "size": 4069678880,
+      "sha256": "676d3ead6b12e99ecff0a3c29172f0f3571b17834724b19559c4f8572135a8de"
+     },
+     "extras": {
+      "url": "https://huggingface.co/ilintar/moss-soundeffect-gguf/resolve/main/moss-soundeffect-2.0.extras.gguf",
+      "size": 2985201184,
+      "sha256": "f905b2bb3be6e21908778e3d8ef8b0d06dc419cab1d3bb7613a29dc21d924b64"
+     }
+    },
+    "notes": "Sound effects from a description (48 kHz), e.g. \"rain on a tin roof\". Needs about 8 GB of graphics memory.",
+    "recVramGB": 8
+   }
+  ]
+ }
 }

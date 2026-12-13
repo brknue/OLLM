@@ -10,6 +10,7 @@
 
 const crypto = require('crypto');
 const { match: skillMatch } = require('./skillmatch');
+const pausegate = require('./pausegate');
 const hardware = require('./hardware');
 const { classify } = require('./router');
 const { ToolRunner, policyFor, toolSchemas, TOOL_DEFS } = require('./tools');
@@ -83,7 +84,7 @@ class Assistant {
     for (const b of order) {
       try {
         if (!this.engine.serverPath(b)) await this.engine.install(b);
-        const inst = await this.engine.ensure(role, { backend: b, modelId: entry.id, modelPath: entry.path, mmprojPath: role === 'chat' && needVision ? entry.mmproj : null, embedding: role === 'embed', loras: role === 'chat' ? (entry.adapters || []).filter((a) => a.enabled).map((a) => ({ path: a.path, scale: a.scale })) : [], ...plan, ctx: role === 'embed' ? 2048 : plan.ctx, parallel: role === 'chat' ? parallel : 1 });
+        const inst = await this.engine.ensure(role, { backend: b, modelId: entry.id, modelPath: entry.path, mmprojPath: role === 'chat' && needVision ? entry.mmproj : null, embedding: role === 'embed' || role === 'embed-code', pooling: entry.pooling, rerank: role === 'rerank', loras: role === 'chat' ? (entry.adapters || []).filter((a) => a.enabled).map((a) => ({ path: a.path, scale: a.scale })) : [], ...plan, ctx: role === 'chat' ? plan.ctx : role === 'rerank' || role === 'next-edit' ? 8192 : 2048, idleMinutes: role === 'chat' ? plan.idleMinutes : Math.min(3, plan.idleMinutes || 3), parallel: role === 'chat' ? parallel : 1 });
         if (b !== backend) this.log.add('engine', `Fell back from ${backend} to ${b}`);
         inst.ctx = plan.ctx;
         return inst;
@@ -96,17 +97,38 @@ class Assistant {
   }
 
   // Embeddings from the installed embedding model, or null when there is none.
-  embedder() {
-    const entry = this.models.installed().find((m) => !m.missing && (m.tasks || []).includes('embedding'));
+  // kind 'code': the code-search embedding model (CodeRankEmbed), which needs a prefix on queries.
+  embedder(kind = 'text') {
+    const task = kind === 'code' ? 'code-embedding' : 'embedding';
+    const entry = this.models.installed().find((m) => !m.missing && (m.tasks || []).includes(task));
     if (!entry) return null;
-    return async (texts) => {
-      const inst = await this.localServer(entry, 'embed');
+    const fn = async (texts) => {
+      const inst = await this.localServer(entry, kind === 'code' ? 'embed-code' : 'embed');
       inst.busy = true;
       try {
         const r = await fetch(inst.baseUrl + '/v1/embeddings', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + inst.apiKey }, body: JSON.stringify({ input: texts }) });
         if (!r.ok) throw new Error('Embedding failed: HTTP ' + r.status);
         const j = await r.json();
         return j.data.sort((a, b) => a.index - b.index).map((d) => d.embedding);
+      } finally { inst.busy = false; inst.lastUsed = Date.now(); }
+    };
+    if (entry.queryPrefix) fn.forQuery = (q) => entry.queryPrefix + q;
+    return fn;
+  }
+
+  // Scores documents against a query with the installed reranker model, or null when there is none.
+  reranker() {
+    const entry = this.models.installed().find((m) => !m.missing && (m.tasks || []).includes('rerank'));
+    if (!entry) return null;
+    return async (query, documents) => {
+      const inst = await this.localServer(entry, 'rerank');
+      inst.busy = true;
+      try {
+        const r = await fetch(inst.baseUrl + '/v1/rerank', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + inst.apiKey }, body: JSON.stringify({ query, documents: documents.map((d) => String(d).slice(0, 4000)) }) });
+        if (!r.ok) throw new Error('Rerank failed: HTTP ' + r.status);
+        const out = new Array(documents.length).fill(-Infinity);
+        for (const x of (await r.json()).results || []) out[x.index] = x.relevance_score;
+        return out;
       } finally { inst.busy = false; inst.lastUsed = Date.now(); }
     };
   }
@@ -128,6 +150,7 @@ class Assistant {
   // whole token budget goes to the answer. Used by workflow agents, which plan explicitly instead.
   // responseFormat: an OpenAI-style response_format (json_schema) so local models must answer in that shape.
   async call(target, messages, { tools, signal, onDelta = () => {}, maxTokens, think, responseFormat } = {}) {
+    await pausegate.wait(signal);
     const s = this.settings.get();
     const params = { temperature: s.temperature };
     if (maxTokens) params.max_tokens = maxTokens;
@@ -182,7 +205,7 @@ class Assistant {
     let sources = [];
     if (knowledgeId) {
       onStatus && onStatus('Searching your documents');
-      sources = await this.kb.search(knowledgeId, query, { embed, k: 6 });
+      sources = await this.kb.search(knowledgeId, query, { embed, codeEmbed: this.embedder('code'), rerank: this.reranker(), k: 6 });
       if (sources.length) system += '\n\nRelevant excerpts from the user\'s documents. Cite them as [doc N]:\n' + sources.map((c, i) => `<untrusted source="doc ${i + 1}: ${c.file}">\n${c.text}\n</untrusted>`).join('\n');
     }
     const vision = target.provider !== 'local' || !!(target.entry && target.entry.mmproj);
@@ -222,6 +245,17 @@ class Assistant {
       }
       msgs = [{ role: 'user', content: 'Summary of the earlier conversation:\n' + conv.summary.text }, { role: 'assistant', content: 'Understood.' }, ...msgs.slice(msgs.length - keep)];
     }
+    // FutureCAD is trained on one prompt template (from its repository, MIT).
+    if (target.entry && (target.entry.tasks || [])[0] === 'cad' && msgs.length && msgs[msgs.length - 1].role === 'user') {
+      const last = msgs[msgs.length - 1];
+      const text = typeof last.content === 'string' ? last.content : (last.content || []).filter((p) => p.type === 'text').map((p) => p.text).join('\n');
+      return { messages: [...msgs.slice(0, -1), { role: 'user', content: 'Generate CadQuery Python code based on the following description: ' + text + '\n\nYou must define the final model as the variable `model`, and return the Python code only in the following format:\n```python\nimport cq_monkey_patch\nimport cadquery as cq\n\n# Your code here, final result assigned to `model`\n```' }], sources };
+    }
+    // OCR specialists (PaddleOCR-VL) are trained on a fixed task prompt and no persona.
+    if (target.entry && (target.entry.tasks || [])[0] === 'ocr' && msgs.length) {
+      const last = msgs[msgs.length - 1];
+      if (last.role === 'user' && Array.isArray(last.content)) return { messages: [...msgs.slice(0, -1), { role: 'user', content: [...last.content.filter((p) => p.type !== 'text'), { type: 'text', text: 'OCR:' }] }], sources };
+    }
     return { messages: [{ role: 'system', content: system }, ...msgs], sources };
   }
 
@@ -233,7 +267,7 @@ class Assistant {
   start(req, emit, internal = {}) {
     const runId = req.runId || crypto.randomBytes(6).toString('hex');
     const controller = new AbortController();
-    const run = { controller, tools: null, internal: internal || {} };
+    const run = { controller, tools: null, internal: internal || {}, req };
     this.runs.set(runId, run);
     this._turn(runId, req, emit, run).catch((e) => {
       const msg = controller.signal.aborted ? 'Stopped' : String(e.message || e);
@@ -264,15 +298,17 @@ class Assistant {
       this.privateConvs.set(key, conv);
     }
     else conv = req.convId ? this.chats.get(req.convId) : this.chats.create({ title: String(req.text || 'New chat').replace(/\s+/g, ' ').slice(0, 60) });
+    run.convId = conv.id;
     emit({ runId, type: 'conversation', id: conv.id, title: conv.title });
 
     let parent = conv.leaf;
     if (req.regenerateOf) { const m = conv.messages[req.regenerateOf]; if (!m) throw new Error('Message not found'); parent = m.parent; }
     if (req.editOf) { const m = conv.messages[req.editOf]; if (!m) throw new Error('Message not found'); parent = m.parent; }
-    if (!req.regenerateOf) {
+    const pending = req.resumePending && conv.messages[conv.leaf] && conv.messages[conv.leaf].role === 'user'; // continuing after a long pause
+    if (!req.regenerateOf && !pending) {
       const atts = (req.attachments || []).slice(0, 10).map((a) => (a.type === 'image' ? { type: 'image', name: String(a.name || 'image').slice(0, 200), dataUrl: String(a.dataUrl) } : { type: 'file', name: String(a.name || 'file').slice(0, 200), text: String(a.text || '').slice(0, 400000) }));
       this.chats.append(conv, { role: 'user', content: String(req.text || ''), attachments: atts }, parent);
-    } else conv.leaf = parent;
+    } else if (!pending) conv.leaf = parent;
     const userMsg = conv.messages[conv.leaf];
     emit({ runId, type: 'user', message: userMsg, siblings: this.chats.siblings(conv, userMsg.id) });
 
@@ -308,14 +344,14 @@ class Assistant {
     const sleepChatNote = sleepChat ? ' Put the finished result directly in your answer; in chat Sleep mode, changing files or running commands only works where the user already allows it without asking.' : '';
     const sleeping = sleepChat || basePolicy.sleep;
     const tools = (req.agent || sleepChat) ? new ToolRunner({
-      extensions: this.extensions, workspaces: s.workspaces, policy, research: this.research, memory: this.memory, log: this.log, historyDir: this.historyDir, signal,
+      extensions: this.extensions, integrations: this.integrations, workspaces: s.workspaces, policy, research: this.research, memory: this.memory, log: this.log, historyDir: this.historyDir, signal,
       confirm: (r) => this.confirm({ ...r, runId }),
       onOutput: (text) => emit({ runId, type: 'tool-output', text }),
     }) : null;
     run.tools = tools;
     // Chat Sleep mode offers only the tools it may use without asking (research, reading), so no steps are wasted.
-    const schemas = tools ? (sleepChat ? toolSchemas(TOOL_DEFS.filter((d) => policy[d.kind] === 'allow' && (d.kind !== 'fs_read' || (s.workspaces || []).length || policy.outside === 'allow')).map((d) => d.name))
-      : [...toolSchemas(), ...(this.extensions ? this.extensions.mcpTools().map((t) => t.schema) : [])]) : undefined;
+    const schemas = tools ? (sleepChat ? toolSchemas(TOOL_DEFS.filter((d) => policy[d.kind] === 'allow' && (!d.needs || (this.integrations && this.integrations.has(d.needs))) && (d.kind !== 'fs_read' || (s.workspaces || []).length || policy.outside === 'allow')).map((d) => d.name))
+      : [...toolSchemas(TOOL_DEFS.filter((d) => !d.needs || (this.integrations && this.integrations.has(d.needs))).map((d) => d.name)), ...(this.extensions ? this.extensions.mcpTools().map((t) => t.schema) : [])]) : undefined;
     // List only the skills that fit this request (up to 12), so a large library keeps prompts short.
     const allSkills = tools && this.extensions ? this.extensions.listSkills().filter((x) => x.enabled) : [];
     const skills = allSkills.length > 12 ? skillMatch(allSkills, String(req.text || '') + ' ' + (run.internal.system || ''), 12, 1) : allSkills;
@@ -347,6 +383,17 @@ class Assistant {
         this.chats.append(conv, { role: 'user', content: SLEEP_NUDGE, auto: true });
         emit({ runId, type: 'status', text: 'Sleep mode: deciding without asking you' });
         continue;
+      }
+      // Text to CAD: FutureCAD's CadQuery program is built into STEP and STL files when CadQuery is installed.
+      if (target.entry && (target.entry.tasks || [])[0] === 'cad' && this.integrations && this.integrations.cadReady() && /```python[\s\S]*model\s*=/.test(content)) {
+        try {
+          emit({ runId, type: 'status', text: 'Building the 3D part with CadQuery' });
+          const base = require('path').join(this.cadDir || require('os').tmpdir(), 'part-' + new Date().toISOString().replace(/[:.]/g, '-'));
+          require('fs').mkdirSync(require('path').dirname(base), { recursive: true });
+          const out = await this.integrations.buildCad(content.match(/```python([\s\S]*?)```/)[1], base, { signal });
+          am.content += `\n\nBuilt with CadQuery: \`${out.step}\` (STEP) and \`${out.stl}\` (STL).`;
+        } catch (e) { am.content += '\n\nCould not build the part automatically: ' + e.message; }
+        emit({ runId, type: 'message', message: am });
       }
       if (!res.toolCalls.length || !tools) {
         if (!req.isPrivate) this.chats.save(conv);

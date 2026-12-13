@@ -68,6 +68,11 @@ const TOOL_DEFS = [
   { name: 'inspect_website', kind: 'web', description: 'Security check of a public website: security headers grade, cookie flags, technologies, TLS certificate and expiry.', parameters: { url: { type: 'string' } }, required: ['url'] },
   { name: 'use_skill', kind: 'skill', description: 'Load the full instructions of one of the enabled skills listed in the system prompt.', parameters: { name: { type: 'string' } }, required: ['name'] },
   { name: 'remember', kind: 'memory', description: 'Save a short fact about the user or project to long-term memory.', parameters: { text: { type: 'string' } }, required: ['text'] },
+  // Helper programs (only offered when installed; see Integrations.has).
+  { name: 'run_python', kind: 'command', needs: 'python', description: 'Run a Python 3.12 script in OLLM\'s private Python toolbox (python-docx, reportlab, openpyxl, sympy, pandas; cadquery when installed). Use it for exact math, data analysis, and making Word, PDF and Excel files. Print the results. Times out after 120 seconds.', parameters: { code: { type: 'string' }, cwd: { type: 'string', description: 'Working folder, default the workspace' } }, required: ['code'] },
+  { name: 'blender_script', kind: 'command', needs: 'blender', description: 'Run a Blender Python (bpy) script in the background with the installed Blender, e.g. to build, convert or render 3D scenes. Save outputs with absolute paths. Times out after 5 minutes.', parameters: { code: { type: 'string' }, cwd: { type: 'string' } }, required: ['code'] },
+  { name: 'convert_document', kind: 'fs_write', needs: 'libreoffice', description: 'Convert a document with LibreOffice (e.g. docx to pdf, xlsx to csv, pptx to pdf). The result is saved next to the input.', parameters: { path: { type: 'string' }, format: { type: 'string', description: 'pdf, docx, odt, xlsx, ods, pptx, odp, html, txt, csv or png' } }, required: ['path', 'format'] },
+  { name: 'make_presentation', kind: 'fs_write', description: 'Create a PowerPoint (.pptx) file from a title and a list of slides, each with a title, bullets and optional speaker notes.', parameters: { path: { type: 'string', description: 'Output .pptx path' }, title: { type: 'string' }, slides: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, bullets: { type: 'array', items: { type: 'string' } }, notes: { type: 'string' } } } } }, required: ['path', 'slides'] },
 ];
 
 function toolSchemas(names) {
@@ -125,7 +130,8 @@ class ToolRunner {
       if (SENSITIVE.some((re) => re.test(abs))) { decision = decision === 'deny' ? 'deny' : 'ask'; reason = 'this looks like a credentials file'; if (pol.sleep || pol.noAsk) return { decision: 'deny', reason: 'Sleep mode never touches credentials files' }; }
     }
     if (def.kind === 'command' && decision !== 'deny') {
-      if (isDestructive(args.command)) { decision = 'ask'; reason = 'potentially destructive command'; }
+      if (args.command !== undefined && isDestructive(args.command)) { decision = 'ask'; reason = 'potentially destructive command'; }
+      if (args.code !== undefined && isDestructive(String(args.code).replace(/\n/g, ' '))) { decision = 'ask'; reason = 'the script may delete or change things'; }
       const cwd = args.cwd ? this.resolvePath(args.cwd) : null;
       if (cwd && !cwd.insideWorkspace && pol.outside !== 'allow') return { decision: 'deny', reason: 'Working folder is outside the workspace' };
     }
@@ -135,7 +141,7 @@ class ToolRunner {
     if (def.kind === 'fs_write' && !(this.ctx.workspaces || []).length && pol.outside !== 'allow') return { decision: 'deny', reason: 'No workspace folder is open' };
     // Sleep mode: nobody is there to answer, so nothing asks.
     if (pol.sleep) {
-      if (def.kind === 'command' && isCatastrophic(args.command)) return { decision: 'deny', reason: 'Sleep mode never runs commands that wipe disks, break Windows or shut the PC down' };
+      if (def.kind === 'command' && isCatastrophic(args.command !== undefined ? args.command : String(args.code || ''))) return { decision: 'deny', reason: 'Sleep mode never runs commands that wipe disks, break Windows or shut the PC down' };
       if (decision === 'ask') { decision = 'allow'; reason = 'Sleep mode (allowed without asking)'; }
     } else if (pol.noAsk && decision === 'ask') return { decision: 'deny', reason: 'Sleep mode in chat: actions that need permission are skipped; give the result in your answer instead' };
     return { decision, reason };
@@ -146,6 +152,7 @@ class ToolRunner {
       case 'write_file': return `Write ${String(args.content || '').length} characters to ${args.path}\n\n${String(args.content || '').slice(0, 1500)}`;
       case 'edit_file': return `Edit ${args.path}\n\n- ${String(args.old_text || '').slice(0, 700)}\n+ ${String(args.new_text || '').slice(0, 700)}`;
       case 'run_command': return `Run in ${args.cwd || (this.ctx.workspaces || [])[0] || 'home folder'}:\n\n${args.command}`;
+      case 'run_python': case 'blender_script': return `${name === 'run_python' ? 'Python' : 'Blender'} script in ${args.cwd || (this.ctx.workspaces || [])[0] || 'home folder'}:\n\n${String(args.code || '').slice(0, 3000)}`;
       default: return name + ' ' + JSON.stringify(args).slice(0, 1000);
     }
   }
@@ -163,7 +170,7 @@ class ToolRunner {
     this.ctx.log.add('agent', `${name} -> ${d.decision} (${d.reason})`, { tool: name });
     if (d.decision === 'deny') return { error: 'Not permitted: ' + d.reason + '. Change the permission mode to allow it.' };
     if (d.decision === 'ask') {
-      const ok = await this.ctx.confirm({ tool: name, kind: def.kind, reason: d.reason, preview: this.preview(name, args), destructive: def.kind === 'command' && isDestructive(args.command) });
+      const ok = await this.ctx.confirm({ tool: name, kind: def.kind, reason: d.reason, preview: this.preview(name, args), destructive: def.kind === 'command' && isDestructive(args.command !== undefined ? args.command : String(args.code || '')) });
       if (!ok) { this.ctx.log.add('agent', name + ' declined by the user'); return { error: 'The user declined this action.' }; }
     }
     try {
@@ -256,6 +263,41 @@ class ToolRunner {
     const { abs } = this.resolvePath(p);
     fs.mkdirSync(abs, { recursive: true });
     return 'Created ' + abs;
+  }
+
+  async _run_python({ code, cwd }) {
+    if (!this.ctx.integrations) throw new Error('The Python toolbox is not available');
+    const dir = cwd ? this.resolvePath(cwd).abs : (this.ctx.workspaces || [])[0] || require('os').homedir();
+    this.ctx.log.add('command', 'Python script (' + String(code).length + ' characters)', { cwd: dir });
+    const out = await this.ctx.integrations.runPython(code, { cwd: dir, signal: this.ctx.signal });
+    this.tainted = true;
+    return wrapUntrusted('python output', out);
+  }
+
+  async _blender_script({ code, cwd }) {
+    if (!this.ctx.integrations) throw new Error('Blender is not available');
+    const dir = cwd ? this.resolvePath(cwd).abs : (this.ctx.workspaces || [])[0] || require('os').homedir();
+    this.ctx.log.add('command', 'Blender script (' + String(code).length + ' characters)', { cwd: dir });
+    const out = await this.ctx.integrations.blender(code, { cwd: dir, signal: this.ctx.signal });
+    this.tainted = true;
+    return wrapUntrusted('blender output', out);
+  }
+
+  async _convert_document({ path: p, format }) {
+    if (!this.ctx.integrations) throw new Error('LibreOffice is not available');
+    const { abs } = this.resolvePath(p);
+    const out = await this.ctx.integrations.convertDocument(abs, String(format).toLowerCase(), path.dirname(abs), { signal: this.ctx.signal });
+    this.ctx.log.add('file', 'Converted ' + abs + ' to ' + out);
+    return 'Created ' + out;
+  }
+
+  async _make_presentation({ path: p, title, slides }) {
+    let { abs } = this.resolvePath(p);
+    if (!/\.pptx$/i.test(abs)) abs += '.pptx';
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    await require('./integrations').makePresentation(abs, { title, slides: Array.isArray(slides) ? slides : [] });
+    this.ctx.log.add('file', 'Created presentation ' + abs);
+    return 'Created ' + abs + ' (' + (Array.isArray(slides) ? slides.length : 0) + ' slides)';
   }
 
   _run_command({ command, cwd }) {

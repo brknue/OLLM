@@ -651,7 +651,7 @@ const quick = require('../src/shared/quicksetup');
   });
   test('quick setup scales the chat model with the level on a 32 GB / 8 GB GPU PC', () => {
     const hw = hwOf(33.9, 8); // a "32 GB" PC reports about 33.9e9 bytes
-    assert.deepEqual(quick.LEVELS.map((l) => chatOf(quick.plan(l.id, hw, inv()))), ['qwen3.5-2b', 'qwen3.5-4b', 'qwen3.5-9b', 'qwen3.5-9b', 'kimi-linear-48b-a3b', 'qwen3.6-35b-a3b']);
+    assert.deepEqual(quick.LEVELS.map((l) => chatOf(quick.plan(l.id, hw, inv()))), ['qwen3.5-2b', 'qwen3.5-4b', 'qwen3.5-9b', 'qwen3.5-9b', 'qwen4-35b-a3b', 'qwen3.6-35b-a3b']);
   });
   test('quick setup totals grow with the level and include the engine', () => {
     const hw = hwOf(31.6, 8);
@@ -873,7 +873,7 @@ test('workflow access can only be raised with confirmation; agents get matching 
   assert.equal(fl.save({ ...fl.get(f.id), access: 'read' }).access, 'read', 'lowering is fine');
   const { Extensions } = require('../src/main/extensions');
   const ext = new Extensions({ dir: tmp(), builtinSkillsDir: path.join(__dirname, '..', 'skills'), libraryDir: path.join(__dirname, '..', 'skills-library'), libraryIndex: require('../catalog/skills-library.json'), log: { add() {} } });
-  assert.equal(ext.library().length, 111);
+  assert.equal(ext.library().length, 711);
   assert.equal(ext.installLibrary({ count: 25 }).added, 25);
   const plannerJson = JSON.stringify({ title: 'T', nodes: [{ id: 'tester', type: 'agent', label: 'Tester', role: 'QA', instructions: 'test it', cap: 'code' }, { id: 'debugger', type: 'agent', label: 'Debugger', role: 'Debugger', instructions: 'fix bugs', cap: 'code' }], edges: [{ from: 'tester', to: 'debugger' }] });
   const s2 = stubFlows({ extensions: ext, reply: async (m, opts) => (opts.responseFormat ? plannerJson : 'analysis') });
@@ -887,14 +887,15 @@ test('workflow access can only be raised with confirmation; agents get matching 
 test('OSINT library skills are pinned, licensed and matched to investigation tasks', () => {
   const lib = require('../catalog/skills-library.json').skills;
   const osint = lib.filter((s) => s.category === 'OSINT and investigations');
-  assert.equal(osint.length, 11);
-  for (const s of osint) {
+  assert.ok(osint.length >= 11);
+  // Every one of the 711 library skills is pinned to an exact upstream commit and MIT or Apache licensed.
+  for (const s of lib) {
     assert.match(s.source, /^https:\/\/github\.com\/[^/]+\/[^/]+\/blob\/[0-9a-f]{40}\//, s.name);
-    assert.match(fs.readFileSync(path.join(__dirname, '..', 'skills-library', s.name, 'SKILL.md'), 'utf8'), /^license: MIT/m, s.name);
+    assert.match(fs.readFileSync(path.join(__dirname, '..', 'skills-library', s.name, 'SKILL.md'), 'utf8'), /^license: (MIT|MIT-0|Apache-2\.0|MIT OR Apache-2\.0)\b/m, s.name);
   }
   const { match } = require('../src/main/skillmatch');
   const skills = lib.map((s) => ({ id: s.name, name: s.name, description: s.description }));
-  const top = (t) => match(skills, t).map((s) => s.id);
+  const top = (t) => match(skills, t, 4).map((s) => s.id); // 711 skills compete now; the right one must be among the first few
   assert.ok(top('Investigate the suspicious domain paypa1-login.com').includes('domain-investigation'));
   assert.ok(top('Find where this photo was taken').includes('photo-geolocation'));
   assert.ok(top('Cross-reference government contracts with campaign donations for this vendor').includes('openplanter-public-records'));
@@ -906,7 +907,7 @@ test('quick setup installs more expert skills at higher levels', () => {
   const library = require('../catalog/skills-library.json').skills.map((s) => ({ ...s, installed: s.rank <= 5 }));
   const catalog = require('../catalog/models.json');
   const counts = quick.LEVELS.map((l) => quick.plan(l.id, { ram: { totalBytes: 33.9e9 }, gpus: [{ vramBytes: 8e9 }], disk: { freeBytes: 5e11 } }, { catalog, installed: [], library }).items.find((i) => i.kind === 'skills').count);
-  assert.deepEqual(counts, [12, 25, 45, 65, 85, 111]);
+  assert.deepEqual(counts, [12, 40, 120, 300, 500, 711]);
 });
 
 // ---------- second brain ----------
@@ -1077,4 +1078,158 @@ test('workflow Sleep mode needs confirmation, makes every agent act and research
   assert.match(toolRuns[0], /SLEEP MODE/); assert.match(toolRuns[0], /Never ask the user questions/);
   assert.equal(awakeOn, 1); assert.equal(awakeOff, 1, 'PC allowed to sleep again after the run');
   void calls;
+});
+
+// ---------- Focus mode, Pause, Ultra panic ----------
+const sys = require('../src/main/system');
+const pausegate = require('../src/main/pausegate');
+test('Focus mode lowers other programs, raises OLLM and the allowed AI tools, never touches Windows', () => {
+  const procs = [
+    { pid: 4, ppid: 0, name: 'System', session: 0 }, { pid: 600, ppid: 4, name: 'svchost.exe', session: 0 },
+    { pid: 100, ppid: 1, name: 'OLLM.exe', session: 1 }, { pid: 101, ppid: 100, name: 'llama-server.exe', session: 1 }, { pid: 102, ppid: 100, name: 'OLLM.exe', session: 1 },
+    { pid: 200, ppid: 1, name: 'chrome.exe', session: 1 }, { pid: 201, ppid: 1, name: 'Discord.exe', session: 1 }, { pid: 202, ppid: 1, name: 'RobloxPlayerBeta.exe', session: 1 },
+    { pid: 300, ppid: 1, name: 'Claude.exe', session: 1 }, { pid: 301, ppid: 1, name: 'codex.exe', session: 1 }, { pid: 302, ppid: 1, name: 'ChatGPT.exe', session: 1 },
+    { pid: 400, ppid: 1, name: 'explorer.exe', session: 1 }, { pid: 401, ppid: 1, name: 'dwm.exe', session: 1 }, { pid: 402, ppid: 1, name: 'MsMpEng.exe', session: 1 },
+    { pid: 500, ppid: 1, name: 'game.exe', session: 2 },
+  ];
+  const plan = sys.focusPlan(procs, 100);
+  assert.deepEqual(plan.lower.sort(), [200, 201, 202]);
+  assert.deepEqual(plan.raise.sort(), [100, 101, 102, 300, 301, 302]);
+});
+test('Focus mode restores the exact previous priorities and power plan', async () => {
+  const scripts = [];
+  let active = '381b4222-f694-41f0-9685-ff5bb260df2e';
+  const run = async (s) => {
+    scripts.push(s);
+    const set = /setactive (\S+)/.exec(s); if (set) active = set[1];
+    if (/Win32_Process/.test(s)) return JSON.stringify([{ ProcessId: 9, ParentProcessId: 1, Name: 'OLLM.exe', SessionId: 1 }, { ProcessId: 10, ParentProcessId: 1, Name: 'chrome.exe', SessionId: 1 }]);
+    if (/getactivescheme/.test(s)) return 'Power Scheme GUID: ' + active;
+    if (/powercfg \/list/.test(s)) return '381b4222-f694-41f0-9685-ff5bb260df2e (Balanced)\n8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c (High performance)';
+    if (/PriorityClass = 'Idle'/.test(s) && /\$plan/.test(s)) return JSON.stringify([{ pid: 10, name: 'chrome', prev: 'Normal' }]);
+    return '';
+  };
+  if (process.platform !== 'win32') return;
+  const s = new sys.SystemControl({ dir: tmp(), log: { add() {} }, ownPid: 9, run });
+  const r = await s.focusOn();
+  assert.equal(r.focus, true); assert.equal(r.lowered, 1);
+  assert.ok(scripts.some((x) => /setactive 8c5e7fda/.test(x)), 'high performance plan');
+  await s.focusOff();
+  assert.equal(s.status().focus, false);
+  assert.ok(scripts.some((x) => /"prev":"Normal"/.test(x) && /PriorityClass = \$c.prev/.test(x)), 'priorities restored from the saved list');
+  assert.ok(scripts.some((x) => /setactive 381b4222/.test(x)), 'balanced plan restored');
+});
+test('ultra panic only ever deletes folders that are clearly OLLM\'s own', () => {
+  const t = tmp();
+  fs.mkdirSync(path.join(t, 'ollm-e2e-1')); fs.mkdirSync(path.join(t, 'other-app'));
+  const home = path.join(t, 'Users', 'me');
+  const targets = sys.wipeTargets({ dataDir: path.join(home, 'AppData', 'Roaming', 'OLLM'), exePath: path.join(home, 'AppData', 'Local', 'Programs', 'OLLM', 'OLLM.exe'), packaged: true, localAppData: path.join(home, 'AppData', 'Local'), tmp: t });
+  assert.deepEqual(targets.map((x) => path.basename(x)).sort(), ['OLLM', 'OLLM', 'ollm-e2e-1', 'ollm-updater']);
+  // A custom data folder that is not OLLM's, a drive root or the home folder is never deleted.
+  assert.deepEqual(sys.wipeTargets({ dataDir: home, exePath: 'C:\\x\\electron.exe', packaged: false }), []);
+  assert.deepEqual(sys.wipeTargets({ dataDir: path.parse(t).root, exePath: 'C:\\x\\e.exe', packaged: false }), []);
+  // Development builds never list the program folder.
+  assert.equal(sys.wipeTargets({ dataDir: path.join(t, 'ollm-data'), exePath: path.join(t, 'node_modules', 'electron', 'dist', 'electron.exe'), packaged: false }).length, 1);
+});
+test('temporary-file cleanup removes only old files and skips recent ones', () => {
+  const d = tmp();
+  fs.writeFileSync(path.join(d, 'old.tmp'), 'x'.repeat(100)); fs.writeFileSync(path.join(d, 'new.tmp'), 'y');
+  fs.mkdirSync(path.join(d, 'sub')); fs.writeFileSync(path.join(d, 'sub', 'old2.tmp'), 'z'); fs.mkdirSync(path.join(d, 'fresh-empty'));
+  const old = Date.now() / 1000 - 3 * 86400;
+  fs.utimesSync(path.join(d, 'old.tmp'), old, old); fs.utimesSync(path.join(d, 'sub', 'old2.tmp'), old, old);
+  const origStat = fs.statSync; fs.statSync = (p, ...a) => { const s = origStat(p, ...a); if (p === path.join(d, 'sub')) s.mtimeMs = old * 1000; return s; };
+  const r = sys.cleanTemp(d, 86400e3);
+  fs.statSync = origStat;
+  assert.ok(fs.existsSync(path.join(d, 'fresh-empty')), 'a new empty folder may belong to a running program');
+  assert.equal(r.files, 2); assert.equal(r.bytes, 101);
+  assert.ok(fs.existsSync(path.join(d, 'new.tmp'))); assert.ok(!fs.existsSync(path.join(d, 'sub')));
+});
+test('short pause holds new AI work until Continue; Stop still works while paused', async () => {
+  pausegate.pause();
+  let ran = false;
+  const p = pausegate.wait().then(() => { ran = true; });
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(ran, false);
+  const ac = new AbortController();
+  const stopped = pausegate.wait(ac.signal).catch((e) => e.message);
+  ac.abort();
+  assert.equal(await stopped, 'Stopped');
+  pausegate.resume(); await p;
+  assert.equal(ran, true);
+});
+test('long pause: a workflow continues from its finished steps without running them again', async () => {
+  const { fl, calls } = stubFlows({ reply: async (m) => { const role = /You are the (.+?) in/.exec(m[0].content); return 'out of ' + (role ? role[1] : 'x'); } });
+  const f = fl.create('Resume me');
+  const wf = flowsMod.repair({ nodes: [{ id: 'a', label: 'Researcher', role: 'Researcher' }, { id: 'b', label: 'Writer', role: 'Writer' }], edges: [{ from: 'a', to: 'b' }] }, {});
+  fl.save({ ...fl.get(f.id), prompt: 'Do it', speed: 'rabbit', nodes: wf.nodes, edges: wf.edges });
+  const r = await fl.run(f.id, 'Do it', { resume: { done: { a: { out: 'SAVED RESEARCH' } } } });
+  assert.ok(!calls.some((c) => /You are the Researcher/.test(c.sys)), 'finished step not run again');
+  assert.ok(calls.some((c) => /You are the Writer/.test(c.sys) && /SAVED RESEARCH/.test(c.user)), 'later step used the saved result');
+  assert.match(r.result, /Writer/);
+  assert.deepEqual(fl.snapshot(), [], 'nothing left running');
+});
+
+// ---------- 0.5.0: routing, split downloads, reranking, offline knowledge ----------
+const routerMod = require('../src/main/router');
+test('requests are routed to the OCR, SQL and CAD specialists; helper-only models never chat', () => {
+  const { classify, Router, specialOnly } = routerMod;
+  assert.equal(classify('Extract the text from this receipt', { images: 1 }).task, 'ocr');
+  assert.equal(classify('What is in this picture?', { images: 1 }).task, 'vision');
+  assert.equal(classify('Write a SQL query for the top 5 customers by revenue').task, 'sql');
+  assert.equal(classify('Design a bracket for my shelf, 3D printable').task, 'cad');
+  const ms = [
+    { id: 'chat', name: 'Chat', tasks: ['chat', 'code'], tier: 'medium' }, { id: 'sql', name: 'SQL', tasks: ['sql'], tier: 'medium' },
+    { id: 'rr', name: 'Rerank', tasks: ['rerank'], tier: 'tiny' }, { id: 'sw', name: 'Sweep', tasks: ['next-edit'], tier: 'tiny' }, { id: 'ocr', name: 'OCR', tasks: ['ocr'], tier: 'tiny', mmproj: 'x' },
+  ];
+  const r = new Router(path.join(tmp(), 's.json'));
+  assert.equal(r.pick({ task: 'sql', complexity: 'simple' }, ms).model.id, 'sql');
+  assert.equal(r.pick({ task: 'ocr', complexity: 'simple' }, ms).model.id, 'ocr');
+  assert.equal(r.pick({ task: 'cad', complexity: 'simple' }, ms).model.id, 'chat', 'no CAD model: the code model stands in');
+  assert.ok(!['rr', 'sw'].includes(r.pick({ task: 'chat', complexity: 'simple' }, ms).model.id));
+  assert.ok(specialOnly(ms[2]) && specialOnly(ms[3]) && !specialOnly(ms[0]));
+});
+test('every new catalog model is pinned, licensed and split models add up', () => {
+  const cat = require('../catalog/models.json');
+  for (const id of ['qwen4-35b-a3b', 'qwen3-reranker-0.6b', 'coderankembed', 'arctic-text2sql-r1-7b', 'sweep-next-edit-1.5b', 'paddleocr-vl-1.8', 'futurecad-7b', 'glm-5.2', 'deepseek-v4-pro']) {
+    const m = cat.find((x) => x.id === id);
+    assert.ok(m, id); assert.match(m.sha256, /^[0-9a-f]{64}$/, id); assert.ok(['apache-2.0', 'mit'].includes(m.license), id);
+    if (m.parts) { assert.equal(m.parts.reduce((a, p) => a + p.size, 0), m.size, id); assert.equal(m.parts[0].file, m.file, id); for (const p of m.parts) assert.match(p.sha256, /^[0-9a-f]{64}$/); }
+  }
+  assert.ok(cat.filter((m) => m.future).every((m) => m.minRamGB >= 256), 'future-hardware models never fit an ordinary PC');
+  const aux = require('../catalog/aux-models.json');
+  for (const t of aux.mediaTools.tools) for (const f of Object.values(t.files)) assert.match(f.sha256, /^[0-9a-f]{64}$/, t.id);
+  for (const p of Object.values(aux.mediaTools.programs)) assert.match(p.url, /^https:\/\/github\.com\//);
+});
+test('split models download every part and register the first one', async () => {
+  const { Models } = require('../src/main/models');
+  const dir = tmp(); const got = [];
+  const downloads = { add: (j) => { got.push(j); const ee = new (require('events'))(); ee.start = () => { fs.mkdirSync(path.dirname(j.dest), { recursive: true }); fs.writeFileSync(j.dest, 'x'); ee.emit('done'); }; return ee; } };
+  const m = new Models({ dir, downloads, log: { add() {} } });
+  m.catalogList = [{ id: 'big', name: 'Big', tasks: ['chat'], repo: 'o/r', file: 'Q/big-00001-of-00002.gguf', parts: [{ file: 'Q/big-00001-of-00002.gguf', size: 10, sha256: 'a'.repeat(64) }, { file: 'Q/big-00002-of-00002.gguf', size: 20, sha256: 'b'.repeat(64) }], size: 30, mmproj: 'mm.gguf', mmprojSize: 5, mmprojSha256: 'c'.repeat(64) }];
+  const e = await m.install('big');
+  assert.equal(got.length, 3);
+  assert.match(e.path, /big-00001-of-00002\.gguf$/); assert.match(e.mmproj, /mm\.gguf$/); assert.equal(e.size, 35);
+});
+test('knowledge search re-ranks candidates with the reranker when one is installed', async () => {
+  const { KnowledgeBase } = require('../src/main/knowledge');
+  const dir = tmp(); const docs = tmp();
+  fs.writeFileSync(path.join(docs, 'a.md'), 'Plants and light. Photosynthesis happens in leaves.');
+  fs.writeFileSync(path.join(docs, 'b.md'), 'Plants are green. Chlorophyll absorbs light for photosynthesis in plants.');
+  const kb = new KnowledgeBase(dir);
+  const id = kb.create('t', [docs]);
+  await kb.index(id, {});
+  const rerank = async (q, texts) => texts.map((t) => (/Chlorophyll/.test(t) ? 0.9 : 0.1));
+  const hits = await kb.search(id, 'photosynthesis plants light', { rerank, k: 1 });
+  assert.match(hits[0].text, /Chlorophyll/);
+});
+test('offline knowledge parses Kiwix search results into kiwix:// links', () => {
+  const { parseResults } = require('../src/main/offlinekb');
+  const html = '<ul><li><a href="/content/wikipedia_en_top/A/Albert_Einstein">\n<b>Albert</b> Einstein\n</a><cite>German-born physicist</cite></li></ul>';
+  const r = parseResults(html);
+  assert.equal(r.length, 1); assert.equal(r[0].url, 'kiwix://content/wikipedia_en_top/A/Albert_Einstein'); assert.match(r[0].title, /Albert Einstein/); assert.match(r[0].snippet, /physicist/);
+});
+test('agent helper tools are only offered when the program is installed', () => {
+  const { TOOL_DEFS } = require('../src/main/tools');
+  const needs = TOOL_DEFS.filter((d) => d.needs).map((d) => d.name + ':' + d.needs);
+  assert.deepEqual(needs, ['run_python:python', 'blender_script:blender', 'convert_document:libreoffice']);
+  assert.ok(TOOL_DEFS.find((d) => d.name === 'make_presentation' && !d.needs && d.kind === 'fs_write'));
 });

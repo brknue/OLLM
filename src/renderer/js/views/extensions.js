@@ -42,8 +42,9 @@ export function create(tab, app) {
     const cmd = h('input.input', { value: sg.command || '', placeholder: 'npx, uvx, or a full path to the program' });
     const args = h('textarea.input', { rows: 3, value: (sg.args || []).join('\n'), placeholder: 'One argument per line' });
     const env = h('textarea.input', { rows: 2, placeholder: 'Optional environment variables, NAME=value per line' });
+    if (sg.env && sg.env.length) env.value = sg.env.map((n) => n + '=').join('\n');
     const ok = await modal('Add MCP server', h('div', h('label.field', h('span', 'Name'), id), h('label.field', h('span', 'Command'), cmd), h('label.field', h('span', 'Arguments'), args), h('label.field', h('span', 'Environment'), env),
-      sg.args && sg.args.includes('<folder>') ? h('p.warn', 'Replace <folder> with the folder this server may use.') : null), [{ label: 'Cancel', value: null }, { label: 'Add', value: true, primary: true }]);
+      sg.args && sg.args.some((a) => /^<.+>$/.test(a)) ? h('p.warn', 'Replace the <…> placeholder with the folder or file this server may use.') : null), [{ label: 'Cancel', value: null }, { label: 'Add', value: true, primary: true }]);
     if (!ok) return;
     const envObj = {};
     for (const line of env.value.split('\n')) { const m = /^\s*([A-Za-z_][\w]*)=(.*)$/.exec(line); if (m) envObj[m[1]] = m[2]; }

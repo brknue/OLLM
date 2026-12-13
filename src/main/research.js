@@ -103,10 +103,20 @@ class Research {
   _online() { if (this.settings().offline) throw new Error('Offline mode is on: web access is disabled'); }
 
   async search(query, { signal, count = 8 } = {}) {
-    this._online();
     const q = String(query).trim().slice(0, 400);
     if (!q) return [];
     const s = this.settings();
+    // Offline: answer from the offline knowledge base (compressed Wikipedia) when one is installed.
+    const kb = this.offlineKb && this.offlineKb.ready() ? this.offlineKb : null;
+    if (s.offline) { if (kb) { this.log.add('web', 'Offline search: ' + q); return kb.search(q, { count, signal }); } this._online(); }
+    try { return await this._searchOnline(q, s, count, signal); } catch (e) {
+      if (!kb || (signal && signal.aborted)) throw e;
+      this.log.add('web', 'Web search failed (' + e.message + '); using the offline knowledge base');
+      return kb.search(q, { count, signal });
+    }
+  }
+
+  async _searchOnline(q, s, count, signal) {
     this.log.add('web', 'Search: ' + q);
     const key = s.searchProvider + '|' + q;
     const hit = this.cache.get(key);
@@ -174,6 +184,7 @@ class Research {
   }
 
   async fetchPage(url, { signal, maxBytes = 3 * 1024 * 1024 } = {}) {
+    if (/^kiwix:\//.test(String(url))) { if (!this.offlineKb) throw new Error('No offline knowledge base'); return this.offlineKb.read(url, { signal }); }
     this._online();
     let current = url;
     for (let hop = 0; hop < 6; hop++) {

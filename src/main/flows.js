@@ -12,6 +12,8 @@
 const crypto = require('crypto');
 const path = require('path');
 const { readJson, writeJson } = require('./store');
+const pausegate = require('./pausegate');
+const { specialOnly } = require('./router');
 const { wrapUntrusted } = require('./tools');
 const { classify } = require('./router');
 const hardware = require('./hardware');
@@ -82,7 +84,7 @@ function neededCaps(prompt) {
 // fits this PC? Returns { caps, have: {cap: modelName}, missing: [{id,name,size,caps}] }.
 function requirements(prompt, { installed, catalog, ramGB, vramGB }) {
   const caps = neededCaps(prompt);
-  const usable = installed.filter((m) => !m.missing && !(m.tasks || []).every((t) => t === 'embedding') && !isFim(m));
+  const usable = installed.filter((m) => !m.missing && !specialOnly(m) && !isFim(m));
   const have = {}, missing = new Map();
   const fits = (m) => m.minRamGB <= ramGB + 0.5 && (vramGB === 0 || m.recVramGB <= Math.max(vramGB, 4) + 0.01);
   const strongGeneral = usable.find((m) => (m.tasks || []).includes('chat') && ['medium', 'large'].includes(m.tier));
@@ -91,7 +93,7 @@ function requirements(prompt, { installed, catalog, ramGB, vramGB }) {
     const own = usable.find((m) => (m.tasks || []).includes(task)) || (['reasoning', 'math', 'writing', 'research'].includes(cap) && strongGeneral);
     if (own) { have[cap] = own.name; continue; }
     if (['writing', 'research', 'translation', 'math'].includes(cap) && usable.some((m) => (m.tasks || []).includes('chat'))) { have[cap] = usable.find((m) => (m.tasks || []).includes('chat')).name + ' (stands in)'; continue; }
-    const pick = catalog.filter((m) => (m.tasks || []).includes(task) && fits(m) && !(m.tasks || []).every((t) => t === 'embedding') && !isFim(m))
+    const pick = catalog.filter((m) => (m.tasks || []).includes(task) && fits(m) && !specialOnly(m) && !isFim(m))
       // Prefer models made mainly for this ability (first task tag), then the most capable that fits.
       .sort((a, b) => ((b.tasks[0] === task) - (a.tasks[0] === task)) || b.minRamGB - a.minRamGB || (b.starter ? 1 : 0) - (a.starter ? 1 : 0) || b.size - a.size)[0];
     if (!pick) continue;
@@ -510,6 +512,7 @@ class Flows {
     Object.assign(this, deps);
     this.file = path.join(deps.dir, 'flows.json');
     this.aborts = new Map();
+    this.live = new Map();
   }
   _all() { return readJson(this.file, { flows: [], open: [] }); }
   _save(d) { writeJson(this.file, d); }
@@ -626,7 +629,7 @@ class Flows {
     const model = chooseModel(speedOf(f.speed).id, this.models.installed(), hw, this._stats());
     const speed = fitSpeed(speedOf(f.speed).id, model, hw, this._stats());
     const s = this.settings.get();
-    return { hw, speed, model, slots: model ? this._slots(hw, model, speed.ctx) : 1, online: !!f.online && !s.offline, web: (!!f.online || f.access === 'sleep') && !s.offline, sleep: f.access === 'sleep', access: ACCESS[f.access] ? f.access : 'none', memory: this.brain ? this.brain.recall(f.prompt, { maxChars: 1200 }) : '' };
+    return { hw, speed, model, slots: model ? this._slots(hw, model, speed.ctx) : 1, online: !!f.online && !s.offline, web: (!!f.online || f.access === 'sleep') && (!s.offline || !!(this.research && this.research.offlineKb && this.research.offlineKb.ready())), sleep: f.access === 'sleep', access: ACCESS[f.access] ? f.access : 'none', memory: this.brain ? this.brain.recall(f.prompt, { maxChars: 1200 }) : '' };
   }
 
   // Planner: think (unless fast), then build the graph as structured JSON. onStep({ phase, text }).
@@ -702,7 +705,7 @@ class Flows {
 
   // Runs the graph as a dataflow: every step starts as soon as all its inputs are resolved; If
   // steps choose a branch and may loop back (bounded). onStep({ node, state, ... }).
-  async run(id, input, { onStep = () => {} } = {}) {
+  async run(id, input, { onStep = () => {}, resume = null } = {}) {
     const f = this.get(id);
     validate(f);
     const ask = String(input || f.prompt || '').trim();
@@ -719,6 +722,9 @@ class Flows {
     for (let changed = true; changed;) { changed = false; for (const e of forward) if (reachable.has(e.from) && !reachable.has(e.to)) { reachable.add(e.to); changed = true; } }
     const st = new Map(f.nodes.map((n) => [n.id, { state: reachable.has(n.id) ? 'idle' : 'dormant', out: '', runs: 0 }]));
     const loopCount = new Map(), trigger = new Map(), choice = new Map();
+    // Continuing after a long pause: finished steps keep their results and are not run again.
+    if (resume && resume.done) for (const [nid, d] of Object.entries(resume.done)) { const s = st.get(nid); if (!s || nid === 'answer') continue; s.state = 'done'; s.out = String(d.out || ''); s.runs = 1; if (d.choice) choice.set(nid, d.choice); }
+    this.live.set(id, { input: ask, st, choice });
     const steps = {};
     const report = (e) => { if (e.node) steps[e.node] = { ...steps[e.node], ...e }; onStep(e); };
     for (const [nid, s] of st) if (s.state === 'dormant') report({ node: nid, state: 'waiting' });
@@ -819,10 +825,16 @@ class Flows {
       this._saveRun(id, steps, null);
       if (awake) awake();
       throw e;
-    } finally { this.aborts.delete(id); }
+    } finally { this.aborts.delete(id); this.live.delete(id); }
+  }
+
+  // Finished steps of every running workflow, for a long pause.
+  snapshot() {
+    return [...this.live].map(([id, l]) => ({ id, input: l.input, done: Object.fromEntries([...l.st].filter(([, s]) => s.state === 'done').map(([nid, s]) => [nid, { out: s.out, choice: l.choice.get(nid) || null }])) }));
   }
 
   async _step(n, inputs, { task, ctx, target, signal, round, onStep }) {
+    await pausegate.wait(signal);
     if (signal.aborted) throw new Error('Stopped');
     const t0 = Date.now();
     onStep({ node: n.id, state: 'running', round });

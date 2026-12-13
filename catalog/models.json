@@ -152,7 +152,8 @@
     "licenseUrl": "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B",
     "openSource": true,
     "notes": "Official Qwen GGUF; MTEB multilingual 64.33 (best in its size class), 1024-dim, 32K max context, 100+ languages; run llama-server with --embedding --pooling last.",
-    "starterEmbedding": true
+    "starterEmbedding": true,
+    "pooling": "last"
   },
   {
     "id": "embeddinggemma-2",
@@ -177,7 +178,8 @@
     "license": "apache-2.0",
     "licenseUrl": "https://huggingface.co/google/embeddinggemma-2",
     "openSource": true,
-    "notes": "Smaller alternative (310 MB): MTEB multilingual 61.36, MTEB code 78.68, 768-dim, Apache-2.0; repo also has an optional mmproj for image/audio embeddings."
+    "notes": "Smaller alternative (310 MB): MTEB multilingual 61.36, MTEB code 78.68, 768-dim, Apache-2.0; repo also has an optional mmproj for image/audio embeddings.",
+    "pooling": "mean"
   },
   {
     "id": "nomic-embed-text-v1.5",
@@ -202,7 +204,8 @@
     "license": "apache-2.0",
     "licenseUrl": "https://huggingface.co/nomic-ai/nomic-embed-text-v1.5",
     "openSource": true,
-    "notes": "146 MB English embedding fallback for the weakest PCs; widely supported (Ollama/llama.cpp), needs search_query:/search_document: prefixes."
+    "notes": "146 MB English embedding fallback for the weakest PCs; widely supported (Ollama/llama.cpp), needs search_query:/search_document: prefixes.",
+    "pooling": "mean"
   },
   {
     "id": "qwen3.5-4b",
@@ -494,5 +497,294 @@
     "licenseUrl": "https://huggingface.co/moonshotai/Kimi-Linear-48B-A3B-Instruct",
     "openSource": true,
     "notes": "Best open-source Kimi that runs on a PC: Moonshot's MIT-licensed hybrid linear-attention MoE (48B total, 3B active per token), strong at long context. Needs about 28 GB of RAM plus GPU memory."
+  },
+  {
+    "mmproj": "mmproj-F16.gguf",
+    "mmprojSize": 899283200,
+    "mmprojSha256": "3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6",
+    "openSource": true,
+    "id": "qwen4-35b-a3b",
+    "name": "Qwen4 35B-A3B",
+    "family": "Qwen4",
+    "tasks": [
+      "chat",
+      "reasoning",
+      "code",
+      "vision",
+      "tools",
+      "math",
+      "long-context"
+    ],
+    "tier": "large",
+    "params": "35B (3B active)",
+    "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+    "file": "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+    "parts": [
+      {
+        "file": "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+        "size": 23664328800,
+        "sha256": "d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433"
+      },
+      {
+        "file": "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf",
+        "size": 11520258240,
+        "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+      }
+    ],
+    "size": 35184587040,
+    "sha256": "d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433",
+    "quant": "UD-Q4_K_M",
+    "context": 65536,
+    "minRamGB": 32,
+    "recVramGB": 8,
+    "license": "apache-2.0",
+    "licenseUrl": "https://huggingface.co/Qwen/Qwen4-35B-A3B",
+    "notes": "Newest Qwen (Qwen4 architecture), mixture of experts with only 3B parameters active per token, so it runs well with experts in RAM and an 8 GB GPU. The second file is its Engram n-gram table, which llama.cpp memory-maps from the SSD."
+  },
+  {
+    "mmproj": null,
+    "mmprojSize": 0,
+    "mmprojSha256": null,
+    "openSource": true,
+    "id": "qwen3-reranker-0.6b",
+    "name": "Qwen3 Reranker 0.6B",
+    "family": "Qwen3-Reranker",
+    "tasks": [
+      "rerank"
+    ],
+    "tier": "tiny",
+    "params": "0.6B",
+    "repo": "ggml-org/Qwen3-Reranker-0.6B-Q8_0-GGUF",
+    "file": "qwen3-reranker-0.6b-q8_0.gguf",
+    "size": 639153184,
+    "sha256": "22c9979ce4fbcdc5acdc310c6641c32797eff1aa980b8f7a2db8a8ea23429a48",
+    "quant": "Q8_0",
+    "context": 32768,
+    "minRamGB": 2,
+    "recVramGB": 1,
+    "license": "apache-2.0",
+    "licenseUrl": "https://huggingface.co/Qwen/Qwen3-Reranker-0.6B",
+    "notes": "Re-orders document search results by relevance before the chat model reads them (knowledge bases), run by llama-server --reranking."
+  },
+  {
+    "mmproj": null,
+    "mmprojSize": 0,
+    "mmprojSha256": null,
+    "openSource": true,
+    "id": "coderankembed",
+    "name": "CodeRankEmbed (code search)",
+    "family": "CodeRankEmbed",
+    "tasks": [
+      "code-embedding"
+    ],
+    "tier": "tiny",
+    "params": "137M",
+    "repo": "handwoven8588/CodeRankEmbed-GGUF",
+    "file": "CodeRankEmbed-Q8_0.gguf",
+    "size": 146033152,
+    "sha256": "14615b1e4f4c24f3599309deaef97e54dc4f8c59cd2842dbc7c94e3bda1fdaeb",
+    "quant": "Q8_0",
+    "context": 8192,
+    "minRamGB": 1,
+    "recVramGB": 1,
+    "license": "mit",
+    "licenseUrl": "https://huggingface.co/nomic-ai/CodeRankEmbed",
+    "pooling": "cls",
+    "queryPrefix": "Represent this query for searching relevant code: ",
+    "notes": "Nomic's code retrieval embedding model; knowledge bases that are mostly source code are indexed with it instead of the text embedder."
+  },
+  {
+    "mmproj": null,
+    "mmprojSize": 0,
+    "mmprojSha256": null,
+    "openSource": true,
+    "id": "arctic-text2sql-r1-7b",
+    "name": "Arctic Text2SQL R1 7B",
+    "family": "Arctic-Text2SQL",
+    "tasks": [
+      "sql"
+    ],
+    "tier": "medium",
+    "params": "7B",
+    "repo": "mradermacher/Arctic-Text2SQL-R1-7B-GGUF",
+    "file": "Arctic-Text2SQL-R1-7B.Q4_K_M.gguf",
+    "size": 4683074144,
+    "sha256": "9c005244e3ab7fada2c53a9511999f4d22fbbd4f76a4416416a6d41d82702255",
+    "quant": "Q4_K_M",
+    "context": 32768,
+    "minRamGB": 8,
+    "recVramGB": 6,
+    "license": "apache-2.0",
+    "licenseUrl": "https://huggingface.co/Snowflake/Arctic-Text2SQL-R1-7B",
+    "notes": "Snowflake's text-to-SQL model; questions that ask for a SQL query are routed to it."
+  },
+  {
+    "mmproj": null,
+    "mmprojSize": 0,
+    "mmprojSha256": null,
+    "openSource": true,
+    "id": "sweep-next-edit-1.5b",
+    "name": "Sweep Next-Edit 1.5B",
+    "family": "Sweep",
+    "tasks": [
+      "next-edit"
+    ],
+    "tier": "tiny",
+    "params": "1.5B",
+    "repo": "sweepai/sweep-next-edit-1.5B",
+    "file": "sweep-next-edit-1.5b.q8_0.v2.gguf",
+    "size": 1537269856,
+    "sha256": "1321ea5e5d7529e60f9770c6a0b3a965f89542d16cf4ae51bab267f6a88150da",
+    "quant": "Q8_0",
+    "context": 8192,
+    "minRamGB": 4,
+    "recVramGB": 2,
+    "license": "apache-2.0",
+    "licenseUrl": "https://huggingface.co/sweepai/sweep-next-edit-1.5B",
+    "notes": "Predicts your next code edit from your recent changes; used by the code editor's next-edit suggestions."
+  },
+  {
+    "mmproj": "PaddleOCR-VL-1.8-GGUF-mmproj.gguf",
+    "mmprojSize": 881770560,
+    "mmprojSha256": "7562bdda11508e21e988791409a01b2e65a7e7dd97d8ecd5baec475ec76ab567",
+    "openSource": true,
+    "id": "paddleocr-vl-1.8",
+    "name": "PaddleOCR-VL 1.8",
+    "family": "PaddleOCR-VL",
+    "tasks": [
+      "ocr"
+    ],
+    "tier": "tiny",
+    "params": "0.9B",
+    "repo": "PaddlePaddle/PaddleOCR-VL-1.8-GGUF",
+    "file": "PaddleOCR-VL-1.8-GGUF.gguf",
+    "size": 935768736,
+    "sha256": "01583c92c074f87c87b6b79f40097848fdc79c752eb312dd77dfed4af61414ac",
+    "quant": "BF16",
+    "context": 16384,
+    "minRamGB": 4,
+    "recVramGB": 3,
+    "license": "apache-2.0",
+    "licenseUrl": "https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8",
+    "notes": "Document OCR model (OmniDocBench 97.4): text, tables, formulas and charts from scans and photos. Requests to read or extract text from an image go to it."
+  },
+  {
+    "mmproj": null,
+    "mmprojSize": 0,
+    "mmprojSha256": null,
+    "openSource": true,
+    "id": "futurecad-7b",
+    "name": "FutureCAD 7B (text to CAD)",
+    "family": "FutureCAD",
+    "tasks": [
+      "cad"
+    ],
+    "tier": "medium",
+    "params": "7B",
+    "repo": "mradermacher/FutureCAD-7B-GGUF",
+    "file": "FutureCAD-7B.Q4_K_M.gguf",
+    "size": 4683074624,
+    "sha256": "3d275d41595fb09509ac837d34692065bbe6ef303da111509eeba7bff10c36a4",
+    "quant": "Q4_K_M",
+    "context": 32768,
+    "minRamGB": 8,
+    "recVramGB": 6,
+    "license": "apache-2.0",
+    "licenseUrl": "https://huggingface.co/jhlee11/FutureCAD-7B",
+    "notes": "Writes CadQuery programs for 3D parts from a description; run them with the Python toolbox to get STEP/STL files."
+  },
+  {
+    "mmproj": null,
+    "mmprojSize": 0,
+    "mmprojSha256": null,
+    "openSource": true,
+    "id": "glm-5.2",
+    "name": "GLM-5.2 (future hardware)",
+    "family": "GLM-5",
+    "tasks": [
+      "chat",
+      "reasoning",
+      "code",
+      "tools",
+      "math",
+      "long-context"
+    ],
+    "tier": "large",
+    "params": "~750B MoE",
+    "repo": "unsloth/GLM-5.2-GGUF",
+    "file": "UD-IQ1_S/GLM-5.2-UD-IQ1_S-00001-of-00006.gguf",
+    "parts": [
+      {
+        "file": "UD-IQ1_S/GLM-5.2-UD-IQ1_S-00001-of-00006.gguf",
+        "size": 9423744,
+        "sha256": "46b6148389219ae45167cb8124fbb18ef7d432daf619b4faf9e06ea80d3f4777"
+      },
+      {
+        "file": "UD-IQ1_S/GLM-5.2-UD-IQ1_S-00002-of-00006.gguf",
+        "size": 49208128256,
+        "sha256": "f2180207285e04fcaa5b8c53ba6e77ad5cc58666b6e7c6b04a5eded3fe8bef09"
+      },
+      {
+        "file": "UD-IQ1_S/GLM-5.2-UD-IQ1_S-00003-of-00006.gguf",
+        "size": 49684417024,
+        "sha256": "b1c0c5a302cc8d5d9ea0bcd4467c01db72c26839f820f7e882079582ea0a8d2b"
+      },
+      {
+        "file": "UD-IQ1_S/GLM-5.2-UD-IQ1_S-00004-of-00006.gguf",
+        "size": 49396052864,
+        "sha256": "a6a42da6975e29f89866dcde2956e9e50e6ea26635fb5063b74f3973f4f863b6"
+      },
+      {
+        "file": "UD-IQ1_S/GLM-5.2-UD-IQ1_S-00005-of-00006.gguf",
+        "size": 49246275936,
+        "sha256": "a4a9851a50db533f21ef824e5d8038f04e6782e7d602d18e5fdd6643f68ccccb"
+      },
+      {
+        "file": "UD-IQ1_S/GLM-5.2-UD-IQ1_S-00006-of-00006.gguf",
+        "size": 19171063136,
+        "sha256": "3b767f55df64e0432d52fcf1a14eb47a1ef3bbc91339e2ae220f38602237d7d7"
+      }
+    ],
+    "size": 216715360960,
+    "sha256": "46b6148389219ae45167cb8124fbb18ef7d432daf619b4faf9e06ea80d3f4777",
+    "quant": "UD-IQ1_S",
+    "context": 131072,
+    "minRamGB": 256,
+    "recVramGB": 48,
+    "license": "mit",
+    "licenseUrl": "https://huggingface.co/zai-org/GLM-5.2",
+    "future": true,
+    "notes": "Frontier open model from Z.ai. Needs a workstation with 256 GB of RAM or more; listed so OLLM is ready when your hardware is. Not tested on real hardware by OLLM."
+  },
+  {
+    "mmproj": null,
+    "mmprojSize": 0,
+    "mmprojSha256": null,
+    "openSource": true,
+    "id": "deepseek-v4-pro",
+    "name": "DeepSeek V4 Pro (future hardware)",
+    "family": "DeepSeek-V4",
+    "tasks": [
+      "chat",
+      "reasoning",
+      "code",
+      "tools",
+      "math",
+      "long-context"
+    ],
+    "tier": "large",
+    "params": "~1.6T MoE",
+    "repo": "6block/DeepSeek-V4-Pro-0813-GGUF",
+    "file": "DeepSeek-V4-Pro-0813-IQ1_S.gguf",
+    "size": 337261404992,
+    "sha256": "6577742d949a81e6f15afd463bd49ef7ed27fbb2ad88758badb84c1a8471d814",
+    "quant": "IQ1_S",
+    "context": 131072,
+    "minRamGB": 384,
+    "recVramGB": 80,
+    "license": "mit",
+    "licenseUrl": "https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro-0813",
+    "future": true,
+    "notes": "DeepSeek's largest open model (August revision). Needs about 384 GB of RAM; listed so OLLM is ready when your hardware is. Not tested on real hardware by OLLM."
   }
 ]

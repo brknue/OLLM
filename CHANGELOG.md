@@ -2,6 +2,20 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-13
+
+### Added
+- **New models with automatic routing**: Qwen4 35B-A3B (tested: 12.9 tokens/s on an 8 GB GPU), PaddleOCR-VL 1.8 (OCR), Arctic Text2SQL R1 7B (SQL), FutureCAD 7B (text to CAD, builds STEP/STL with CadQuery), Sweep Next-Edit 1.5B (code editor *Next edit*), Qwen3 Reranker 0.6B (knowledge-base re-ranking), CodeRankEmbed (code search), Wan 2.2 T2V A14B (video), and GLM-5.2 and DeepSeek V4 Pro for future hardware. Large models can now be split across several files.
+- **AI tools** page: Qwen3-ASR 1.7B/0.6B (voice input, chosen automatically), Chatterbox Multilingual V3, Demucs HTDemucs, Basic Pitch, DeepFilterNet3, Real-ESRGAN x4plus and Anime 6B, RIFE and MOSS-SoundEffect V2, each a pinned, checksummed local program.
+- **Connections**: private Python toolbox (python-docx, ReportLab, openpyxl, SymPy, pandas, optional CadQuery), Blender and LibreOffice for agents (new `run_python`, `blender_script`, `convert_document` and `make_presentation` tools, the last using PptxGenJS), and status for Ollama, ComfyUI, Wan2GP and Qdrant.
+- **Focus mode**, **Optimize PC**, **Pause** (short and long, with continue after restart) and **Ultra panic** (three confirmations) in the top bar.
+- **Offline knowledge**: compressed Wikipedia packs served by Kiwix; search and research use them offline.
+- **600 more skills** (711 in total) from wshobson/agents, alirezarezvani/claude-skills, VoltAgent, davepoon/buildwithclaude (MIT/Apache plugins only), K-Dense scientific skills and others, all pinned to a commit and scanned for unsafe content; Quick setup's levels now install 12 to 711.
+- **24 more recommended MCP servers** (31 in total), each checked on npm or PyPI.
+
+### Fixed
+- Qwen3 Embedding now uses the pooling it was trained with (last token), which improves search quality.
+
 ## [0.4.1] - 2026-12-13
 
 ### Added

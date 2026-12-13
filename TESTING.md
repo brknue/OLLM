@@ -7,8 +7,8 @@ Last full run: 2026-12-12, on Windows 11 (10.0.26300), AMD Ryzen 7 8700F (8 core
 | Suite | Command | Result |
 |---|---|---|
 | Syntax and catalog checks | `npm run lint` | ok (all main, preload, script and test files; all catalogs parse) |
-| Unit tests | `npm test` | **82 / 82 pass** |
-| End-to-end (real app window) | `OLLM_E2E=test/e2e/smoke.e2e.js npx electron .` | **23 / 23 pass** (includes Workflows, Second brain with notes, Quick setup, updates) |
+| Unit tests | `npm test` | **94 / 94 pass** |
+| End-to-end (real app window) | `OLLM_E2E=test/e2e/smoke.e2e.js npx electron .` | **29 / 29 pass** (includes Workflows, Second brain, Quick setup, updates, Pause, Focus, AI tools, offline knowledge, MCP list) |
 | Model quality | `node test/integration/models.int.js <dataDir> cuda13 --delete-after` | all 14 catalog chat models that fit this PC; see below |
 | Workflows end-to-end (real model) | `OLLM_DATA_DIR=<dir with a model> OLLM_E2E=test/e2e/flows.e2e.js npx electron .` | **5 / 5 pass** with Qwen3.5 9B on CUDA (RTX 5060): planner designed 10 steps in 83 s, all ran in 242 s, the answer came back with working Python code and tests. Online agents with API keys were not tested live (no keys); web search, loops and the offline guard are covered by unit tests with a stub search |
 | Engine integration (real download + GPU inference) | `node test/integration/engine.int.js` | pass |

@@ -32,6 +32,8 @@ const { Speech } = require('./speech');
 const { Automation, TEMPLATES } = require('./automation');
 const { Tune } = require('./tune');
 const { protectSession, BANNER_CSS } = require('./crbtools');
+const { SystemControl } = require('./system');
+const pausegate = require('./pausegate');
 
 if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
 app.enableSandbox();
@@ -53,14 +55,23 @@ const keys = new KeyStore(P('keys.json'), safeStorage);
 const usage = new Usage(P('usage.json'));
 const memory = new Memory(P('memory.json'));
 const kb = new KnowledgeBase(P('knowledge'));
+const { MediaTools } = require('./mediatools');
 const research = new Research({ settings: () => settings.get(), keys, log });
 const chats = new Chats(P('conversations'));
 const terminals = new Terminals(log);
 const workspace = new Workspace({ get: () => settings.get('workspaces'), set: (list) => settings.set({ workspaces: list }) });
 let hw = readJson(P('hardware.json'), null);
 const media = new Media({ dir: P('media'), downloads, log, hwRef: () => hw });
+const mediaTools = new MediaTools({ dir: path.join(P('media'), 'tools'), media, log });
+media.tools = mediaTools;
+const { Integrations } = require('./integrations');
+const integrations = new Integrations({ dir: P('python'), media, log });
 const speech = new Speech({ dir: P('speech'), downloads, log, media });
 const tune = new Tune({ engine, models, log, media });
+const system = new SystemControl({ dir: DATA, log, packaged: app.isPackaged });
+const { OfflineKb } = require('./offlinekb');
+const offlineKb = new OfflineKb({ dir: P('offline-kb'), downloads, log });
+research.offlineKb = offlineKb;
 const extensions = new Extensions({ dir: P('extensions'), builtinSkillsDir: path.join(__dirname, '..', '..', 'skills'), libraryDir: path.join(__dirname, '..', '..', 'skills-library'), libraryIndex: require('../../catalog/skills-library.json'), log });
 
 let win = null;
@@ -111,6 +122,8 @@ const brain = new Brain({ dir: DATA, assistant, models, settings, log,
   },
   onChange: () => send('brain:changed') });
 assistant.brain = brain;
+assistant.integrations = integrations;
+assistant.cadDir = P('studio');
 flows.brain = brain;
 const automation = new Automation({ dir: DATA, assistant, research, extensions, chats, log, notify: (title, body) => { if (Notification.isSupported()) new Notification({ title, body }).show(); send('models:changed'); } });
 assistant.automation = automation;
@@ -476,10 +489,145 @@ function registerIpc() {
     speech.stopListening();
     assistant.privateConvs.clear();
     if (imageAbort) imageAbort.abort();
+    if (toolAbort) toolAbort.abort();
     const b = session.fromPartition('persist:browser');
     await Promise.all([b.clearStorageData(), b.clearCache(), b.clearAuthCache(), b.clearHostResolverCache()]);
     await engine.stopAll();
     log.add('security', 'Panic: AI stopped, microphone off, private chats forgotten, browser data wiped, models unloaded');
+    return true;
+  });
+  // ---------- AI tools (audio and image) ----------
+  // Input files are chosen in native dialogs here, so the page never names arbitrary paths.
+  let toolAbort = null;
+  const pickFile = async (title, filters) => { const r = await dialog.showOpenDialog(win, { title, properties: ['openFile'], filters }); return r.canceled ? null : r.filePaths[0]; };
+  const AUDIO = [{ name: 'Audio', extensions: ['wav', 'mp3', 'flac', 'ogg', 'm4a'] }], WAV = [{ name: 'WAV audio', extensions: ['wav'] }], IMG = [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp'] }];
+  handle('tools:status', () => mediaTools.status());
+  handle('tools:install', (id) => mediaTools.install(str(id, 40)));
+  handle('tools:stop', () => { if (toolAbort) toolAbort.abort(); return true; });
+  handle('tools:run', async (task, opts = {}) => {
+    task = str(task, 20); opts = opts && typeof opts === 'object' ? opts : {};
+    const outDir = P('studio');
+    toolAbort = new AbortController();
+    const signal = toolAbort.signal;
+    let r;
+    if (task === 'speak') r = await mediaTools.speak(str(String(opts.text || ''), 3000), { language: opts.language ? str(opts.language, 5) : '', outDir, signal });
+    else if (task === 'sfx') r = await mediaTools.soundEffect(str(String(opts.prompt || ''), 500), { seconds: Number(opts.seconds) || 5, outDir, signal });
+    else if (task === 'separate' || task === 'midi') { const f = await pickFile(task === 'midi' ? 'Audio to turn into MIDI notes' : 'Song to split into stems', AUDIO); if (!f) return null; r = task === 'midi' ? await mediaTools.toMidi(f, { outDir, signal }) : await mediaTools.separate(f, { outDir, signal }); }
+    else if (task === 'denoise') { const f = await pickFile('Recording to clean', WAV); if (!f) return null; r = await mediaTools.denoise(f, { outDir, signal }); }
+    else if (task === 'upscale') { const f = await pickFile('Image to upscale 4x', IMG); if (!f) return null; r = await mediaTools.upscale(f, { anime: !!opts.anime, outDir, signal }); }
+    else if (task === 'interpolate') { const a = await pickFile('First image', IMG); if (!a) return null; const b = await pickFile('Second image', IMG); if (!b) return null; r = await mediaTools.interpolate(a, b, { count: Number(opts.count) || 3, outDir, signal }); }
+    else throw new Error('Unknown tool');
+    log.add('media', 'AI tool finished: ' + task);
+    return r;
+  });
+  handle('tools:reveal', (file) => { const f = path.resolve(str(file, 2000)); if (!f.startsWith(path.resolve(P('studio')))) throw new Error('Not an AI tools output'); shell.showItemInFolder(f); return true; });
+
+  // Code editor: Sweep Next-Edit predicts the next change of the window around the cursor.
+  handle('code:nextEdit', async (req) => {
+    const entry = models.installed().find((m) => !m.missing && (m.tasks || []).includes('next-edit'));
+    if (!entry) throw new Error('Install Sweep Next-Edit 1.5B in Models first');
+    const r = req && typeof req === 'object' ? req : {};
+    const file = str(String(r.path || 'file.txt'), 200).replace(/[\r\n]/g, '');
+    const prompt = [`<|file_sep|>original/${file}`, str(String(r.original || ''), 20000), `<|file_sep|>current/${file}`, str(String(r.current || ''), 20000), `<|file_sep|>updated/${file}`].join('\n');
+    const inst = await assistant.localServer(entry, 'next-edit');
+    inst.busy = true;
+    try {
+      const res = await fetch(inst.baseUrl + '/completion', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + inst.apiKey }, body: JSON.stringify({ prompt, n_predict: 768, temperature: 0, stop: ['<|file_sep|>', '</s>'] }) });
+      if (!res.ok) throw new Error('Next edit failed: HTTP ' + res.status);
+      return { updated: String((await res.json()).content || '').replace(/^\n/, '') };
+    } finally { inst.busy = false; inst.lastUsed = Date.now(); }
+  });
+
+  // ---------- Connections to other local programs ----------
+  handle('int:status', () => integrations.status());
+  handle('int:installPython', (cad) => integrations.installPython({ cad: !!cad }));
+  handle('int:open', (id) => { const s = require('./integrations').SERVICES.find((x) => x.id === str(id, 20)); if (!s) throw new Error('Unknown program'); return shell.openExternal(s.open || s.site); });
+  handle('int:site', (id) => { const s = require('./integrations').SERVICES.find((x) => x.id === str(id, 20)); const sites = { blender: 'https://www.blender.org/download/', libreoffice: 'https://www.libreoffice.org/download/' }; const u = s ? s.site : sites[str(id, 20)]; if (!u) throw new Error('Unknown program'); return shell.openExternal(u); });
+
+  // ---------- Offline knowledge base ----------
+  handle('okb:status', () => offlineKb.status());
+  handle('okb:install', (id) => offlineKb.install(str(id, 40)));
+  handle('okb:remove', (id) => offlineKb.remove(str(id, 40)));
+  handle('okb:search', (q) => offlineKb.search(str(q, 300)));
+
+  // ---------- Focus mode, PC optimization ----------
+  handle('system:status', () => ({ ...system.status(), paused: pausegate.isPaused(), resumable: readJson(P('pause.json'), null) }));
+  handle('system:focus', async (on) => { const r = on ? await system.focusOn() : await system.focusOff(); send('system:changed'); return r; });
+  handle('system:optimize', async () => { await Promise.all([...engine.instances].filter(([, i]) => !i.busy).map(([role]) => engine.stop(role))); return system.optimize(); });
+  handle('system:undoOptimize', () => system.undoOptimize());
+
+  // ---------- Pause ----------
+  // Short pause: new AI work waits, running helper programs are frozen (no CPU/GPU time) and idle
+  // models are unloaded, so games run smoothly. Continue picks up exactly where it stopped.
+  handle('pause:short', async (on) => {
+    if (on) {
+      pausegate.pause();
+      speech.stopListening();
+      await Promise.all([...engine.instances].filter(([, i]) => !i.busy).map(([role]) => engine.stop(role)));
+      const n = await system.suspendChildren(false).catch((e) => { log.add('error', 'Pause: ' + e.message); return 0; });
+      log.add('system', `Short pause: AI work paused, ${n} helper programs frozen, idle models unloaded`);
+    } else {
+      await system.suspendChildren(true).catch((e) => log.add('error', 'Continue: ' + e.message));
+      pausegate.resume();
+      log.add('system', 'Continued after a short pause');
+    }
+    send('system:changed');
+    return { paused: pausegate.isPaused() };
+  });
+  // Long pause: saves the finished work of every running workflow and the chats still answering
+  // (within a minute), stops everything and closes OLLM so the PC can be turned off.
+  handle('pause:long', async () => {
+    const t0 = Date.now();
+    const chatsRunning = [...assistant.runs.values()].filter((r) => r.req && !r.req.isPrivate && !r.internal.permissionMode && r.convId).map((r) => ({ convId: r.convId, model: r.req.model, agent: !!r.req.agent, web: !!r.req.web, sleep: !!r.req.sleep, knowledgeId: r.req.knowledgeId, persona: r.req.persona }));
+    const state = { at: new Date().toISOString(), flows: flows.snapshot(), chats: chatsRunning };
+    writeJson(P('pause.json'), state);
+    if (pausegate.isPaused()) { await system.suspendChildren(true).catch(() => {}); pausegate.resume(); }
+    assistant.stopAll();
+    for (const id of [...flows.aborts.keys()]) flows.stop(id);
+    if (imageAbort) imageAbort.abort();
+    await Promise.race([engine.stopAll(), new Promise((r) => setTimeout(r, 20000))]);
+    await system.focusOff().catch(() => {});
+    log.add('system', `Long pause: saved ${state.flows.length} workflows and ${state.chats.length} chats in ${((Date.now() - t0) / 1000).toFixed(1)} s; OLLM closes so the PC can be turned off`);
+    setTimeout(() => app.quit(), 1500);
+    return { flows: state.flows.length, chats: state.chats.length, seconds: (Date.now() - t0) / 1000 };
+  });
+  handle('pause:continue', async () => {
+    const state = readJson(P('pause.json'), null);
+    if (!state) return { flows: 0, chats: 0 };
+    const jobs = [];
+    for (const f of state.flows || []) if (flows.get(f.id)) jobs.push(flows.run(f.id, f.input, { resume: f, onStep: (e) => send('flows:event', { id: f.id, ...e }) }).then((r) => send('flows:event', { id: f.id, state: 'finished', result: r.result }), (e) => send('flows:event', { id: f.id, state: 'failed', error: e.message })));
+    for (const c of state.chats || []) jobs.push(new Promise((resolve) => assistant.start({ convId: c.convId, resumePending: true, model: c.model, agent: c.agent, web: c.web, sleep: c.sleep, knowledgeId: c.knowledgeId, persona: c.persona }, (ev) => { send('chat:event', ev); if (ev.type === 'end') resolve(); })));
+    log.add('system', `Continuing after a long pause: ${(state.flows || []).length} workflows, ${(state.chats || []).length} chats`);
+    // The saved state is deleted once everything it was needed for has run.
+    Promise.allSettled(jobs).then(() => { fs.rmSync(P('pause.json'), { force: true }); log.add('system', 'Long-pause data used and deleted'); });
+    return { flows: (state.flows || []).length, chats: (state.chats || []).length };
+  });
+  handle('pause:discard', () => { fs.rmSync(P('pause.json'), { force: true }); log.add('system', 'Long-pause data deleted'); return true; });
+
+  // ---------- Ultra panic ----------
+  // Wipes OLLM completely: every model, chat, key and setting, the app itself and its shortcuts,
+  // after three separate confirmations in native dialogs the page cannot fake or skip.
+  handle('privacy:ultraPanic', async () => {
+    const asks = [
+      ['Ultra panic (1 of 3)', 'Delete everything OLLM has stored on this PC?', 'All models, chats, memories, knowledge bases, skills, keys, settings and logs will be deleted. Files your agents created in your own folders are kept.', 'Continue'],
+      ['Ultra panic (2 of 3)', 'OLLM will also uninstall itself.', 'The app, its shortcuts and its update cache are removed. Only the installer you downloaded stays, so you can start again from scratch.', 'Yes, remove OLLM'],
+      ['Ultra panic (3 of 3)', 'Last chance: this cannot be undone.', 'Click "Wipe everything now" to erase every trace of OLLM from this PC.', 'Wipe everything now'],
+    ];
+    for (const [title, message, detail, ok] of asks) {
+      const r = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Cancel', ok], defaultId: 0, cancelId: 0, noLink: true, title, message, detail });
+      if (r.response !== 1) return false;
+    }
+    quitting = true;
+    assistant.stopAll(); speech.stopListening(); terminals.closeAll(); extensions.stopAll(); localApi.stop();
+    for (const id of [...flows.aborts.keys()]) flows.stop(id);
+    if (imageAbort) imageAbort.abort();
+    await system.focusOff().catch(() => {}); await system.undoOptimize().catch(() => {});
+    await Promise.race([engine.stopAll(), new Promise((r) => setTimeout(r, 8000))]);
+    const b = session.fromPartition('persist:browser');
+    await Promise.all([b.clearStorageData(), b.clearCache(), session.defaultSession.clearStorageData(), session.defaultSession.clearCache()]).catch(() => {});
+    if (keys.available()) for (const k of Object.keys(keys.summary() || {})) { try { keys.remove(k); } catch { /* ignore */ } }
+    system.ultraWipe();
+    setTimeout(() => app.exit(0), 300);
     return true;
   });
   handle('log:recent', (n) => log.recent(Math.min(1000, Number(n) || 300)));
@@ -511,7 +659,7 @@ async function readAttachment(file) {
 }
 
 function indexKb(id) {
-  kb.index(id, { embed: assistant.embedder(), onProgress: (done, total) => send('kb:progress', { id, done, total }) })
+  kb.index(id, { embed: assistant.embedder(), codeEmbed: assistant.embedder('code'), onProgress: (done, total) => send('kb:progress', { id, done, total }) })
     .then((r) => { send('kb:progress', { id, done: 1, total: 1, result: r }); log.add('knowledge', `Indexed ${r.files} files, ${r.chunks} chunks (${r.embedded} with embeddings)`); })
     .catch((e) => send('toast', { error: 'Indexing failed: ' + e.message }));
 }
@@ -621,6 +769,7 @@ app.whenReady().then(async () => {
   registerIpc();
   createWindow();
   if (!hw) detectHardware().catch((e) => log.add('error', 'Hardware detection failed: ' + e.message));
+  if (system.status().focus) system.focusOff().catch(() => {}); // OLLM closed while Focus mode was on: restore every program's priority
   extensions.startEnabled();
   if (settings.get('localApiEnabled')) localApi.start(settings.get('localApiPort')).catch((e) => log.add('error', 'Local API: ' + e.message));
   // End-to-end tests drive the real window (development builds only; never in the installed app).
@@ -637,6 +786,9 @@ app.on('before-quit', (e) => {
   assistant.stopAll();
   terminals.closeAll();
   extensions.stopAll();
+  if (pausegate.isPaused()) { pausegate.resume(); system.suspendChildren(true).catch(() => {}); }
+  offlineKb.stop();
+  system.focusOff().catch(() => {});
   localApi.stop();
   speech.stopListening();
   engine.stopAll().finally(() => app.quit());

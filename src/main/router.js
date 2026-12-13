@@ -6,7 +6,10 @@
 const { readJson, writeJson } = require('./store');
 
 const RULES = [
+  { task: 'ocr', test: (t, a) => a.images > 0 && /\b(ocr|extract (the |all )?text|read (the |this )?(text|document|receipt|invoice|scan|page)|transcribe (this|the) (image|document|scan|page)|digiti[sz]e|text from (this|the) (image|picture|scan))\b/i.test(t) },
   { task: 'vision', test: (t, a) => a.images > 0 },
+  { task: 'sql', test: (t) => /\b(text[- ]to[- ]sql|write (a |an |the )?(sql|query)|sql (query|statement)|(postgres|mysql|sqlite|sql server|bigquery|snowflake) query|select\s+[\w*,\s]+\s+from\s+\w+|query (the|my|this) (database|table|db))\b/i.test(t) },
+  { task: 'cad', test: (t) => /\b(cad|cadquery|build123d|openscad|3d[- ]print(ed|able)?|stl file|step file|parametric (part|model|design)|mechanical (part|design)|(design|model) (a|an) (bracket|gear|enclosure|mount|hinge|flange))\b/i.test(t) },
   { task: 'code', test: (t) => /```|\b(function|class|def|const|let|var|import|return|async|await|public static)\b|[{};]\s*$|\.(js|ts|py|rs|go|java|cs|cpp|c|rb|php|html|css|sql|sh|ps1)\b|\b(bug|stack ?trace|exception|compile|refactor|regex|unit test|api endpoint|typescript|javascript|python|rust|golang|java|c\+\+|c#|react|node\.?js|sql|powershell|bash|dockerfile|git)\b/im.test(t) },
   { task: 'math', test: (t) => /\b(solve|integral|derivative|equation|prove|theorem|matrix|probability|calculate|compute)\b|[0-9]\s*[\^*/+=-]\s*[0-9x(]|∫|√|∑/i.test(t) },
   { task: 'translation', test: (t) => /\b(translate|translation|übersetze|traduire|traducir|in (english|german|french|spanish|italian|turkish|chinese|japanese))\b/i.test(t) },
@@ -25,9 +28,13 @@ function classify(text, attachments = {}) {
   return { task, complexity: complex ? 'complex' : 'simple' };
 }
 
+// Models that only serve other features (embeddings, reranking, next-edit completion), never chat.
+const SPECIAL = new Set(['embedding', 'code-embedding', 'rerank', 'next-edit']);
+const specialOnly = (m) => (m.tasks || []).length > 0 && m.tasks.every((t) => SPECIAL.has(t));
+
 const TIER_RANK = { tiny: 0, small: 1, medium: 2, large: 3 };
 // Tasks that a general chat model can stand in for when no specialist is installed.
-const FALLBACK = { code: 'chat', math: 'reasoning', reasoning: 'chat', translation: 'chat', research: 'chat', 'long-context': 'chat', vision: null, embedding: null, chat: null };
+const FALLBACK = { ocr: 'vision', sql: 'code', cad: 'code', code: 'chat', math: 'reasoning', reasoning: 'chat', translation: 'chat', research: 'chat', 'long-context': 'chat', vision: null, embedding: null, chat: null };
 
 class Router {
   constructor(statsFile) { this.statsFile = statsFile; this.stats = readJson(statsFile, {}); }
@@ -43,7 +50,7 @@ class Router {
 
   // models: installed local models (missing ones excluded). Returns { model, reason } or null.
   pick({ task, complexity }, models, { fitsGpu = () => true } = {}) {
-    const usable = models.filter((m) => !m.missing && !(m.tasks || []).every((t) => t === 'embedding'));
+    const usable = models.filter((m) => !m.missing && !specialOnly(m));
     let want = task, pool = [];
     while (want) {
       pool = usable.filter((m) => (m.tasks || []).includes(want));
@@ -68,4 +75,4 @@ class Router {
   }
 }
 
-module.exports = { Router, classify };
+module.exports = { Router, classify, specialOnly };

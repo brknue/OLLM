@@ -82,7 +82,7 @@ class Media {
     const hasSd = !!findFile(path.join(this.dir, 'sd'), process.platform === 'win32' ? 'sd-cli.exe' : 'sd-cli');
     const imgModels = AUX.imageModels.filter((m) => Object.values(m.components).every((c) => fs.existsSync(path.join(this.dir, 'image-models', m.id, path.basename(c.file))))).map((m) => m.id);
     return {
-      stt: { installed: hasW && wModels.length > 0, binary: hasW, models: wModels, catalog: AUX.whisperModels.map(({ id, name, size, notes, license }) => ({ id, name, size, notes, license })) },
+      stt: { installed: (hasW && wModels.length > 0) || !!(this.tools && this.tools.sttTool()), engine: this.tools && this.tools.sttTool() ? 'Qwen3-ASR' : 'Whisper', binary: hasW, models: wModels, catalog: AUX.whisperModels.map(({ id, name, size, notes, license }) => ({ id, name, size, notes, license })) },
       image: { installed: hasSd && imgModels.length > 0, binary: hasSd, models: imgModels, catalog: AUX.imageModels.map((m) => ({ id: m.id, name: m.name, license: m.license, notes: m.notes, size: Object.values(m.components).reduce((n, c) => n + c.size, 0), minRamGB: m.minRamGB, recVramGB: m.recVramGB })) },
     };
   }
@@ -97,10 +97,15 @@ class Media {
 
   // wav: 16 kHz mono 16-bit PCM WAV bytes (the UI records and converts). Returns the text.
   async transcribe(wav, { language = 'auto', modelId } = {}) {
+    // Automatic choice: Qwen3-ASR (more accurate, 30 languages) when installed, otherwise Whisper.
+    if (!modelId && this.tools && this.tools.sttTool() && Buffer.isBuffer(wav) && wav.toString('latin1', 0, 4) === 'RIFF' && wav.length <= 100 * 1024 * 1024) {
+      const f = require('./mediatools').tempWav(wav);
+      try { return await this.tools.transcribe(f, { language }); } catch (e) { this.log.add('media', 'Qwen3-ASR failed (' + e.message + '); using Whisper'); } finally { fs.rmSync(f, { force: true }); }
+    }
     const exe = findFile(path.join(this.dir, 'whisper'), process.platform === 'win32' ? 'whisper-cli.exe' : 'whisper-cli');
     const st = this.status().stt;
     const m = AUX.whisperModels.find((x) => x.id === (modelId && st.models.includes(modelId) ? modelId : st.models[0]));
-    if (!exe || !m) throw new Error('Voice input is not installed. Install it in Models > Voice and images.');
+    if (!exe || !m) throw new Error('Voice input is not installed. Install it in Models > Voice and images (or Qwen3-ASR in AI tools).');
     if (!Buffer.isBuffer(wav) || wav.length < 44 || wav.toString('latin1', 0, 4) !== 'RIFF' || wav.length > 100 * 1024 * 1024) throw new Error('Invalid recording');
     if (!/^(auto|[a-z]{2})$/.test(language)) language = 'auto';
     const tmp = path.join(os.tmpdir(), 'ollm-rec-' + crypto.randomBytes(4).toString('hex'));
@@ -112,6 +117,8 @@ class Media {
       return fs.readFileSync(tmp + '.txt', 'utf8').trim();
     } finally { for (const ext of ['.wav', '.txt']) fs.rmSync(tmp + ext, { force: true }); }
   }
+
+  installImageBinary() { return this._installBinary('sd', sdAssets(this.hwRef()), process.platform === 'win32' ? 'sd-cli.exe' : 'sd-cli'); }
 
   async installImage(modelId = 'z-image-turbo') {
     const m = AUX.imageModels.find((x) => x.id === modelId);
@@ -218,8 +225,12 @@ Object.assign(Media.prototype, {
   },
 
   // Text (or image) to video. Returns { file, ms, model }.
-  async generateVideo({ prompt, image, width, height, frames, steps, seed = -1, outDir }, { signal, onProgress } = {}) {
-    const b = this._bundle('video');
+  async generateVideo({ prompt, image, width, height, frames, steps, seed = -1, outDir, modelId }, { signal, onProgress } = {}) {
+    // The chosen model if installed, otherwise the first installed one (TI2V 5B or A14B).
+    const ids = AUX.videoModels.map((m) => m.id).filter((id) => this._bundle('video', id).ready);
+    // Automatic choice: the bigger A14B for text-to-video when installed; TI2V 5B for a start image.
+    const auto = !image && ids.includes('wan2.2-t2v-a14b') ? 'wan2.2-t2v-a14b' : ids.find((id) => id !== 'wan2.2-t2v-a14b') || ids[0];
+    const b = this._bundle('video', ids.includes(modelId) ? modelId : auto);
     if (!b.ready) throw new Error('Video generation is not installed. Install it in Models > Voice and images.');
     prompt = String(prompt || '').trim().slice(0, 2000);
     if (!prompt) throw new Error('Describe the video');
@@ -232,6 +243,8 @@ Object.assign(Media.prototype, {
       '--cfg-scale', String(d.cfg), '--sampling-method', 'euler', '--steps', String(Math.max(4, Math.min(50, Number(steps) || d.steps))), '--flow-shift', String(d.flowShift),
       '-W', String(dim(width, d.width)), '-H', String(dim(height, d.height)), '--video-frames', String(f4), '--fps', String(d.fps), '-s', String(Number.isInteger(seed) ? seed : -1),
       '-o', file, '--offload-to-cpu', '--vae-tiling', '--attn-type', 'off,diffusion=flash'];
+    // Wan 2.2 A14B: a second (high-noise) expert handles the first steps.
+    if (b.files.high_noise_diffusion_model) args.push('--high-noise-diffusion-model', b.fileOf('high_noise_diffusion_model'), '--high-noise-steps', String(d.highNoiseSteps || 8));
     let tmp = null;
     if (image) {
       const m = /^data:image\/(png|jpe?g|webp);base64,(.+)$/s.exec(String(image));

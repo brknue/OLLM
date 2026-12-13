@@ -10,8 +10,18 @@ export function create(tab, app) {
 
   const render = serial(renderNow);
   async function renderNow() {
-    const [kbs, mem, settings] = await Promise.all([api['kb:list'](), api['memory:list'](), api['settings:get']()]);
+    const [kbs, mem, settings, okb] = await Promise.all([api['kb:list'](), api['memory:list'](), api['settings:get'](), api['okb:status']().catch(() => null)]);
     inner.replaceChildren(h('h2', 'Knowledge & memory'));
+    if (okb && okb.available) {
+      const gb = (b) => (b / 1e9).toFixed(b < 1e9 ? 1 : 0) + ' GB';
+      const okbCard = h('div.card', h('div.card-head', h('h3', 'Offline knowledge')),
+        h('p.muted.small', 'Compressed copies of Wikipedia that live on this PC. When Offline mode is on, or the internet is down, web search and research answer from here instead, so every model keeps working with no connection. Packs come from the Kiwix project and are checked with SHA-256 after download.'));
+      for (const p of okb.packs) okbCard.append(h('div.list-item', h('div.list-main', h('strong', p.name), h('div.muted.small', `${gb(p.size)} · ${p.note} · ${p.license}`)),
+        p.installed ? btn('Remove', async () => { if (await confirmBox('Remove pack', `Delete "${p.name}" (${gb(p.size)}) from this PC?`, 'Remove', true)) { await guard(() => api['okb:remove'](p.id)); render(); } }, { small: true })
+          : btn('Download', () => { toast('Downloading ' + p.name + ' (see Downloads)'); guard(() => api['okb:install'](p.id)).then((r) => { if (r) { toast(p.name + ' is ready offline'); render(); } }); }, { small: true, primary: true })));
+      if (okb.ready) okbCard.append(h('div.row', btn('Try an offline search', async () => { const q = await promptText('Offline search', 'Search the offline knowledge base', 'Photosynthesis'); if (!q) return; const r = await guard(() => api['okb:search'](q)); if (r) toast(r.length ? r.slice(0, 3).map((x) => x.title).join(' · ') : 'No results'); }, { small: true })));
+      inner.append(okbCard);
+    }
 
     const kbCard = h('div.card', h('div.card-head', h('h3', 'Document folders'), btn('Add folders', async () => { const name = await promptText('New knowledge base', 'Name', 'My documents'); if (name !== null) { const id = await guard(() => api['kb:create'](name)); if (id) render(); } }, { small: true, primary: true })),
       h('p.muted.small', 'Text, Markdown, code and HTML files are indexed on this computer. Pick a knowledge base in a chat to answer from it, with citations. Search combines keywords with meaning when an embedding model is installed.'));

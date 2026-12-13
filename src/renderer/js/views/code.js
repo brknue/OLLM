@@ -36,6 +36,7 @@ export function create(tab, app) {
   const toolbar = h('div.toolbar',
     btn('Open folder', () => addRoot(), { small: true, icon: 'folder' }), btn('New file', () => newFile(false), { small: true, icon: 'file' }),
     btn('Save', () => save(), { small: true, title: 'Save (Ctrl+S)' }), btn('Ask AI about this file', () => askAI(), { small: true, icon: 'chat' }),
+    btn('Next edit', () => nextEdit(), { small: true, icon: 'bolt', title: 'Predict your next edit from your recent changes (Alt+]); needs Sweep Next-Edit in Models' }),
     btn('Agent on this folder', () => agentHere(), { small: true, icon: 'bolt', title: 'Open an agent chat that works in this workspace' }),
     btn('Terminal here', () => app.open('terminal', { cwd: s.root }), { small: true, icon: 'terminal' }), h('span.spacer'), status,
     iconBtn('branch', 'Git panel', () => { gitPanel.hidden = !gitPanel.hidden; if (!gitPanel.hidden) refreshGit(); }));
@@ -47,7 +48,7 @@ export function create(tab, app) {
   let view = null;
 
   function mkState(text, path) {
-    return EditorState.create({ doc: text, extensions: [basicSetup, lang.of(langFor(path)), theme.of(isDark() ? oneDark : []), keymap.of([{ key: 'Mod-s', run: () => { save(); return true; } }]),
+    return EditorState.create({ doc: text, extensions: [basicSetup, lang.of(langFor(path)), theme.of(isDark() ? oneDark : []), keymap.of([{ key: 'Mod-s', run: () => { save(); return true; } }, { key: 'Alt-]', run: () => { nextEdit(); return true; } }]),
       EditorView.updateListener.of((u) => { if (u.docChanged && s.active) { s.active.dirty = true; renderFileTabs(); } })] });
   }
   window.addEventListener('ollm-theme', () => { if (view) view.dispatch({ effects: theme.reconfigure(isDark() ? oneDark : []) }); });
@@ -84,7 +85,7 @@ export function create(tab, app) {
     if (!f) {
       const r = await guard(() => api['ws:read'](path));
       if (!r) return;
-      f = { path, mtime: r.mtime, state: mkState(r.text, path), dirty: false };
+      f = { path, mtime: r.mtime, state: mkState(r.text, path), dirty: false, original: r.text };
       s.files.push(f);
     }
     activateFile(f);
@@ -113,7 +114,7 @@ export function create(tab, app) {
     const f = s.active;
     if (!f || !view) return;
     const r = await guard(() => api['ws:write'](f.path, view.state.doc.toString(), f.mtime));
-    if (r) { f.mtime = r.mtime; f.dirty = false; renderFileTabs(); toast('Saved ' + base(f.path)); if (!gitPanel.hidden) refreshGit(); }
+    if (r) { f.mtime = r.mtime; f.dirty = false; f.original = view.state.doc.toString(); renderFileTabs(); toast('Saved ' + base(f.path)); if (!gitPanel.hidden) refreshGit(); }
   }
   async function newFile() {
     if (!s.root) return toast('Open a folder first', 'error');
@@ -121,6 +122,22 @@ export function create(tab, app) {
     if (!name) return;
     const p = await guard(() => api['ws:create'](s.root + (s.root.includes('\\') ? '\\' : '/') + name, false));
     if (p) { await renderTree(); openFile(p); }
+  }
+  // Sweep Next-Edit: compares the window around the cursor with the last saved version and predicts how it changes next.
+  async function nextEdit() {
+    if (!s.active || !view) return toast('Open a file first', 'error');
+    const doc = view.state.doc, line = doc.lineAt(view.state.selection.main.head).number;
+    const from = Math.max(1, line - 12), to = Math.min(doc.lines, line + 12);
+    const current = doc.sliceString(doc.line(from).from, doc.line(to).to);
+    const origLines = String(s.active.original || '').split('\n');
+    const original = origLines.slice(from - 1, Math.min(origLines.length, to + (origLines.length - doc.lines))).join('\n');
+    status.textContent = 'Predicting the next edit…';
+    const r = await guard(() => api['code:nextEdit']({ path: base(s.active.path), original, current }));
+    status.textContent = s.active.path;
+    if (!r) return;
+    if (!r.updated || r.updated.trim() === current.trim()) return toast('No next edit predicted here');
+    const ok = await modal('Suggested next edit', h('pre.preview', r.updated.slice(0, 6000)), [{ label: 'Dismiss', value: false }, { label: 'Apply', value: true, primary: true }]);
+    if (ok === true) view.dispatch({ changes: { from: doc.line(from).from, to: doc.line(to).to, insert: r.updated.replace(/\n$/, '') } });
   }
   function askAI() {
     if (!s.active || !view) return toast('Open a file first', 'error');

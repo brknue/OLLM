@@ -18,6 +18,7 @@
   <nav class="side-nav" aria-label="Sections">
     <button type="button" data-open="models">Models</button>
     <button type="button" data-open="images">Create</button>
+    <button type="button" data-open="studio">AI tools</button>
     <button type="button" data-open="code">Code</button>
     <button type="button" data-open="terminal">Terminal</button>
     <button type="button" data-open="browser">Browser</button>
@@ -45,7 +46,11 @@
     <button class="iconbtn show-sidebar" type="button" title="Show sidebar (Ctrl+B)" aria-label="Show sidebar" id="show-sidebar"></button>
     <div id="tabs" role="tablist" aria-label="Tabs"></div>
     <span id="offline-badge" class="badge" hidden title="Offline mode: nothing leaves this computer">Offline</span>
+    <button id="focus-btn" class="btn small sysbtn" type="button" aria-pressed="false" title="Focus mode: give OLLM (and Codex, ChatGPT, Claude) all of the PC's power">Focus</button>
+    <button id="optimize-btn" class="btn small sysbtn" type="button" title="Optimize this PC for AI work">Optimize PC</button>
+    <button id="pause-btn" class="btn small sysbtn" type="button" title="Pause OLLM: short pause for gaming, long pause to turn off the PC">Pause</button>
     <button id="panic" class="btn small" type="button" title="Panic: stop all AI, turn off the microphone, forget private chats and wipe browser data (Ctrl+Shift+P)">Panic</button>
+    <button id="ultra-panic" class="btn danger small" type="button" title="Ultra panic: delete everything OLLM stored and uninstall it (asks three times)">Ultra panic</button>
     <button id="estop" class="btn danger small" type="button" hidden title="Stop every running AI action (Ctrl+Shift+X)">Stop all</button>
   </header>
   <main id="panes"></main>

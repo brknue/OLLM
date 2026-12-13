@@ -14,7 +14,9 @@ import * as extensionsView from './views/extensions.js';
 import * as automationsView from './views/automations.js';
 import * as flowsView from './views/flows.js';
 import * as brainView from './views/brain.js';
+import * as studioView from './views/studio.js';
 import { firstRun } from './views/welcome.js';
+import { setupSystemControls } from './syscontrols.js';
 
 const VIEWS = {
   chat: { mod: chat, icon: 'chat', title: 'New chat' },
@@ -30,6 +32,7 @@ const VIEWS = {
   flows: { mod: flowsView, icon: 'grid', title: 'Workflows', single: true },
   brain: { mod: brainView, icon: 'brain', title: 'Second brain', single: true },
   extensions: { mod: extensionsView, icon: 'layers', title: 'Skills and tools', single: true },
+  studio: { mod: studioView, icon: 'image', title: 'AI tools', single: true },
 };
 
 export const app = {
@@ -318,6 +321,7 @@ async function boot() {
   for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => open(b.dataset.open));
   $('offline-badge').hidden = !app.settings.offline;
   setupConfirm();
+  setupSystemControls();
   api.on('toast', (t) => toast(t.error || t.message, t.error ? 'error' : ''));
   api.on('update:available', (r) => { markAvailable(r.version); toast(`OLLM ${r.version} is available. Click "Update to ${r.version}" in the sidebar to install it.`); });
   window.addEventListener('ollm-settings', async () => { app.settings = await api['settings:get'](); $('offline-badge').hidden = !app.settings.offline; applyTheme(app.settings.theme); });

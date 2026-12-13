@@ -51,7 +51,7 @@ export function create(tab, app) {
   async function fillSelectors() {
     const [installed, settings, kbs] = await Promise.all([api['models:installed']().catch(() => []), api['settings:get'](), api['kb:list']().catch(() => [])]);
     modelSel.replaceChildren(h('option', { value: 'auto' }, 'Auto'));
-    const local = installed.filter((m) => !m.missing && !(m.tasks || []).every((t) => t === 'embedding'));
+    const local = installed.filter((m) => !m.missing && !(m.tasks || []).every((t) => ['embedding', 'code-embedding', 'rerank', 'next-edit'].includes(t)));
     if (local.length) modelSel.append(h('optgroup', { label: 'On this computer' }, local.map((m) => h('option', { value: 'local:' + m.id }, m.name))));
     for (const [id, p] of Object.entries(settings.providers || {})) {
       if (!p.enabled || !(p.models || []).length) continue;
@@ -178,7 +178,7 @@ export function create(tab, app) {
   async function compare() {
     const text = textarea.value.trim();
     if (!text) return toast('Type the question to compare first', 'error');
-    const models = (await api['models:installed']()).filter((m) => !m.missing && !(m.tasks || []).every((t) => t === 'embedding'));
+    const models = (await api['models:installed']()).filter((m) => !m.missing && !(m.tasks || []).every((t) => ['embedding', 'code-embedding', 'rerank', 'next-edit'].includes(t)));
     if (models.length < 2) return toast('Install at least two chat models to compare them', 'error');
     const boxes = models.map((m, i) => h('input', { type: 'checkbox', value: m.id, checked: i < 3 }));
     const ok = await modal('Compare models', h('div', h('p.muted', 'Up to 4 models answer one after another on this computer.'), ...models.map((m, i) => h('label.toggle', boxes[i], h('span', m.name)))), [{ label: 'Cancel', value: null }, { label: 'Compare', value: true, primary: true }]);

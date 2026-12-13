@@ -67,6 +67,25 @@ Edit anything: click a step to change its role, instructions, skills, ability, m
 
 **😴 Sleep mode** (button above the workflow canvas, or the last card under *Computer access*) runs a workflow fully on its own: agents may create, change and delete files and repositories anywhere, run commands, install software, use git and GitHub and search the web, all without asking. You confirm it once in a Windows dialog. The PC stays awake until the workflow is finished. Even in Sleep mode OLLM refuses commands that would wipe a disk, break Windows or shut the PC down, and never touches credentials files. Everything the agents did is listed in **Activity**; file changes can be undone there; **Stop** or **Panic** ends everything. Web pages the agents read could try to mislead them, so use Sleep mode for tasks you trust.
 
+## Focus, Optimize, Pause and Ultra panic
+The buttons at the top right control the whole PC:
+- **Focus** gives OLLM all of your PC's power. Every other program drops to the lowest CPU priority (it keeps running; nothing is closed), while OLLM, Codex, ChatGPT, Claude and Claude Code run at high priority and Windows uses its maximum performance power plan. Click again and everything is restored exactly. If OLLM closes while Focus is on, priorities are restored at the next start.
+- **Optimize PC** switches to the maximum performance power plan, makes OLLM use your fast graphics card, unloads idle models, deletes temporary files older than a day and shows what slows your PC down. *Undo* restores the power plan and graphics setting.
+- **Pause → Short pause** freezes all AI work instantly and frees graphics memory, for gaming. **Continue** picks up exactly where it stopped. **Pause → Long pause** saves the progress of running workflows and chats in under a minute and closes OLLM so you can turn off the PC; next time OLLM offers to continue (finished workflow steps are not run again) and deletes the saved data once used.
+- **Panic** stops all AI, turns off the microphone, forgets private chats and wipes browser data.
+- **Ultra panic** deletes everything OLLM stored (models, chats, memory, knowledge, skills, keys, settings, logs), uninstalls OLLM and removes its shortcuts. It asks three times in Windows dialogs. Files your agents created in your own folders are kept, and so is the installer you downloaded.
+
+## AI tools
+**AI tools** (sidebar) installs and runs extra models as small separate programs: Qwen3-ASR (voice input; used automatically instead of Whisper once installed), Chatterbox Multilingual V3 (speak text in 23 languages), Demucs (split a song into vocals, drums, bass and other), Basic Pitch (audio to a MIDI file), DeepFilterNet3 (noise removal), Real-ESRGAN (4x upscaling, also for anime), RIFE (in-between frames from two images) and MOSS-SoundEffect V2 (sound effects from a description). Results go to the `studio` folder in OLLM's data folder.
+
+The **Connections** card finds other free programs: install the private **Python toolbox** (Word, PDF, Excel, SymPy, pandas, optional CadQuery) with one click; OLLM detects **Blender** and **LibreOffice**, and shows whether **Ollama**, **ComfyUI**, **Wan2GP** and **Qdrant** are running. Agents can then run Python, Blender scripts and document conversions, and make PowerPoint files, always under your permission mode.
+
+## Automatic model choice
+OLLM picks the best installed model for each request: images with "read the text" go to PaddleOCR-VL, SQL questions to Arctic Text2SQL, CAD requests to FutureCAD (and, with CadQuery installed, the part is built into STEP and STL files), code to a coding model, and so on. Knowledge bases re-rank their results with Qwen3 Reranker and index code folders with CodeRankEmbed when those are installed. In the code editor, **Next edit** (Alt+]) asks Sweep Next-Edit to predict your next change. Models load when needed and unload after a few idle minutes. GLM-5.2 and DeepSeek V4 Pro are listed for future hardware (256 GB and 384 GB of RAM).
+
+## Offline knowledge
+**Knowledge & memory → Offline knowledge** downloads compressed Wikipedia packs (from 0.3 GB for the top articles to 53 GB for all of English Wikipedia). With Offline mode on, or when the internet is down, web search, research and workflows answer from these packs.
+
 ## Second brain
 **Second brain** (sidebar) is a map of everything OLLM has learned from your work. After each chat answer and workflow run it notes the project and the concepts, tools, people and facts involved, connects them with what it already knew and groups related knowledge into coloured communities. Private chats are never added. When you ask something later, the relevant part of the map is given to the model, so answers build on earlier work.
 

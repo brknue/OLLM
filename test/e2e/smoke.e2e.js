@@ -179,6 +179,47 @@ module.exports = async ({ win, DATA, models, settings }) => {
     const n = await js(`return [...document.querySelectorAll('#panes > .view.page h3')].filter((h) => h.textContent === 'Agent permissions').length`);
     if (n !== 1) throw new Error('Settings sections rendered ' + n + ' times');
   });
+  await check('top bar has Focus, Optimize PC, Pause, Panic and Ultra panic', async () => {
+    const ids = await js(`return ['focus-btn', 'optimize-btn', 'pause-btn', 'panic', 'ultra-panic'].filter((id) => document.getElementById(id) && !document.getElementById(id).hidden).length`);
+    if (ids !== 5) throw new Error('only ' + ids + ' of 5 buttons');
+    await shot('08-topbar');
+  });
+  await check('short pause freezes AI work and Continue resumes it', async () => {
+    await click('#pause-btn');
+    await waitFor('document.querySelector("dialog.modal") && document.body.innerText.includes("Long pause")');
+    await shot('09-pause-dialog');
+    await clickText('dialog.modal .btn', 'Short pause');
+    await waitFor('document.getElementById("pause-btn").textContent === "Continue" && document.body.classList.contains("paused")', 15000);
+    await click('#pause-btn');
+    await waitFor('document.getElementById("pause-btn").textContent === "Pause" && !document.body.classList.contains("paused")', 15000);
+  });
+  await check('Focus mode turns on and back off', async () => {
+    await click('#focus-btn');
+    await waitFor('document.querySelector("dialog.modal") && document.body.innerText.includes("Turn on Focus mode")');
+    await clickText('dialog.modal .btn', 'Turn on Focus mode');
+    await waitFor('document.getElementById("focus-btn").textContent === "Focus: ON"', 60000);
+    await shot('10-focus-on');
+    await click('#focus-btn');
+    await waitFor('document.getElementById("focus-btn").textContent === "Focus"', 60000);
+  });
+  await check('AI tools page lists the audio and image tools and connections', async () => {
+    await clickText('.side-nav button', 'AI tools');
+    await waitFor('document.body.innerText.includes("Audio and image tools") && document.body.innerText.includes("Python toolbox")', 15000);
+    const n = await js(`return [...document.querySelectorAll('#panes > .view.page .card')].reduce((a, c) => a + c.querySelectorAll('.list-item').length, 0)`);
+    if (n < 16) throw new Error('only ' + n + ' items');
+    await shot('11-ai-tools');
+  });
+  await check('Knowledge page offers offline Wikipedia packs', async () => {
+    await clickText('.side-nav button', 'Knowledge & memory');
+    await waitFor('document.body.innerText.includes("Offline knowledge") && document.body.innerText.includes("Wikipedia: all articles (full text)")', 15000);
+    await shot('12-offline-knowledge');
+  });
+  await check('Skills and tools lists 31 suggested MCP servers', async () => {
+    await clickText('.side-nav button', 'Skills and tools');
+    await waitFor('document.body.innerText.includes("Suggested servers")', 15000);
+    const ok = await js(`return ['Playwright browser', 'Context7 docs', 'Blender', 'Qdrant memory', 'MarkItDown', 'Excel'].every((n) => document.body.innerText.includes(n))`);
+    if (!ok) throw new Error('suggested servers missing');
+  });
   await check('dark and light themes render', async () => {
     await js(`document.documentElement.dataset.theme = 'light';`);
     await clickText('.side-nav button', 'Settings'); await sleep(600); await shot('07-settings-light');
