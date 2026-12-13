@@ -158,7 +158,8 @@ ConvertTo-Json -Compress -InputObject @($done)`) || '[]');
     if (!s.focus) return this.status();
     await this.run(`
 $list = ${psJson(s.focus.changed)} | ConvertFrom-Json
-foreach ($c in $list) { try { $p = Get-Process -Id $c.pid -ErrorAction Stop; if ($p.ProcessName -eq $c.name) { $p.PriorityClass = $c.prev } } catch {} }`, 120000).catch((e) => this.log.add('error', 'Focus mode restore: ' + e.message));
+foreach ($c in $list) { try { $p = Get-Process -Id $c.pid -ErrorAction Stop; if ($p.ProcessName -eq $c.name) { $p.PriorityClass = $c.prev } } catch {} }
+exit 0`, 120000).catch((e) => this.log.add('error', 'Focus mode restore: ' + e.message));
     if (s.focus.power) await this._powerPlan(s.focus.power).catch(() => {});
     delete s.focus; this._saveState(s);
     this.log.add('system', 'Focus mode off: every program is back to its normal priority');
@@ -245,7 +246,8 @@ Remove-Item -LiteralPath $PSCommandPath -Force
     if (!s.ultra) return { ...this.status(), ultra: false };
     await this.run(`
 Add-Type -Namespace OLLM -Name Nt -MemberDefinition '[DllImport("ntdll.dll")] public static extern int NtResumeProcess(IntPtr h);'
-foreach ($f in (${psJson(s.ultra.frozen)} | ConvertFrom-Json)) { try { $p = [Diagnostics.Process]::GetProcessById($f.pid); if ($p.ProcessName -eq $f.name) { [void][OLLM.Nt]::NtResumeProcess($p.Handle) } } catch {} }`, 120000).catch((e) => this.log.add('error', 'Ultra focus restore: ' + e.message));
+foreach ($f in (${psJson(s.ultra.frozen)} | ConvertFrom-Json)) { try { $p = [Diagnostics.Process]::GetProcessById($f.pid); if ($p.ProcessName -eq $f.name) { [void][OLLM.Nt]::NtResumeProcess($p.Handle) } } catch {} }
+exit 0`, 120000).catch((e) => this.log.add('error', 'Ultra focus restore: ' + e.message));
     const n = s.ultra.frozen.length;
     const s2 = this._state(); delete s2.ultra; this._saveState(s2);
     if (s.ultra.watchdog) await this.run(`Stop-Process -Id ${Number(s.ultra.watchdog)} -Force -ErrorAction SilentlyContinue`).catch(() => {});
@@ -270,7 +272,8 @@ foreach ($f in (${psJson(s.ultra.frozen)} | ConvertFrom-Json)) { try { $p = [Dia
     const fn = resume ? 'NtResumeProcess' : 'NtSuspendProcess';
     await this.run(`
 Add-Type -Namespace OLLM -Name Nt -MemberDefinition '[DllImport("ntdll.dll")] public static extern int NtSuspendProcess(IntPtr h); [DllImport("ntdll.dll")] public static extern int NtResumeProcess(IntPtr h);'
-foreach ($id in (${psJson(ids)} | ConvertFrom-Json)) { try { $p = [Diagnostics.Process]::GetProcessById($id); [void][OLLM.Nt]::${fn}($p.Handle) } catch {} }`);
+foreach ($id in (${psJson(ids)} | ConvertFrom-Json)) { try { $p = [Diagnostics.Process]::GetProcessById($id); [void][OLLM.Nt]::${fn}($p.Handle) } catch {} }
+exit 0`);
     return ids.length;
   }
 

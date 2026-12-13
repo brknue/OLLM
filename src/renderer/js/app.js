@@ -1,6 +1,7 @@
 // OLLM interface shell: sidebar, tabs, split view, shortcuts, session restore and global dialogs.
 import { api, h, icon, iconBtn, btn, toast, modal, guard, cleanErr, fmtTime, openLink, confirmBox } from './ui.js';
 import { checkForUpdates, markAvailable } from './updates.js';
+import { readAloud } from './reader.js';
 import * as chat from './views/chat.js';
 import * as browser from './views/browser.js';
 import * as code from './views/code.js';
@@ -141,9 +142,12 @@ function renderTabs() {
     bar.append(el);
   }
   bar.append(h('button.tab-new', { type: 'button', title: 'New tab (Ctrl+T)', 'aria-label': 'New tab', onclick: (e) => newTabMenu(e) }, icon('plus', 16)));
+  // Many tabs scroll sideways; the active one always stays in view.
+  requestAnimationFrame(() => { const a = bar.querySelector('.tab.active'); if (a) a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
 }
+$('tabs').addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { $('tabs').scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 
-function popMenu(e, items) {
+export function popMenu(e, items) {
   document.querySelectorAll('.menu').forEach((m) => m.remove());
   const m = h('div.menu', { role: 'menu' }, items.filter(Boolean).map((it) => it === '-' ? h('hr') : h('button.menu-item', { type: 'button', role: 'menuitem', onclick: () => { m.remove(); it.run(); } }, it.icon ? icon(it.icon, 15) : h('span.sp'), h('span', it.label), it.key ? h('kbd', it.key) : null)));
   document.body.append(m);
@@ -152,7 +156,14 @@ function popMenu(e, items) {
   m.style.left = Math.min(x, innerWidth - m.offsetWidth - 8) + 'px';
   m.style.top = Math.min(y, innerHeight - m.offsetHeight - 8) + 'px';
   setTimeout(() => document.addEventListener('click', () => m.remove(), { once: true }), 0);
-  m.querySelector('button').focus();
+  // Keyboard: arrows and Home/End move, Esc or Tab closes.
+  m.addEventListener('keydown', (k) => {
+    const items = [...m.querySelectorAll('button.menu-item')], i = items.indexOf(document.activeElement);
+    const go = (n) => { k.preventDefault(); items[(n + items.length) % items.length].focus(); };
+    if (k.key === 'ArrowDown') go(i + 1); else if (k.key === 'ArrowUp') go(i - 1); else if (k.key === 'Home') go(0); else if (k.key === 'End') go(items.length - 1);
+    else if (k.key === 'Escape' || k.key === 'Tab') { k.preventDefault(); m.remove(); }
+  });
+  const first = m.querySelector('button'); if (first) first.focus();
 }
 
 function newTabMenu(e) {
@@ -265,8 +276,12 @@ export function setRunning(tabId, on) {
 const DEFAULT_KEYS = {
   newTab: 'Ctrl+T', closeTab: 'Ctrl+W', reopenTab: 'Ctrl+Shift+T', nextTab: 'Ctrl+Tab', prevTab: 'Ctrl+Shift+Tab', search: 'Ctrl+K',
   sidebar: 'Ctrl+B', settings: 'Ctrl+,', terminal: 'Ctrl+`', split: 'Ctrl+\\', stop: 'Ctrl+Shift+X', models: 'Ctrl+M', panic: 'Ctrl+Shift+P',
+  incognito: 'Ctrl+Shift+N', browserTab: 'Ctrl+Shift+B', focusInput: 'Ctrl+L', copyLast: 'Ctrl+Shift+C', redoLast: 'Ctrl+Shift+R', readLast: 'Ctrl+Shift+S',
+  workflows: 'Ctrl+Shift+W', aiTools: 'Ctrl+Shift+A', knowledge: 'Ctrl+Shift+K', zoomIn: 'Ctrl+=', zoomOut: 'Ctrl+-', zoomReset: 'Ctrl+0', fullscreen: 'F11', help: 'Ctrl+/',
 };
-export const SHORTCUT_LABELS = { newTab: 'New chat tab', closeTab: 'Close tab', reopenTab: 'Reopen closed tab', nextTab: 'Next tab', prevTab: 'Previous tab', search: 'Search', sidebar: 'Toggle sidebar', settings: 'Settings', terminal: 'New terminal', split: 'Toggle split view', stop: 'Emergency stop', models: 'Models', panic: 'Panic' };
+export const SHORTCUT_LABELS = { newTab: 'New chat tab', closeTab: 'Close tab', reopenTab: 'Reopen closed tab', nextTab: 'Next tab', prevTab: 'Previous tab', search: 'Search', sidebar: 'Toggle sidebar', settings: 'Settings', terminal: 'New terminal', split: 'Toggle split view', stop: 'Emergency stop', models: 'Models', panic: 'Panic',
+  incognito: 'New Incognito chat', browserTab: 'New browser tab', focusInput: 'Go to the message box or address bar', copyLast: 'Copy the last answer', redoLast: 'Redo the last answer', readLast: 'Read the last answer aloud (again to stop)',
+  workflows: 'Workflows', aiTools: 'AI tools', knowledge: 'Knowledge and memory', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomReset: 'Reset zoom', fullscreen: 'Full screen', help: 'Show keyboard shortcuts' };
 export function shortcuts() { return { ...DEFAULT_KEYS, ...((app.settings && app.settings.shortcuts) || {}) }; }
 export function comboOf(e) { return [e.ctrlKey || e.metaKey ? 'Ctrl' : '', e.altKey ? 'Alt' : '', e.shiftKey ? 'Shift' : '', e.key.length === 1 ? e.key.toUpperCase() : e.key].filter(Boolean).join('+'); }
 const ACTIONS = {
@@ -274,14 +289,34 @@ const ACTIONS = {
   nextTab: () => cycle(1), prevTab: () => cycle(-1), search: globalSearch, sidebar: toggleSidebar, settings: () => open('settings'), terminal: () => open('terminal'),
   split: () => { if (app.split) app.split = null; else { const other = app.tabs.find((t) => t.id !== app.active); if (other) app.split = other.id; } renderPanes(); renderTabs(); },
   stop: () => $('estop').click(), models: () => open('models'), panic: () => panic(),
+  incognito: () => open('chat', { isPrivate: true }), browserTab: () => open('browser'),
+  focusInput: () => { const v = activeView(); if (v && v.focus) v.focus(); else { const f = document.querySelector('#panes > .view:not([hidden]) textarea, #panes > .view:not([hidden]) input[type=text]'); if (f) f.focus(); } },
+  copyLast: () => { const v = activeView(); if (v && v.copyLast) v.copyLast(); }, redoLast: () => { const v = activeView(); if (v && v.redoLast) v.redoLast(); }, readLast: () => { const v = activeView(); if (v && v.readLast) v.readLast(); },
+  workflows: () => open('flows'), aiTools: () => open('studio'), knowledge: () => open('knowledge'),
+  zoomIn: () => api['ui:zoom'](1), zoomOut: () => api['ui:zoom'](-1), zoomReset: () => api['ui:zoom'](0), fullscreen: () => api['ui:fullscreen'](), help: () => shortcutHelp(),
 };
+// In the terminal, keys like Ctrl+L or Ctrl+Shift+C belong to the shell; only these work there.
+const TERMINAL_KEYS = new Set(['newTab', 'closeTab', 'reopenTab', 'nextTab', 'prevTab', 'search', 'sidebar', 'settings', 'split', 'stop', 'panic', 'help', 'zoomIn', 'zoomOut', 'zoomReset', 'fullscreen']);
+function activeView() { const t = app.tabs.find((x) => x.id === app.active); return t && t.view; }
+function shortcutHelp() {
+  const keys = shortcuts();
+  const rows = Object.entries(SHORTCUT_LABELS).map(([k, label]) => h('tr', h('td', label), h('td', h('kbd', keys[k] || ''))));
+  const fixed = [['Go to tab 1 to 8', 'Ctrl+1 ... Ctrl+8'], ['Go to the last tab', 'Ctrl+9'], ['Send the message', 'Enter'], ['New line in a message', 'Shift+Enter'], ['Stop the answer or reading', 'Esc'], ['Menu for a message, tab, chat or text', 'Right-click']];
+  modal('Keyboard shortcuts', h('div', h('table.keys', h('tbody', rows, fixed.map(([a, b]) => h('tr', h('td', a), h('td', h('kbd', b)))))), h('p.muted.small', 'Change them in Settings > Keyboard shortcuts.')), [{ label: 'Close', value: true, primary: true }]);
+}
 function cycle(d) { const i = app.tabs.findIndex((t) => t.id === app.active); const n = app.tabs[(i + d + app.tabs.length) % app.tabs.length]; if (n) activate(n.id); }
 function toggleSidebar() { document.body.classList.toggle('no-sidebar'); localStorage.setItem('sidebar', document.body.classList.contains('no-sidebar') ? 'off' : 'on'); }
 document.addEventListener('keydown', (e) => {
-  const combo = comboOf(e).replace('Ctrl+Shift+Tab', 'Ctrl+Shift+Tab');
+  const combo = comboOf(e);
+  const inTerminal = !!(e.target && e.target.closest && e.target.closest('.xterm'));
+  // Ctrl+1..8 go to that tab, Ctrl+9 to the last one.
+  if (/^Ctrl\+[1-9]$/.test(combo) && app.tabs.length) { e.preventDefault(); const n = Number(combo.slice(-1)); const t = n === 9 ? app.tabs[app.tabs.length - 1] : app.tabs[n - 1]; if (t) activate(t.id); return; }
   const keys = shortcuts();
+  // Symbols that need Shift on some keyboards (/ and = on German ones) match with or without it; Ctrl++ zooms in too.
+  const plain = /^(Ctrl\+)?(Alt\+)?Shift\+[^A-Za-z0-9]$/.test(combo) ? combo.replace('Shift+', '') : combo;
+  const tries = [combo, plain, plain === 'Ctrl++' ? 'Ctrl+=' : null, combo === 'F1' ? keys.help : null].filter(Boolean).map((x) => x.toLowerCase());
   for (const [action, k] of Object.entries(keys)) {
-    if (k.toLowerCase() === combo.toLowerCase() && ACTIONS[action]) { e.preventDefault(); ACTIONS[action](); return; }
+    if (k && tries.includes(k.toLowerCase()) && ACTIONS[action] && (!inTerminal || TERMINAL_KEYS.has(action))) { e.preventDefault(); ACTIONS[action](); return; }
   }
 });
 
@@ -324,6 +359,10 @@ async function boot() {
   setupConfirm();
   setupSystemControls();
   api.on('toast', (t) => toast(t.error || t.message, t.error ? 'error' : ''));
+  // From the right-click menu: ask about selected text, open a link or search, read a selection aloud.
+  api.on('ui:ask', (text) => { const t = open('chat'); if (t.view.setPrompt) t.view.setPrompt('Explain this:\n\n' + String(text).split('\n').map((l) => '> ' + l).join('\n') + '\n\n'); });
+  api.on('ui:openUrl', (url) => open('browser', { url: String(url) }));
+  api.on('ui:read', (text) => readAloud(String(text), { onError: (e) => toast(cleanErr(e), 'error') }));
   api.on('update:available', (r) => { markAvailable(r.version); toast(`OLLM ${r.version} is available. Click "Update to ${r.version}" in the sidebar to install it.`); });
   window.addEventListener('ollm-settings', async () => { app.settings = await api['settings:get'](); $('offline-badge').hidden = !app.settings.offline; applyTheme(app.settings.theme); });
   startResourceMeter();

@@ -244,6 +244,23 @@ module.exports = async ({ win, DATA, models, settings }) => {
     await js(`[...document.querySelectorAll('.card h3')].find((e) => e.textContent === 'Clear OLLM').scrollIntoView({ block: 'center' })`);
     await sleep(500); await js(`document.getElementById('toasts').replaceChildren()`); await shot('16-clear-ollm');
   });
+  await check('keyboard shortcuts: help list, Incognito chat, go to tab 1, and many tabs stay readable', async () => {
+    const key = (k, o = {}) => js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(k)}, ctrlKey: true, shiftKey: ${!!o.shift}, bubbles: true }))`);
+    await key('/');
+    await waitFor(`[...document.querySelectorAll('dialog.modal h2')].some((x) => x.textContent === 'Keyboard shortcuts') && document.querySelectorAll('table.keys tr').length > 25`, 5000, 'shortcut list');
+    await shot('17-shortcuts');
+    await js(`document.querySelector('dialog.modal[open]').close()`);
+    await key('N', { shift: true });
+    await waitFor(`document.querySelector('.tab.active') && document.querySelector('.tab.active').textContent.includes('Incognito')`, 5000, 'Incognito tab');
+    await key('1');
+    await waitFor(`document.querySelector('#tabs .tab') === document.querySelector('#tabs .tab.active')`, 5000, 'first tab active');
+    for (let i = 0; i < 14; i++) await key('T');
+    await sleep(600);
+    const r = await js(`const a = document.querySelector('.tab.active'), bar = document.getElementById('tabs').getBoundingClientRect(), b = a.getBoundingClientRect(); return { w: b.width, inView: b.left >= bar.left - 1 && b.right <= bar.right + 1, title: a.querySelector('.tab-title') && a.querySelector('.tab-title').offsetWidth }`);
+    if (r.w < 120 || !r.inView || r.title < 40) throw new Error('active tab squeezed or hidden: ' + JSON.stringify(r));
+    await shot('18-many-tabs');
+    for (let i = 0; i < 15; i++) await key('W');
+  });
   await check('no emoji anywhere in the interface', async () => {
     for (const s of ['Workflows', 'AI tools', 'Settings']) { await clickText('.side-nav button', s); await sleep(800); }
     const found = await js(`return (document.body.innerText.match(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u) || [''])[0]`);

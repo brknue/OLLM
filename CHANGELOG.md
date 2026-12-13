@@ -2,6 +2,22 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [1.0.0] - 2026-12-13
+
+The first stable release: everything from 0.1 to 0.9, checked once more screen by screen.
+
+### Added
+- **Right-click menus** almost everywhere: text fields (undo, cut, copy, paste, paste as plain text, select all, spelling suggestions and "Add to dictionary"), selected text (copy, Ask OLLM about this, search the web, read aloud), links (open, copy address), images (copy, save as), chat messages (copy, read aloud, redo, edit) and browser tabs (back, forward, reload). Menus work with the keyboard (arrows, Home, End, Esc).
+- **Smoother interface**: short, calm animations (100 to 180 ms) when buttons are pressed and when menus, dialogs, messages and notifications appear. Colours are unchanged, and Windows' "reduce animations" setting turns them off.
+- **More keyboard shortcuts** (Ctrl+/ or F1 shows them all): new Incognito chat, new browser tab, go to tab 1 to 9, go to the message box, copy, redo or read the last answer, Workflows, AI tools, Knowledge, zoom in, out and reset, full screen. Shortcuts with symbols also work on keyboards that need Shift for them (for example German ones), and in the terminal the shell keeps its own keys.
+
+### Fixed
+- With many tabs open, the active tab was squeezed to an icon and a lone close button; it now always shows its title and stays in view, and the tab bar scrolls with the mouse wheel.
+- Focus mode, Ultra focus and Pause logged a false "PowerShell exited 1" error when a program closed while they were restoring it.
+- The workflow speed button showed "Speed: Fast · ?" before a model was chosen.
+- Leftover "Private chat" wording now says Incognito.
+- A dependency of the PowerPoint tool listed an image library with a known denial-of-service flaw (never loaded by OLLM); it is now pinned to the fixed version, so the shipped app has no known vulnerable packages.
+
 ## [0.9.0] - 2026-12-13
 
 ### Added

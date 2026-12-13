@@ -108,8 +108,12 @@ Search for a node, click it to see what it is, which chats and workflows it came
 ## Updates
 Click **Check for updates** at the bottom of the sidebar (or Settings > Startup and updates). When a newer version exists, OLLM shows what version it is, downloads it only after you click *Download and install*, and restarts into the new version when you click *Restart and install*. Your models, chats and settings are kept. With *Check for updates when OLLM starts* on, the button changes to *Update to x.y.z* by itself when a new release is out.
 
-## Tabs and shortcuts
-Right-click a tab to pin, duplicate, open in split view or close. Ctrl+click a tab to show it beside the current one. Drag tabs to reorder. Default shortcuts (change them in Settings): Ctrl+T new chat, Ctrl+W close, Ctrl+Shift+T reopen, Ctrl+Tab next, Ctrl+K search, Ctrl+B sidebar, Ctrl+, settings, Ctrl+` terminal, Ctrl+\ split, Ctrl+M models, Ctrl+Shift+X stop all.
+## Tabs, right-click menus and shortcuts
+Right-click a tab to pin, duplicate, open in split view or close. Ctrl+click a tab to show it beside the current one. Drag tabs to reorder; with many tabs, scroll the tab bar with the mouse wheel.
+
+**Right-click** works almost everywhere: in text fields (undo, cut, copy, paste, paste as plain text, select all, and spelling suggestions for underlined words), on selected text (copy, *Ask OLLM about this*, search the web, read aloud), on links (open, copy address), on images (copy, save), on chat messages (copy, read aloud, redo, edit) and in browser tabs (back, forward, reload).
+
+**Shortcuts** (press Ctrl+/ or F1 for the full list; change them in Settings): Ctrl+T new chat, Ctrl+Shift+N new Incognito chat, Ctrl+Shift+B new browser tab, Ctrl+W close, Ctrl+Shift+T reopen, Ctrl+Tab and Ctrl+Shift+Tab switch, Ctrl+1 to Ctrl+8 go to a tab and Ctrl+9 to the last one, Ctrl+K search, Ctrl+L go to the message box, Ctrl+Shift+C copy the last answer, Ctrl+Shift+R redo it, Ctrl+Shift+S read it aloud, Ctrl+B sidebar, Ctrl+, settings, Ctrl+M models, Ctrl+Shift+W workflows, Ctrl+Shift+A AI tools, Ctrl+Shift+K knowledge, Ctrl+` terminal, Ctrl+\ split view, Ctrl+= / Ctrl+- / Ctrl+0 zoom, F11 full screen, Ctrl+Shift+X stop all, Ctrl+Shift+P panic. In the terminal, keys like Ctrl+L and Ctrl+Shift+C belong to the shell.
 
 ## Websites and GitHub
 The **Websites** button lists all CRB sites; **GitHub** opens the GitHub profile.

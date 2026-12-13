@@ -1,6 +1,6 @@
 // Chat tab: conversation, streaming answers, agent tool calls, branches, attachments, voice and screen input.
 import { api, h, icon, iconBtn, btn, toast, modal, guard, markdown, cleanErr, select } from '../ui.js';
-import { setRunning } from '../app.js';
+import { setRunning, popMenu } from '../app.js';
 import { recordVoice, startMicStream, toWav } from '../voice.js';
 import { readAloud, stopReading } from '../reader.js';
 
@@ -388,6 +388,23 @@ export function create(tab, app) {
     trimAfter(m.id, true);
     send({ text: ta.value, editOf: m.id });
   }
+  // Right-click on a message (without selected text, which gets the normal Copy menu).
+  messages.addEventListener('contextmenu', (e) => {
+    if ((getSelection().toString() || '').trim() || e.target.closest('a, img, pre, textarea, input')) return;
+    const node = e.target.closest('.msg[data-id]');
+    const m = node && s.thread.find((x) => x.id === node.dataset.id);
+    if (!m) return;
+    e.preventDefault();
+    const text = m.content || '';
+    popMenu(e, [
+      { label: 'Copy', icon: 'copy', run: () => { navigator.clipboard.writeText(text); toast('Copied'); } },
+      m.role === 'assistant' && text ? { label: isReadingNow(node) ? 'Stop reading' : 'Read aloud', icon: 'volume', run: () => { const b = node.querySelector('button[title="Read aloud"], button[title="Stop reading"]'); speak(text, b); } } : null,
+      m.role === 'assistant' ? { label: 'Redo this answer', icon: 'refresh', run: () => regenerate(m) } : null,
+      m.role === 'user' ? { label: 'Edit and resend', icon: 'edit', run: () => editMessage(m) } : null,
+      m.role === 'user' ? { label: 'Use as new message', icon: 'chat', run: () => { textarea.value = text; autosize(); textarea.focus(); } } : null,
+    ]);
+  });
+  function isReadingNow(node) { return !!node.querySelector('button.on[title="Stop reading"]'); }
   function trimAfter(id, inclusive) { const nodes = [...messages.children]; const i = nodes.findIndex((n) => n.dataset && n.dataset.id === id); if (i >= 0) nodes.slice(inclusive ? i : i + 1).forEach((n) => n.remove()); }
 
   fillSelectors();
@@ -408,6 +425,9 @@ export function create(tab, app) {
     setPrompt: (text, attachments = []) => { textarea.value = text; for (const a of attachments) addAttachment(a); autosize(); textarea.focus(); },
     sendNow: (text, attachments = []) => { for (const a of attachments) addAttachment(a); send({ text }); },
     incognito: () => !!s.isPrivate,
+    copyLast: () => { const m = [...s.thread].reverse().find((x) => x.role === 'assistant' && x.content); if (m) { navigator.clipboard.writeText(m.content); toast('Copied the last answer'); } },
+    redoLast: () => { if (s.runId) return; const m = [...s.thread].reverse().find((x) => x.role === 'assistant'); if (m) regenerate(m); },
+    readLast: () => { const m = [...s.thread].reverse().find((x) => x.role === 'assistant' && x.content); if (!m) return; const node = [...messages.querySelectorAll('.msg[data-id]')].find((n) => n.dataset.id === m.id); speak(m.content, node && node.querySelector('button[title="Read aloud"], button[title="Stop reading"]')); },
     dispose: () => { stopTalk(); stopReading(); unsubWipe(); if (s.runId) stop(); if (unsub) unsub(); if (s.isPrivate) api['chat:forgetPrivate'](s.privateId); window.removeEventListener('ollm-models', fillSelectors); window.removeEventListener('ollm-settings', fillSelectors); },
   };
 }

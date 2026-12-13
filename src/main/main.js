@@ -2,7 +2,7 @@
 // OLLM main process. Owns every privileged operation; the UI runs sandboxed with context
 // isolation and can only call the validated IPC handlers registered below (see preload.js).
 
-const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage, session, Menu, desktopCapturer, nativeTheme, Notification, screen, globalShortcut } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage, session, Menu, desktopCapturer, nativeTheme, Notification, screen, globalShortcut, clipboard } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -33,6 +33,7 @@ const { Automation, TEMPLATES } = require('./automation');
 const { Tune } = require('./tune');
 const { protectSession, BANNER_CSS } = require('./crbtools');
 const { SystemControl, markOwnFolder } = require('./system');
+const { contextMenuTemplate } = require('./contextmenu');
 const pausegate = require('./pausegate');
 
 // Development test runs use their own profile, so they can run next to an installed OLLM.
@@ -789,6 +790,8 @@ function registerIpc() {
     setTimeout(() => app.exit(0), 300);
     return true;
   });
+  handle('ui:zoom', (d) => { const wc = win.webContents; const z = Number(d) === 0 ? 0 : Math.max(-3, Math.min(4, wc.getZoomLevel() + Math.sign(Number(d) || 0) * 0.5)); wc.setZoomLevel(z); return z; });
+  handle('ui:fullscreen', () => { win.setFullScreen(!win.isFullScreen()); return win.isFullScreen(); });
   handle('log:recent', (n) => log.recent(Math.min(1000, Number(n) || 300)));
   handle('session:save', (state) => { const s = JSON.stringify(state || {}); if (s.length > 2e6) throw new Error('Session too large'); fs.writeFileSync(P('session.json'), s); return true; });
   handle('session:load', () => readJson(P('session.json'), null));
@@ -895,7 +898,33 @@ function createWindow() {
   });
   const saveState = () => { if (!win || win.isDestroyed()) return; const b = win.getNormalBounds(); writeJson(P('window.json'), { ...b, maximized: win.isMaximized() }); };
   win.on('close', saveState);
+  attachContextMenu(win.webContents, false);
   win.webContents.on('render-process-gone', (_e, d) => { log.add('error', 'Interface crashed (' + d.reason + '), reloading'); if (d.reason !== 'clean-exit') setTimeout(() => win && !win.isDestroyed() && win.reload(), 500); });
+}
+
+// Right-click menus for text fields, selections, links and images (with spelling suggestions), in the app
+// and in browser tabs. Lists with their own menus (tabs, chats, messages, workflow steps) cancel this one.
+function attachContextMenu(wc, browser) {
+  wc.on('context-menu', (_e, p) => {
+    const h = wc.navigationHistory;
+    const t = contextMenuTemplate(p, { browser, canBack: browser && h.canGoBack(), canForward: browser && h.canGoForward() }, {
+      spell: (s) => wc.replaceMisspelling(s), addWord: (w) => wc.session.addWordToSpellCheckerDictionary(w),
+      openLink: (u) => (browser ? send('ui:openUrl', u) : links.isExternalAllowed(u) && shell.openExternal(u)), copyText: (x) => clipboard.writeText(x),
+      copyImage: () => wc.copyImageAt(p.x, p.y), saveImage: (src) => saveImageAs(src).catch((e) => send('toast', { error: 'Could not save the image: ' + e.message })),
+      ask: (q) => send('ui:ask', q), search: (q) => send('ui:openUrl', q), read: (q) => send('ui:read', q), back: () => h.goBack(), forward: () => h.goForward(), reload: () => wc.reload(),
+    });
+    if (t.length) Menu.buildFromTemplate(t).popup({ window: win });
+  });
+}
+async function saveImageAs(src) {
+  let buf, ext = 'png';
+  const m = /^data:image\/(\w+);base64,(.*)$/s.exec(src);
+  if (m) { buf = Buffer.from(m[2], 'base64'); ext = m[1].replace('jpeg', 'jpg'); }
+  else if (/^https?:\/\//.test(src)) { const r = await fetch(src); if (!r.ok) throw new Error('HTTP ' + r.status); buf = Buffer.from(await r.arrayBuffer()); ext = (/\.(png|jpe?g|gif|webp|svg)(\?|$)/i.exec(src) || [, 'png'])[1].toLowerCase(); }
+  else if (/^file:\/\//.test(src)) { const f = decodeURIComponent(new URL(src).pathname).replace(/^\/([A-Za-z]:)/, '$1'); buf = fs.readFileSync(f); ext = path.extname(f).slice(1) || 'png'; }
+  else throw new Error('This image cannot be saved');
+  const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('pictures'), 'image.' + ext), filters: [{ name: 'Image', extensions: [ext] }] });
+  if (!r.canceled && r.filePath) { fs.writeFileSync(r.filePath, buf); send('toast', { message: 'Saved ' + path.basename(r.filePath) }); }
 }
 
 function hardenSessions() {
@@ -914,6 +943,7 @@ function hardenSessions() {
     (id, n, host) => send('browser:blocked', { id, n, host }));
   app.on('web-contents-created', (_e, wc) => {
     if (wc.getType() !== 'webview') return;
+    attachContextMenu(wc, true);
     wc.on('dom-ready', () => { if (settings.get('browserHideBanners')) wc.insertCSS(BANNER_CSS, { cssOrigin: 'user' }).catch(() => {}); });
   });
 }

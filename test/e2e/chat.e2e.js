@@ -11,6 +11,11 @@ module.exports = async ({ win, DATA, models, assistant, wipeIdleIncognito }) => 
   if (!process.env.OLLM_TEST_MODEL) throw new Error('Set OLLM_TEST_MODEL to a small GGUF');
   if (!models.installed().some((m) => m.path === process.env.OLLM_TEST_MODEL)) models.import(process.env.OLLM_TEST_MODEL, { name: 'Test model' });
   win.setSize(1280, 820);
+  await check('the welcome window sees the installed model and offers nothing to download', async () => {
+    await waitFor(`[...document.querySelectorAll('dialog.modal h2')].some((x) => x.textContent === 'Welcome to OLLM')`, 20000, 'welcome');
+    await waitFor(`document.querySelector('dialog.modal[open]').textContent.includes('Ready to go')`, 10000, 'ready text');
+    await js(`[...document.querySelectorAll('dialog.modal[open] button')].find((b) => b.textContent === 'Start').click()`);
+  });
   const V = `[...document.querySelectorAll('#panes > .view')].find((v) => v.offsetParent !== null)`;
   const ask = async (text) => {
     await js(`const v = ${V}; const ta = v.querySelector('textarea'); ta.value = ${JSON.stringify(text)}; ta.dispatchEvent(new Event('input')); v.querySelector('.send').click();`);
@@ -37,6 +42,13 @@ module.exports = async ({ win, DATA, models, assistant, wipeIdleIncognito }) => 
     if ((await users()) !== 1) throw new Error('the question is shown ' + (await users()) + ' times');
     if (!(await answers()).length) throw new Error('no answer after redo');
     await shot('chat-redo');
+  });
+
+  await check('right-click on an answer opens its menu with Redo, Read aloud and Copy', async () => {
+    await js(`const m = [...${V}.querySelectorAll('.msg-ai[data-id]')].pop(); const r = m.getBoundingClientRect(); m.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + 20, clientY: r.top + 10 }));`);
+    await waitFor(`document.querySelector('.menu') && ['Copy', 'Read aloud', 'Redo this answer'].every((t) => [...document.querySelectorAll('.menu .menu-item')].some((b) => b.textContent.includes(t)))`, 3000, 'message menu');
+    await shot('chat-menu');
+    await js(`document.querySelector('.menu').remove()`);
   });
 
   await check('Read aloud starts, shows Stop reading, and stops on a second click', async () => {

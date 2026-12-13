@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 2026-12-13 · Version: 0.5.1 · Maintained so work can resume without losing context.
+Updated: 2026-12-13 · Version: 1.0.0 · Maintained so work can resume without losing context.
 
 ## Done and verified
 
@@ -8,7 +8,7 @@ Updated: 2026-12-13 · Version: 0.5.1 · Maintained so work can resume without l
 |---|---|
 | Engine (llama.cpp b13171: CUDA 13/12, Vulkan, CPU, fallback, 127.0.0.1 + key, idle unload) | integration tests on CUDA 13, Vulkan and CPU-only; E2E |
 | Model library, routing, downloads, hardware profiles | unit tests, benchmarks (Qwen3.5 2B/9B) |
-| Chat, agent + permissions, research, memory/RAG, code, terminal, browser | 52 unit tests, 23 E2E checks |
+| Chat, agent + permissions, research, memory/RAG, code, terminal, browser | 107 unit tests, 35 + 7 end-to-end checks |
 | PDF / Word / Excel / PowerPoint / OpenDocument reading | unit tests (generated documents, zip-bomb guard); real arXiv PDF |
 | Model comparison button | E2E (button present); backend used since 0.1 |
 | Local OpenAI-compatible API (opt-in) | unit test (keys, Origin refusal, auto routing); E2E against the real engine |
@@ -26,6 +26,13 @@ Updated: 2026-12-13 · Version: 0.5.1 · Maintained so work can resume without l
 | 0.5 models (Qwen4 35B-A3B, PaddleOCR-VL, Arctic Text2SQL, FutureCAD, Sweep Next-Edit, Qwen3 Reranker, CodeRankEmbed) | each run live on llama.cpp b13171 CUDA 13 (RTX 5060 8 GB); Qwen4 12.9 tok/s, Arctic 83 tok/s, Sweep 210 tok/s; OCR read a test invoice exactly |
 | AI tools (CrispASR: Qwen3-ASR, Chatterbox V3, HTDemucs, Basic Pitch; DeepFilterNet3; Real-ESRGAN; RIFE) | installed and run through the real code paths; TTS → ASR round trip, exact MIDI notes, 4 stems, 4x upscale, in-between frames |
 | Python toolbox, CadQuery, Blender, PptxGenJS | live: SymPy/pandas/docx/xlsx/pdf, FutureCAD text → STEP/STL, Blender monkey → GLB, 1-slide deck |
+| ComfyUI tools 0.6 (BiRefNet, Depth Anything 3, SDPose, SAM 3.1, Wan Animate) and 3D makers (Pixal3D + TRELLIS.2, TripoSplat) | run live on the RTX 5060; textured car GLB rendered in Blender |
+| Python models (GLiNER2, Chronos-3, Granite Embedding Vision; StarVector needs a Hugging Face token) | run live, also offline once downloaded |
+| Restrictionless, Ultra focus, Control PC, video understanding | unit tests; Ultra focus freeze/resume and crash watchdog live with test programs |
+| Workflow reliability (context fitting, skip-and-continue, error fixer) | 13-step web research workflow on Qwen3.5 9B: 37 min, no errors |
+| Incognito, Redo, Read aloud, reasoning kept after Stop | 7 chat end-to-end checks with a real model, incl. a scan of the data folder for traces |
+| Thinking-loop guard and recommended sampling | 20 prompts on Qwen3.5 9B: 20/20 correct, 41% faster than before |
+| Right-click menus, animations, keyboard shortcuts | unit test of the menus; end-to-end checks for shortcuts and the tab bar |
 | Focus, Optimize, Pause, Ultra panic, offline Wikipedia | unit tests + live on Windows (priorities lowered and restored, process freeze/resume, power plan and GPU preference undo, Kiwix search/read offline); E2E 29/29 |
 
 ## Decisions

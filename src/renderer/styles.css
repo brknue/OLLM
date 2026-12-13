@@ -64,7 +64,8 @@ body.no-sidebar #sidebar { display: none; } .show-sidebar { display: none; } bod
 #topbar { display: flex; align-items: center; gap: 6px; height: 42px; padding: 0 8px; border-bottom: 1px solid var(--line); background: var(--bg2); }
 #tabs { flex: 1; display: flex; align-items: center; gap: 2px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
 .tab { display: flex; align-items: center; gap: 6px; height: 32px; max-width: 220px; min-width: 40px; padding: 0 6px 0 10px; border-radius: 8px; cursor: pointer; color: var(--mut); flex: 0 1 auto; user-select: none; }
-.tab:hover { background: var(--hover); } .tab.active { background: var(--bg); color: var(--fg); box-shadow: 0 0 0 1px var(--line); }
+.tab:hover { background: var(--hover); } .tab.active { background: var(--bg); color: var(--fg); box-shadow: 0 0 0 1px var(--line); min-width: 130px; flex-shrink: 0; }
+.tab:not(.active):not(.pinned) { min-width: 44px; }
 .tab.split { box-shadow: inset 0 -2px 0 var(--mut); } .tab.pinned { padding: 0 10px; }
 .tab-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tab-close { display: grid; border: 0; background: none; color: var(--mut); padding: 2px; border-radius: 4px; cursor: pointer; opacity: 0; }
@@ -354,3 +355,25 @@ body.paused #topbar { background: repeating-linear-gradient(135deg, var(--bg2), 
 body.ultra { --bg: #000; --bg2: #050505; --bg3: #0a0a0a; --line: #1c1c1c; --fg: #e8e8ea; --mut: #8a8a90; background: #000; color: #e8e8ea; }
 body.ultra #sidebar { display: none; }
 body.ultra #topbar { background: #000; }
+
+/* Motion: short and calm (100-180 ms, ease-out), only movement and transparency, colours unchanged.
+   Turned off when Windows asks for reduced motion. */
+:root { --ease-out: cubic-bezier(.2, .75, .25, 1); }
+.btn, .iconbtn, .chip, .send, .tab, .tab-new, .tab-close, .menu-item, .side-nav button, .chat-item, .chat-more, .list-item, .card {
+  transition: background-color .12s var(--ease-out), color .12s var(--ease-out), border-color .12s var(--ease-out), box-shadow .14s var(--ease-out), opacity .12s var(--ease-out), transform .1s var(--ease-out);
+}
+.btn:active:not(:disabled), .iconbtn:active, .chip:active, .send:active:not(:disabled), .tab-new:active, .tab-close:active, .side-nav button:active, .menu-item:active { transform: scale(.96); }
+.chat-item:active, .tab:active { transform: scale(.985); }
+.menu { animation: ollm-pop .12s var(--ease-out); transform-origin: top left; }
+dialog.modal[open] { animation: ollm-pop .16s var(--ease-out); }
+dialog.modal[open]::backdrop { animation: ollm-fade .16s var(--ease-out); }
+.toast { animation: ollm-rise .18s var(--ease-out); }
+.msg-user.pending-user, .msg-ai:not([data-id]) { animation: ollm-rise .18s var(--ease-out); }
+.msg-actions .iconbtn:hover { transform: translateY(-1px); }
+@keyframes ollm-pop { from { opacity: 0; transform: scale(.97); } }
+@keyframes ollm-fade { from { opacity: 0; } }
+@keyframes ollm-rise { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .btn, .iconbtn, .chip, .send, .tab, .tab-new, .tab-close, .menu-item, .side-nav button, .chat-item, .menu, .toast, .msg, dialog.modal, dialog.modal::backdrop { animation: none !important; transform: none !important; transition-duration: 0s !important; }
+}
+table.keys { width: 100%; border-collapse: collapse; font-size: 14px; } table.keys td { padding: 5px 4px; border-bottom: 1px solid var(--line); } table.keys td:last-child { text-align: right; white-space: nowrap; }

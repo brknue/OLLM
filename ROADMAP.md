@@ -2,7 +2,8 @@
 
 Public plan; priorities may change with feedback. Done items move to the changelog.
 
-## Next (0.3)
+## Next (after 1.0)
+- OLLM for Android (a separate app that runs small models on the phone)
 - Split GGUF files (multi-part downloads), so the largest new models can be added
 - Code signing for the Windows installer and notarization for macOS (needed for macOS auto-update)
 - Video, music and 3D components for Linux and macOS (currently prebuilt for Windows)
@@ -12,8 +13,7 @@ Public plan; priorities may change with feedback. Done items move to the changel
 
 ## Later
 - Speculative decoding with draft models; KV-cache reuse across sessions
-- SQLite + vector index for very large knowledge bases; knowledge graph view
-- Video understanding (frame sampling with vision models) and subtitles from whisper
+- SQLite + vector index for very large knowledge bases
 - Small-model task classifier as an alternative router
 - Distributed inference across your own devices (llama.cpp RPC)
 - Extension SDK documentation site with examples

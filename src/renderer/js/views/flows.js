@@ -187,7 +187,7 @@ export function create(tab, app) {
     freeChip.classList.toggle('on', cur.access === 'unrestricted');
     const speeds = await api['flows:speeds'](cur.nodes.length ? cur.nodes.filter((n) => n.type === 'agent' || n.type === 'decision').length : undefined);
     const sp = speeds.find((x) => x.id === (cur.speed || 'mid')) || speeds[3];
-    speedChip.replaceChildren(h('span', `Speed: ${sp.label} · ${fmtTime(sp.seconds)}`));
+    speedChip.replaceChildren(h('span', sp.seconds ? `Speed: ${sp.label} · ${fmtTime(sp.seconds)}` : `Speed: ${sp.label}`));
     speedChip.title = `${sp.model ? 'Uses ' + sp.model : 'No model installed'}; up to ${sp.slots} agent${sp.slots > 1 ? 's' : ''} at once on this PC; up to ${sp.loops} fix rounds per check`;
   }
 

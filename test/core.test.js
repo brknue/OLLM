@@ -1412,3 +1412,19 @@ test('thinking-loop detection and recommended sampling per model family', () => 
   assert.equal(samplingFor({ family: 'Ornith', tasks: ['code'] }, undefined, 0.7).temperature, 0.7);
   assert.equal(samplingFor({ family: 'Gemma 4', tasks: ['chat'] }).top_k, 64);
 });
+
+test('right-click menus: text fields, selections, links, images, spelling and browser tabs', () => {
+  const { contextMenuTemplate: menu } = require('../src/main/contextmenu.js');
+  const labels = (t) => t.map((x) => x.type === 'separator' ? '-' : (x.label || x.role));
+  assert.deepEqual(labels(menu({ isEditable: true, editFlags: { canPaste: true } })), ['undo', 'redo', '-', 'cut', 'copy', 'paste', 'Paste as plain text', '-', 'Select all']);
+  assert.equal(menu({ isEditable: true, editFlags: {} }).find((x) => x.role === 'paste').enabled, false);
+  assert.deepEqual(labels(menu({ selectionText: '  hello world ' })), ['copy', 'Ask OLLM about this', 'Search the web for "hello world"', 'Read aloud']);
+  assert.deepEqual(labels(menu({ linkURL: 'https://example.org' })), ['Open link', 'Copy link address']);
+  assert.deepEqual(labels(menu({ linkURL: 'javascript:alert(1)' })), []);
+  assert.deepEqual(labels(menu({ mediaType: 'image', srcURL: 'data:image/png;base64,AA' })), ['Copy image', 'Save image as...']);
+  const sp = menu({ isEditable: true, misspelledWord: 'helo', dictionarySuggestions: ['hello', 'help'], editFlags: {} });
+  assert.deepEqual(labels(sp).slice(0, 4), ['hello', 'help', 'Add to dictionary', '-']);
+  let fixed = null; menu({ isEditable: true, misspelledWord: 'helo', dictionarySuggestions: ['hello'], editFlags: {} }, {}, { spell: (w) => { fixed = w; } })[0].click(); assert.equal(fixed, 'hello');
+  assert.deepEqual(labels(menu({}, { browser: true, canBack: true })), ['Back', 'Forward', 'Reload']);
+  assert.deepEqual(labels(menu({})), []);
+});
