@@ -454,3 +454,14 @@ Skills from Apache-2.0 plugins in davepoon/buildwithclaude are used under the Ap
 | `src/main/pyshim/cq_monkey_patch` from [FutureCAD](https://github.com/JohanStackk/FutureCAD) | MIT, Copyright (c) 2026 Jiahao Li and the FutureCAD contributors | CadQuery helpers for FutureCAD programs (adapted) |
 
 Model licenses (Apache-2.0 or MIT, BSD-3-Clause for Real-ESRGAN) are listed per model in `catalog/models.json` and `catalog/aux-models.json`.
+
+## Added in 0.6.0
+
+| Component | License | Use |
+|---|---|---|
+| [ComfyUI](https://github.com/Comfy-Org/ComfyUI) 0.48.0 portable | GPL-3.0 | Runs the ComfyUI tools (separate, unmodified program; workflows are built from its own installed templates) |
+| BiRefNet (Comfy-Org/BiRefNet) | MIT | Background removal |
+| Depth Anything 3 Base (Comfy-Org/Depth-Anything-3) | Apache-2.0 | Depth maps |
+| SDPose and RT-DETR v4 (Comfy-Org/SDPose) | MIT | Pose skeletons |
+| SAM 3.1 (Comfy-Org/sam3.1) | Meta SAM License | Cut out by description (downloaded only when the user installs it) |
+| Wan 2.2 Animate 2 (Comfy-Org/Wan-Animate-2) | Apache-2.0 | Motion transfer |

@@ -66,6 +66,8 @@ const mediaTools = new MediaTools({ dir: path.join(P('media'), 'tools'), media, 
 media.tools = mediaTools;
 const { Integrations } = require('./integrations');
 const integrations = new Integrations({ dir: P('python'), media, log });
+const { Comfy } = require('./comfy');
+const comfy = new Comfy({ dir: P('comfyui'), media, log });
 const speech = new Speech({ dir: P('speech'), downloads, log, media });
 const tune = new Tune({ engine, models, log, media });
 const system = new SystemControl({ dir: DATA, log, packaged: app.isPackaged });
@@ -490,6 +492,7 @@ function registerIpc() {
     assistant.privateConvs.clear();
     if (imageAbort) imageAbort.abort();
     if (toolAbort) toolAbort.abort();
+    comfy.stop();
     const b = session.fromPartition('persist:browser');
     await Promise.all([b.clearStorageData(), b.clearCache(), b.clearAuthCache(), b.clearHostResolverCache()]);
     await engine.stopAll();
@@ -519,6 +522,21 @@ function registerIpc() {
     else throw new Error('Unknown tool');
     log.add('media', 'AI tool finished: ' + task);
     return r;
+  });
+  // ComfyUI tools: BiRefNet, Depth Anything 3 (image and video), SDPose, SAM 3.1.
+  handle('comfy:status', () => comfy.status());
+  handle('comfy:install', () => comfy.install());
+  handle('comfy:installFeature', (id) => comfy.installFeature(str(id, 30)));
+  handle('comfy:run', async (id, opts = {}) => {
+    id = str(id, 30); opts = opts && typeof opts === 'object' ? opts : {};
+    const VID = [{ name: 'Video', extensions: ['mp4', 'webm', 'mov', 'mkv'] }];
+    const isVideo = id === 'video-depth';
+    const f = await pickFile(isVideo ? 'Video for the depth map' : id === 'animate' ? 'Photo of the person to animate' : 'Photo to use', isVideo ? VID : IMG);
+    if (!f) return null;
+    let video = null;
+    if (id === 'animate') { video = await pickFile('Video with the motion to copy', VID); if (!video) return null; }
+    toolAbort = new AbortController();
+    return comfy.run(id, f, { text: opts.text ? str(String(opts.text), 500) : '', video }, { outDir: P('studio'), signal: toolAbort.signal });
   });
   handle('tools:reveal', (file) => { const f = path.resolve(str(file, 2000)); if (!f.startsWith(path.resolve(P('studio')))) throw new Error('Not an AI tools output'); shell.showItemInFolder(f); return true; });
 
@@ -788,6 +806,7 @@ app.on('before-quit', (e) => {
   extensions.stopAll();
   if (pausegate.isPaused()) { pausegate.resume(); system.suspendChildren(true).catch(() => {}); }
   offlineKb.stop();
+  comfy.stop();
   system.focusOff().catch(() => {});
   localApi.stop();
   speech.stopListening();

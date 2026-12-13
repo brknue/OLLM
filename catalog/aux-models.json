@@ -851,5 +851,146 @@
     "recVramGB": 12
    }
   ]
+ },
+ "comfyui": {
+  "note": "ComfyUI portable (GPL-3.0, separate program) run by OLLM on 127.0.0.1 with --offline --disable-api-nodes; models pinned and SHA-256 verified.",
+  "program": {
+   "name": "ComfyUI 0.48.0 portable (NVIDIA)",
+   "url": "https://github.com/Comfy-Org/ComfyUI/releases/download/v0.48.0/ComfyUI_windows_portable_nvidia.7z",
+   "size": 2049102226,
+   "sha256": "66356e4e1bf2271f1198c52c6b4260ed6efbc7b606c951aac53df21ab41d3d08",
+   "license": "GPL-3.0",
+   "source": "https://github.com/Comfy-Org/ComfyUI"
+  },
+  "features": [
+   {
+    "id": "cutout",
+    "name": "BiRefNet background removal",
+    "task": "Remove the background from a photo",
+    "input": "image",
+    "license": "mit",
+    "files": [
+     {
+      "dir": "background_removal",
+      "file": "birefnet.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/BiRefNet/resolve/main/background_removal/birefnet.safetensors",
+      "size": 444473596,
+      "sha256": "9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154"
+     }
+    ]
+   },
+   {
+    "id": "depth",
+    "name": "Depth Anything 3 Base (image depth)",
+    "task": "Depth map of a photo",
+    "input": "image",
+    "license": "apache-2.0",
+    "files": [
+     {
+      "dir": "geometry_estimation",
+      "file": "depth_anything_3_base.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/Depth-Anything-3/resolve/main/geometry_estimation/depth_anything_3_base.safetensors",
+      "size": 541524124,
+      "sha256": "418c0d2ea857e2d1215fa51baa46833f499a62eb2400ec63d337aa20d326414f"
+     }
+    ]
+   },
+   {
+    "id": "video-depth",
+    "name": "Depth Anything 3 Base (video depth)",
+    "task": "Depth video from a video",
+    "input": "video",
+    "license": "apache-2.0",
+    "files": [
+     {
+      "dir": "geometry_estimation",
+      "file": "depth_anything_3_base.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/Depth-Anything-3/resolve/main/geometry_estimation/depth_anything_3_base.safetensors",
+      "size": 541524124,
+      "sha256": "418c0d2ea857e2d1215fa51baa46833f499a62eb2400ec63d337aa20d326414f"
+     }
+    ]
+   },
+   {
+    "id": "pose",
+    "name": "SDPose whole-body pose (with RT-DETR person finder)",
+    "task": "Pose skeleton of the people in a photo",
+    "input": "image",
+    "license": "mit",
+    "files": [
+     {
+      "dir": "checkpoints",
+      "file": "sdpose_wholebody_fp16.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/SDPose/resolve/main/checkpoints/sdpose_wholebody_fp16.safetensors",
+      "size": 1916645792,
+      "sha256": "63d01f9a7494560693b24767f4469d59c9d3266b31ff0a253e74d1e611442721"
+     },
+     {
+      "dir": "diffusion_models",
+      "file": "rt_detr_v4-x-hgnet_fp16.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/SDPose/resolve/main/diffusion_models/rt_detr_v4-x-hgnet_fp16.safetensors",
+      "size": 123968978,
+      "sha256": "581f9af9bbabb664d1891cbccd823308b176ecd409146f954dfa39af3bec2476"
+     }
+    ]
+   },
+   {
+    "id": "segment",
+    "name": "SAM 3.1 (cut out anything you name)",
+    "task": "Mask of every object matching a description",
+    "input": "image+text",
+    "license": "SAM License (Meta): free, commercial use allowed, with usage rules",
+    "licenseUrl": "https://huggingface.co/Comfy-Org/sam3.1/blob/main/LICENSE",
+    "openSource": false,
+    "files": [
+     {
+      "dir": "checkpoints",
+      "file": "sam3.1_multiplex_fp16.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors",
+      "size": 1745546848,
+      "sha256": "9ba99c92703c2e8b4f47de2d34a539bb8e18923049e238b780d70dbe6368eb03"
+     }
+    ]
+   },
+   {
+    "id": "animate",
+    "name": "Wan 2.2 Animate (motion transfer, distilled)",
+    "task": "Make the person in a photo move like the person in a video",
+    "input": "image+video",
+    "license": "apache-2.0",
+    "recVramGB": 12,
+    "files": [
+     {
+      "dir": "diffusion_models",
+      "file": "wan_animate_2_distill_int8_convrot.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/Wan-Animate-2/resolve/main/diffusion_models/wan_animate_2_distill_int8_convrot.safetensors",
+      "size": 16653175528,
+      "sha256": "d2e566ecac3f164cb1a6b63dc7d868d6678c9affa49fbceb3abe4f9458f89c8a"
+     },
+     {
+      "dir": "text_encoders",
+      "file": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/Wan-Animate-2/resolve/main/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+      "size": 6735906897,
+      "sha256": "c3355d30191f1f066b26d93fba017ae9809dce6c627dda5f6a66eaa651204f68"
+     },
+     {
+      "dir": "clip_vision",
+      "file": "clip_vision_h.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/Wan-Animate-2/resolve/main/clip_vision/clip_vision_h.safetensors",
+      "size": 1264219396,
+      "sha256": "64a7ef761bfccbadbaa3da77366aac4185a6c58fa5de5f589b42a65bcc21f161"
+     },
+     {
+      "dir": "vae",
+      "file": "Wan2_1_VAE_bf16.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/Wan-Animate-2/resolve/main/vae/Wan2_1_VAE_bf16.safetensors",
+      "size": 253806278,
+      "sha256": "1ab9a32cc2c740f6e39d80d367ce5dcc28db8c71b79b28670546b8973e9d75f9"
+     }
+    ],
+    "blueprint": "Motion Transfer (Wan Animate 2 Distilled).json"
+   }
+  ]
  }
 }

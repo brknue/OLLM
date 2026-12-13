@@ -78,6 +78,8 @@ The buttons at the top right control the whole PC:
 ## AI tools
 **AI tools** (sidebar) installs and runs extra models as small separate programs: Qwen3-ASR (voice input; used automatically instead of Whisper once installed), Chatterbox Multilingual V3 (speak text in 23 languages), Demucs (split a song into vocals, drums, bass and other), Basic Pitch (audio to a MIDI file), DeepFilterNet3 (noise removal), Real-ESRGAN (4x upscaling, also for anime), RIFE (in-between frames from two images) and MOSS-SoundEffect V2 (sound effects from a description). Results go to the `studio` folder in OLLM's data folder.
 
+The **ComfyUI tools** card adds image and video models that run inside ComfyUI: background removal (BiRefNet), depth maps for photos and videos (Depth Anything 3), pose skeletons (SDPose), cutting out anything you name (SAM 3.1) and motion transfer (Wan 2.2 Animate: a person in a photo copies the motion of a video). Click *Install ComfyUI* once (2 GB download), then *Install* for each tool. OLLM runs its own private, offline copy of ComfyUI only while a tool works.
+
 The **Connections** card finds other free programs: install the private **Python toolbox** (Word, PDF, Excel, SymPy, pandas, optional CadQuery) with one click; OLLM detects **Blender** and **LibreOffice**, and shows whether **Ollama**, **ComfyUI**, **Wan2GP** and **Qdrant** are running. Agents can then run Python, Blender scripts and document conversions, and make PowerPoint files, always under your permission mode.
 
 ## Automatic model choice

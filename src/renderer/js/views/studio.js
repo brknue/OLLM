@@ -57,6 +57,25 @@ export function create() {
           : btn('Install', () => { toast('Installing ' + t.name + ' (see Downloads)'); guard(() => api['tools:install'](t.id)).then((r) => { if (r) { toast(t.name + ' is ready'); render(); } }); }, { small: true })));
     }
     inner.append(card);
+    const cst = await api['comfy:status']().catch(() => null);
+    if (cst && cst.available) {
+      const cc = h('div.card', h('div.card-head', h('h3', 'ComfyUI tools'), cst.running ? h('span.badge', cst.busy ? 'Working' : 'Running') : null),
+        h('p.muted.small', `Image and video models that run inside ComfyUI. OLLM installs its own private ComfyUI (${gb(cst.size)} download, 4.5 GB on disk), starts it only while a tool works, keeps it offline and closes it after 10 idle minutes.`));
+      if (!cst.installed) cc.append(h('div.list-item', h('div.list-main', h('strong', cst.program), h('div.muted.small', 'Needed once for the tools below. GPL-3.0, runs as a separate program.')),
+        btn('Install ComfyUI', () => { toast('Installing ComfyUI (see Downloads)…'); guard(() => api['comfy:install']()).then((r) => { if (r) { toast('ComfyUI is ready'); render(); } }); }, { small: true, primary: true })));
+      for (const f of cst.features) cc.append(h('div.list-item', h('div.list-main', h('strong', f.name), ' ', h('span.badge', f.task), f.openSource ? null : h('span.badge.warn', 'Own license'), f.recVramGB && vramGB && vramGB + 0.5 < f.recVramGB ? h('span.badge.warn', `best with ${f.recVramGB} GB graphics memory`) : null, h('div.muted.small', `${f.license}${f.ready ? '' : ' · ' + gb(f.size + (cst.installed ? 0 : cst.size))}`)),
+        f.ready ? btn('Use', async () => {
+          let text = '';
+          if (f.id === 'segment') { text = await promptText('Cut out', 'What should be cut out? (for example: dog, red car, all people)', 'dog'); if (!text) return; }
+          if (f.id === 'animate') { text = await promptText('Animate', 'Describe the result (optional). Next you pick the photo, then the motion video.', 'a person dancing'); if (text === null) return; }
+          toast(f.name + ' is working…');
+          const r = await guard(() => api['comfy:run'](f.id, { text }));
+          if (!r) return;
+          const v = await modal('Done', h('p', `${r.files.length} file${r.files.length === 1 ? '' : 's'} saved in the studio folder.`), [{ label: 'Show in folder', value: 'show' }, { label: 'OK', value: true, primary: true }]);
+          if (v === 'show') api['tools:reveal'](r.files[0]);
+        }, { small: true, primary: true }) : btn('Install', () => { toast('Installing ' + f.name + ' (see Downloads)'); guard(() => api['comfy:installFeature'](f.id)).then((r) => { if (r) { toast(f.name + ' is ready'); render(); } }); }, { small: true })));
+      inner.append(cc);
+    }
     const ist = await api['int:status']().catch(() => null);
     if (ist) {
       const c = h('div.card', h('div.card-head', h('h3', 'Connections to other free programs')),

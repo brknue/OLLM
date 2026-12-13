@@ -204,7 +204,7 @@ module.exports = async ({ win, DATA, models, settings }) => {
   });
   await check('AI tools page lists the audio and image tools and connections', async () => {
     await clickText('.side-nav button', 'AI tools');
-    await waitFor('document.body.innerText.includes("Audio and image tools") && document.body.innerText.includes("Python toolbox")', 15000);
+    await waitFor('document.body.innerText.includes("Audio and image tools") && document.body.innerText.includes("Python toolbox") && document.body.innerText.includes("ComfyUI tools") && document.body.innerText.includes("BiRefNet")', 15000);
     const n = await js(`return [...document.querySelectorAll('#panes > .view.page .card')].reduce((a, c) => a + c.querySelectorAll('.list-item').length, 0)`);
     if (n < 16) throw new Error('only ' + n + ' items');
     await shot('11-ai-tools');

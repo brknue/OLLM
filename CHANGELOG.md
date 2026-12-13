@@ -2,6 +2,16 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [0.6.0] - 2026-12-13
+
+### Added
+- **ComfyUI tools** (AI tools page). OLLM installs its own private ComfyUI 0.48.0 portable, starts it only while a tool runs (127.0.0.1, offline, no API nodes) and closes it after 10 idle minutes. Tools, each tested on an RTX 5060 8 GB:
+  - **BiRefNet** background removal (MIT).
+  - **Depth Anything 3 Base** depth maps for photos and videos (Apache-2.0).
+  - **SDPose** whole-body pose skeletons with an RT-DETR person finder (MIT).
+  - **SAM 3.1**: cut out anything you name, e.g. "dog" (Meta SAM License: free, commercial use allowed, with usage rules; marked "Own license").
+  - **Wan 2.2 Animate** motion transfer (Apache-2.0, 25 GB, best with 12 GB graphics memory), built from ComfyUI's own template.
+
 ## [0.5.1] - 2026-12-13
 
 ### Fixed

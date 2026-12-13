@@ -1233,3 +1233,27 @@ test('agent helper tools are only offered when the program is installed', () => 
   assert.deepEqual(needs, ['run_python:python', 'blender_script:blender', 'convert_document:libreoffice']);
   assert.ok(TOOL_DEFS.find((d) => d.name === 'make_presentation' && !d.needs && d.kind === 'fs_write'));
 });
+
+// ---------- ComfyUI tools ----------
+test('ComfyUI blueprints expand into API workflows with defaults, links and seed widgets', () => {
+  const { blueprintToApi, WORKFLOWS } = require('../src/main/comfy');
+  const bp = { nodes: [{ type: 'sg1', widgets_values: [7, 'hello'] }], definitions: { subgraphs: [{ id: 'sg1',
+    inputs: [{ name: 'input', type: 'IMAGE' }, { name: 'steps', type: 'INT' }, { name: 'text', type: 'STRING' }],
+    nodes: [
+      { id: 1, type: 'Enc', widgets_values: [''], inputs: [{ name: 'text', link: 11, widget: { name: 'text' } }] },
+      { id: 2, type: 'Samp', widgets_values: [123, 'randomize', 4], inputs: [{ name: 'image', link: 10 }, { name: 'cond', link: 12 }, { name: 'seed', widget: { name: 'seed' } }, { name: 'steps', link: 13, widget: { name: 'steps' } }] },
+    ],
+    links: [{ id: 10, origin_id: -10, origin_slot: 0, target_id: 2, target_slot: 0 }, { id: 11, origin_id: -10, origin_slot: 2, target_id: 1, target_slot: 0 }, { id: 12, origin_id: 1, origin_slot: 0, target_id: 2, target_slot: 1 }, { id: 13, origin_id: -10, origin_slot: 1, target_id: 2, target_slot: 3 }, { id: 14, origin_id: 2, origin_slot: 0, target_id: -20, target_slot: 0 }] }] } };
+  const info = { Enc: { input: { required: { text: ['STRING', {}] } } }, Samp: { input: { required: { image: ['IMAGE', {}], cond: ['C', {}], seed: ['INT', { control_after_generate: true }], steps: ['INT', {}] } } } };
+  const { api, outs } = blueprintToApi(bp, info, { input: ['99', 0], text: 'a cat' });
+  assert.deepEqual(api['1'].inputs, { text: 'a cat' });
+  assert.deepEqual(api['2'].inputs, { image: ['99', 0], cond: ['1', 0], seed: 123, steps: 7 }, 'seed control value skipped, steps from the outer default');
+  assert.deepEqual(outs, [{ slot: 0, from: ['2', 0] }]);
+  const cut = WORKFLOWS.cutout('in.png');
+  assert.equal(cut['1'].inputs.image, 'in.png'); assert.ok(Object.values(cut).some((n) => n.class_type === 'SaveImage'));
+  assert.equal(WORKFLOWS.segment('in.png', { text: 'dog' })['3'].inputs.text, 'dog');
+  const aux = require('../catalog/aux-models.json');
+  assert.match(aux.comfyui.program.sha256, /^[0-9a-f]{64}$/);
+  for (const f of aux.comfyui.features) for (const m of f.files) assert.match(m.sha256, /^[0-9a-f]{64}$/, f.id);
+  assert.ok(aux.comfyui.features.every((f) => WORKFLOWS[f.id] || f.blueprint), 'every feature has a workflow');
+});
