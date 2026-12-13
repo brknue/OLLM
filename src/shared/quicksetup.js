@@ -18,7 +18,7 @@ const LEVELS = [
     embed: 'qwen3-embedding-0.6b', whisper: 'whisper-large-v3-turbo-q5', models: ['qwen2.5-coder-1.5b-fim', 'glm-ocr'], speech: ['vad', 'kokoro', 'gtcrn'], image: true },
   { id: 'ultra-high', skills: 85, label: 'Ultra high', blurb: 'The biggest chat model this PC can run, plus translation and music.', ram: 1.0, gpuStrict: true,
     embed: 'qwen3-embedding-0.6b', whisper: 'whisper-large-v3-turbo-q8', models: ['qwen2.5-coder-1.5b-fim', 'glm-ocr', 'hy-mt3-7b'], speech: ['vad', 'kokoro', 'gtcrn', 'kws'], image: true, bundles: ['music'] },
-  { id: 'maximum', skills: 100, label: 'Maximum usage', blurb: 'Everything that fits: largest models, a coding model, video, music and 3D.', ram: 1.0, gpuStrict: false,
+  { id: 'maximum', skills: 111, label: 'Maximum usage', blurb: 'Everything that fits: largest models, a coding model, video, music and 3D.', ram: 1.0, gpuStrict: false,
     embed: 'qwen3-embedding-0.6b', whisper: 'whisper-large-v3-turbo-q8', models: ['qwen2.5-coder-1.5b-fim', 'glm-ocr', 'hy-mt3-7b'], code: true, speech: ['vad', 'kokoro', 'gtcrn', 'kws'], image: true, bundles: ['music', 'video', 'model3d'] },
 ];
 

@@ -2,6 +2,16 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [0.4.1] - 2026-12-13
+
+### Added
+- **11 OSINT and investigation skills** in the skill library (now 111 skills), in a new "OSINT and investigations" category:
+  - **openplanter-public-records**: cross-reference campaign finance, contracts, lobbying, corporate registries, sanctions and offshore leaks, based on [OpenPlanter](https://github.com/ShinMegamiBoson/OpenPlanter).
+  - **gods-eye-view-geoint**: geospatial OSINT from public live feeds (flights, ships, satellites, earthquakes, fires, recent satellite imagery), based on [God's Eye View](https://github.com/bilawalsidhu/gods-eye-view).
+  - **bluehood-bluetooth-privacy**: what your own Bluetooth devices reveal and how to set up the [Bluehood](https://github.com/dannymcc/bluehood) scanner responsibly.
+  - From MIT-licensed skill collections found on GitHub: osint-methodology, source-assessment and domain-investigation and competing-hypotheses ([Liberty91LTD/cti-skills](https://github.com/Liberty91LTD/cti-skills)), osint-recon and personal-opsec ([briiirussell/cybersecurity-skills](https://github.com/briiirussell/cybersecurity-skills)), verification and photo-geolocation ([assafkip/investigators-copilot](https://github.com/assafkip/investigators-copilot)).
+  - All are adapted to work with OLLM's own web search and page fetching (paid-API and script steps removed), keep their sources' ethics rules, and name the exact upstream commit. Quick setup's Maximum level now installs all 111.
+
 ## [0.4.0] - 2026-12-13
 
 ### Added

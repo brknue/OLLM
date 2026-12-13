@@ -873,7 +873,7 @@ test('workflow access can only be raised with confirmation; agents get matching 
   assert.equal(fl.save({ ...fl.get(f.id), access: 'read' }).access, 'read', 'lowering is fine');
   const { Extensions } = require('../src/main/extensions');
   const ext = new Extensions({ dir: tmp(), builtinSkillsDir: path.join(__dirname, '..', 'skills'), libraryDir: path.join(__dirname, '..', 'skills-library'), libraryIndex: require('../catalog/skills-library.json'), log: { add() {} } });
-  assert.equal(ext.library().length, 100);
+  assert.equal(ext.library().length, 111);
   assert.equal(ext.installLibrary({ count: 25 }).added, 25);
   const plannerJson = JSON.stringify({ title: 'T', nodes: [{ id: 'tester', type: 'agent', label: 'Tester', role: 'QA', instructions: 'test it', cap: 'code' }, { id: 'debugger', type: 'agent', label: 'Debugger', role: 'Debugger', instructions: 'fix bugs', cap: 'code' }], edges: [{ from: 'tester', to: 'debugger' }] });
   const s2 = stubFlows({ extensions: ext, reply: async (m, opts) => (opts.responseFormat ? plannerJson : 'analysis') });
@@ -884,11 +884,29 @@ test('workflow access can only be raised with confirmation; agents get matching 
   assert.ok(s2.calls.some((c) => c.opts.responseFormat && c.opts.responseFormat.type === 'json_schema'), 'the planner uses a JSON schema');
   assert.equal(ext.skillGuidance('debugger', 500).length <= 502, true);
 });
+test('OSINT library skills are pinned, licensed and matched to investigation tasks', () => {
+  const lib = require('../catalog/skills-library.json').skills;
+  const osint = lib.filter((s) => s.category === 'OSINT and investigations');
+  assert.equal(osint.length, 11);
+  for (const s of osint) {
+    assert.match(s.source, /^https:\/\/github\.com\/[^/]+\/[^/]+\/blob\/[0-9a-f]{40}\//, s.name);
+    assert.match(fs.readFileSync(path.join(__dirname, '..', 'skills-library', s.name, 'SKILL.md'), 'utf8'), /^license: MIT/m, s.name);
+  }
+  const { match } = require('../src/main/skillmatch');
+  const skills = lib.map((s) => ({ id: s.name, name: s.name, description: s.description }));
+  const top = (t) => match(skills, t).map((s) => s.id);
+  assert.ok(top('Investigate the suspicious domain paypa1-login.com').includes('domain-investigation'));
+  assert.ok(top('Find where this photo was taken').includes('photo-geolocation'));
+  assert.ok(top('Cross-reference government contracts with campaign donations for this vendor').includes('openplanter-public-records'));
+  assert.ok(top('Track flights and ships near the earthquake area').includes('gods-eye-view-geoint'));
+  assert.ok(top('Audit my own bluetooth privacy exposure').includes('bluehood-bluetooth-privacy'));
+  assert.ok(top('Is this viral image real? verify it').includes('verification'));
+});
 test('quick setup installs more expert skills at higher levels', () => {
   const library = require('../catalog/skills-library.json').skills.map((s) => ({ ...s, installed: s.rank <= 5 }));
   const catalog = require('../catalog/models.json');
   const counts = quick.LEVELS.map((l) => quick.plan(l.id, { ram: { totalBytes: 33.9e9 }, gpus: [{ vramBytes: 8e9 }], disk: { freeBytes: 5e11 } }, { catalog, installed: [], library }).items.find((i) => i.kind === 'skills').count);
-  assert.deepEqual(counts, [12, 25, 45, 65, 85, 100]);
+  assert.deepEqual(counts, [12, 25, 45, 65, 85, 111]);
 });
 
 // ---------- second brain ----------

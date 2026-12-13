@@ -204,7 +204,7 @@ class Extensions {
     this.log.add('extensions', `Installed skill ${folder} (${copied} files${skipped ? ', ' + skipped + ' non-text files skipped' : ''})`);
     return { id: folder, copied, skipped };
   }
-  // ---------- skill library (100 skills shipped with OLLM, installed on request) ----------
+  // ---------- skill library (111 skills shipped with OLLM, installed on request) ----------
   library() {
     const have = new Set(this.listSkills().map((s) => s.id));
     return this.libraryIndex.skills.map((s) => ({ rank: s.rank, name: s.name, description: s.description, category: s.category, source: s.source, installed: have.has(s.name) }));

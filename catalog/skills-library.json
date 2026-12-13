@@ -900,6 +900,105 @@
       "source": "https://github.com/obra/superpowers/blob/522986dabe61efd8bee711a6ffe30df679cf6195/skills/requesting-code-review/SKILL.md",
       "license": "MIT",
       "chars": 2358
+    },
+    {
+      "rank": 101,
+      "name": "osint-methodology",
+      "description": "Use when planning or running any open-source intelligence collection: define the objective, choose source categories, use search operators, and document every finding with its source and rating.",
+      "license": "MIT",
+      "chars": 2183,
+      "category": "OSINT and investigations",
+      "source": "https://github.com/Liberty91LTD/cti-skills/blob/eef29d09b60b9abb8fb2097a7e53852b0e92e86b/skills/osint-methodology/SKILL.md"
+    },
+    {
+      "rank": 102,
+      "name": "verification",
+      "description": "Use to verify whether a claim, image, video, document or social account is real or fake before relying on it: SIFT method, provenance and C2PA checks, account authenticity signals, coordinated-behavior indicators, and a written verification trail.",
+      "license": "MIT",
+      "chars": 3277,
+      "category": "OSINT and investigations",
+      "source": "https://github.com/assafkip/investigators-copilot/blob/f38c4df19c0c0b3b9fcc1f8529801db153f795fa/skills/verification/SKILL.md"
+    },
+    {
+      "rank": 103,
+      "name": "source-assessment",
+      "description": "Use when rating how reliable a source is and how credible a piece of information is, with the NATO Admiralty Scale (reliability A-F, credibility 1-6), for example 'is this reliable?' or 'rate this source'.",
+      "license": "MIT",
+      "chars": 2236,
+      "category": "OSINT and investigations",
+      "source": "https://github.com/Liberty91LTD/cti-skills/blob/eef29d09b60b9abb8fb2097a7e53852b0e92e86b/skills/source-assessment/SKILL.md"
+    },
+    {
+      "rank": 104,
+      "name": "osint-recon",
+      "description": "Use for authorized OSINT on a domain or organization (or your own digital footprint): infrastructure, organization records, document metadata and threat intel, correlated into a report with confidence levels.",
+      "license": "MIT",
+      "chars": 2273,
+      "category": "OSINT and investigations",
+      "source": "https://github.com/briiirussell/cybersecurity-skills/blob/b19875422c1388db8c14d91ba7c1f8343e98c48b/skills/osint-recon/SKILL.md"
+    },
+    {
+      "rank": 105,
+      "name": "domain-investigation",
+      "description": "Use when asked to investigate or characterize a suspicious domain or hostname: registration age, DNS, hosting, certificates, reputation and existing scans, with pivots to related infrastructure.",
+      "license": "MIT",
+      "chars": 2287,
+      "category": "OSINT and investigations",
+      "source": "https://github.com/Liberty91LTD/cti-skills/blob/eef29d09b60b9abb8fb2097a7e53852b0e92e86b/skills/domain-investigation/SKILL.md"
+    },
+    {
+      "rank": 106,
+      "name": "competing-hypotheses",
+      "description": "Use when evidence is ambiguous or several explanations are plausible (attribution, cause of an incident, who is behind something): Analysis of Competing Hypotheses with a consistency matrix that focuses on disproving.",
+      "license": "MIT",
+      "chars": 2158,
+      "category": "OSINT and investigations",
+      "source": "https://github.com/Liberty91LTD/cti-skills/blob/eef29d09b60b9abb8fb2097a7e53852b0e92e86b/skills/ach/SKILL.md"
+    },
+    {
+      "rank": 107,
+      "name": "photo-geolocation",
+      "description": "Use to geolocate or chronolocate a photo (where and when it was taken) with verifiable reasoning: metadata, visible clues, sun and shadows, maps and street-level comparison, and honest error radius.",
+      "license": "MIT",
+      "chars": 2329,
+      "category": "OSINT and investigations",
+      "source": "https://github.com/assafkip/investigators-copilot/blob/f38c4df19c0c0b3b9fcc1f8529801db153f795fa/skills/geo-sleuth/SKILL.md"
+    },
+    {
+      "rank": 108,
+      "name": "openplanter-public-records",
+      "description": "Use when investigating an organisation, contractor, donor, nonprofit or official through public records: cross-reference campaign finance, government contracts, lobbying, corporate registries, sanctions and offshore-leak data to find non-obvious connections.",
+      "license": "MIT",
+      "chars": 3667,
+      "category": "OSINT and investigations",
+      "source": "https://github.com/ShinMegamiBoson/OpenPlanter/blob/81d75620ff50a69f576bc19a8bb17738e952387a/wiki/index.md"
+    },
+    {
+      "rank": 109,
+      "name": "gods-eye-view-geoint",
+      "description": "Use for geospatial OSINT from public live feeds: flights, ships, satellites, earthquakes, wildfires, weather and recent satellite imagery around a place or event, the way God's Eye View fuses them on one globe.",
+      "license": "MIT",
+      "chars": 3081,
+      "category": "OSINT and investigations",
+      "source": "https://github.com/bilawalsidhu/gods-eye-view/blob/75de0bc340c5aa450cae4c0bd3fea47a4dcf1c58/DATA_SOURCES.md"
+    },
+    {
+      "rank": 110,
+      "name": "personal-opsec",
+      "description": "Use when the user wants to audit their own security setup (accounts, phone number, laptop, password manager, AI agents with access to their files) and get a prioritized fix list. Own accounts and devices only.",
+      "license": "MIT",
+      "chars": 3568,
+      "category": "OSINT and investigations",
+      "source": "https://github.com/briiirussell/cybersecurity-skills/blob/b19875422c1388db8c14d91ba7c1f8343e98c48b/skills/personal-opsec/SKILL.md"
+    },
+    {
+      "rank": 111,
+      "name": "bluehood-bluetooth-privacy",
+      "description": "Use when the user wants to understand Bluetooth privacy exposure: what their own phones, headphones, cars and wearables leak through BLE advertising, how passive scanning works, and how to set up and use the Bluehood scanner responsibly.",
+      "license": "MIT",
+      "chars": 3290,
+      "category": "OSINT and investigations",
+      "source": "https://github.com/dannymcc/bluehood/blob/0ba19f9b99e9da66970b5f059f2410890f7f213b/README.md"
     }
   ]
 }
