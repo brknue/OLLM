@@ -44,14 +44,15 @@ export function create() {
   }
 
   const render = serial(async () => {
-    const st = await api['tools:status']().catch(() => null);
+    const [st, hw] = await Promise.all([api['tools:status']().catch(() => null), api['hw:get']().catch(() => null)]);
+    const vramGB = hw && hw.gpus ? Math.max(0, ...hw.gpus.filter((g) => !g.integrated).map((g) => (g.vramBytes || 0) / 1e9)) : 0;
     inner.replaceChildren(h('h2', 'AI tools'));
     if (!st || !st.available) { inner.append(h('p.muted', 'These tools are prebuilt for Windows.')); return; }
     const card = h('div.card', h('div.card-head', h('h3', 'Audio and image tools'), st.busy ? h('span.badge', 'Running: ' + st.busy) : null, st.busy ? btn('Stop', () => api['tools:stop'](), { small: true, danger: true }) : null),
       h('p.muted.small', 'Each tool runs on this PC as its own small program, on your graphics card. Downloads are checked with SHA-256. Results are saved in OLLM\'s "studio" folder.'));
     for (const t of st.tools) {
       const task = TASKS[t.task] || { label: t.task };
-      card.append(h('div.list-item', h('div.list-main', h('strong', t.name), ' ', h('span.badge', task.label), h('div.muted.small', `${t.notes} · ${t.license}${t.installed ? '' : ' · ' + gb(t.size)}`), task.how && t.installed ? h('div.muted.small', task.how) : null),
+      card.append(h('div.list-item', h('div.list-main', h('strong', t.name), ' ', h('span.badge', task.label), t.recVramGB && vramGB && vramGB + 0.5 < t.recVramGB ? h('span.badge.warn', `needs ${t.recVramGB} GB graphics memory`) : null, h('div.muted.small', `${t.notes} · ${t.license}${t.installed ? '' : ' · ' + gb(t.size)}`), task.how && t.installed ? h('div.muted.small', task.how) : null),
         t.installed ? (task.run ? btn('Use', () => runTool(t), { small: true, primary: true }) : h('span.badge', 'Ready'))
           : btn('Install', () => { toast('Installing ' + t.name + ' (see Downloads)'); guard(() => api['tools:install'](t.id)).then((r) => { if (r) { toast(t.name + ' is ready'); render(); } }); }, { small: true })));
     }

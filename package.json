@@ -1,7 +1,7 @@
 {
   "name": "ollm",
   "productName": "OLLM",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Open-source, privacy-first local AI workspace: local language models, agents, web research, coding and a terminal in one desktop app.",
   "main": "src/main/main.js",
   "author": "brknue",

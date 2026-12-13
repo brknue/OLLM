@@ -2,6 +2,11 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [0.5.1] - 2026-12-13
+
+### Fixed
+- MOSS-SoundEffect: the AI tools page now says it needs a 12 GB graphics card (on 8 GB cards it was far too slow), and on cards under 11 GB its text encoder runs on the CPU so it can start at all.
+
 ## [0.5.0] - 2026-12-13
 
 ### Added

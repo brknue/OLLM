@@ -847,8 +847,8 @@
       "sha256": "f905b2bb3be6e21908778e3d8ef8b0d06dc419cab1d3bb7613a29dc21d924b64"
      }
     },
-    "notes": "Sound effects from a description (48 kHz), e.g. \"rain on a tin roof\". Needs about 8 GB of graphics memory.",
-    "recVramGB": 8
+    "notes": "Sound effects from a description (48 kHz), e.g. \"rain on a tin roof\". Needs a graphics card with 12 GB or more: on 8 GB cards it did not finish a 5-second sound in 15 minutes.",
+    "recVramGB": 12
    }
   ]
  }

@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 2026-12-12 · Version: 0.2.1 · Maintained so work can resume without losing context.
+Updated: 2026-12-13 · Version: 0.5.1 · Maintained so work can resume without losing context.
 
 ## Done and verified
 
@@ -23,6 +23,10 @@ Updated: 2026-12-12 · Version: 0.2.1 · Maintained so work can resume without l
 | CI tool builds (acestep.cpp, llama-finetune) from pinned source | `tools-2026.12.1` release with SHA-256 sums |
 | Provider protocols (OpenAI + Anthropic) | 8/8 checks against llama-server |
 | Auto-update | 0.1.0 updated itself to 0.2.0 in place on this PC |
+| 0.5 models (Qwen4 35B-A3B, PaddleOCR-VL, Arctic Text2SQL, FutureCAD, Sweep Next-Edit, Qwen3 Reranker, CodeRankEmbed) | each run live on llama.cpp b13171 CUDA 13 (RTX 5060 8 GB); Qwen4 12.9 tok/s, Arctic 83 tok/s, Sweep 210 tok/s; OCR read a test invoice exactly |
+| AI tools (CrispASR: Qwen3-ASR, Chatterbox V3, HTDemucs, Basic Pitch; DeepFilterNet3; Real-ESRGAN; RIFE) | installed and run through the real code paths; TTS → ASR round trip, exact MIDI notes, 4 stems, 4x upscale, in-between frames |
+| Python toolbox, CadQuery, Blender, PptxGenJS | live: SymPy/pandas/docx/xlsx/pdf, FutureCAD text → STEP/STL, Blender monkey → GLB, 1-slide deck |
+| Focus, Optimize, Pause, Ultra panic, offline Wikipedia | unit tests + live on Windows (priorities lowered and restored, process freeze/resume, power plan and GPU preference undo, Kiwix search/read offline); E2E 29/29 |
 
 ## Decisions
 - New native capabilities run as separate, pinned, checksummed programs (sd.cpp, trellis.cpp, acestep.cpp, whisper.cpp, llama.cpp tools) or one in-process Apache library (sherpa-onnx). Tools without trustworthy binaries are built by OLLM's own CI from pinned commits.
@@ -32,6 +36,9 @@ Updated: 2026-12-12 · Version: 0.2.1 · Maintained so work can resume without l
 - The page creates chat run ids (fixes an event race).
 
 ## Known limitations
+- MOSS-SoundEffect needs ~7.5 GB of graphics memory; on 8 GB cards OLLM runs its text encoder on the CPU (slow).
+- Wan 2.2 A14B, GLM-5.2 and DeepSeek V4 Pro were not run (too large for the test PC); BiRefNet, SAM 2.1, Grounding DINO, Depth Anything 3, DWPose, Video Depth Anything, TRELLIS-alternatives Pixal3D/TripoSR/SkinTokens, StarVector, GLiNER2, Chronos-3, Granite Embedding Vision R2 and Wan Animate are reached through ComfyUI/Wan2GP or not integrated yet (no tested Windows runtime).
+- FutureCAD's B-Rep grounding selectors (filletQ/chamferQ/shellQ) need its grounding server and are not included.
 - Video, music and 3D components are prebuilt for Windows only.
 - Video is slow on 8 GB GPUs (minutes per second of video).
 - Fine-tuning is CPU-only and limited to roughly 1B-parameter models; one epoch shifts behaviour but does not reliably teach new facts.

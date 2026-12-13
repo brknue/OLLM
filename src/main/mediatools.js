@@ -174,14 +174,18 @@ class MediaTools {
       prompt = String(prompt || '').trim().slice(0, 500);
       if (!prompt) throw new Error('Describe the sound');
       const port = await freePort();
-      const p = spawn(this._exe('moss'), ['--model', this._file(t, 'model'), '--host', '127.0.0.1', '--port', String(port)], { cwd: path.dirname(this._exe('moss')), windowsHide: true, stdio: 'ignore' });
+      // Below ~11 GB of graphics memory the text encoder runs on the CPU so the sound model fits on the GPU.
+      const hw = this.media.hwRef && this.media.hwRef();
+      const g = hw && hw.gpus ? require('./hardware').bestGpu(hw) : null;
+      const lowVram = !g || !g.vramBytes || g.vramBytes < 11e9;
+      const p = spawn(this._exe('moss'), ['--model', this._file(t, 'model'), '--host', '127.0.0.1', '--port', String(port), ...(lowVram ? ['--n-gpu-layers', '0'] : [])], { cwd: path.dirname(this._exe('moss')), windowsHide: true, stdio: 'ignore' });
       const stop = () => { try { p.kill(); } catch { /* gone */ } };
       signal && signal.addEventListener('abort', stop, { once: true });
       try {
         let up = false;
         for (let i = 0; i < 600 && !up && p.exitCode === null; i++) { try { up = (await fetch(`http://127.0.0.1:${port}/v1/models`, { signal: AbortSignal.timeout(1000) })).ok; } catch { await new Promise((r) => setTimeout(r, 500)); } }
         if (!up) throw new Error('The sound-effect engine did not start');
-        const r = await fetch(`http://127.0.0.1:${port}/sfx`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt, seconds: Math.max(1, Math.min(10, Number(seconds) || 5)) }), signal });
+        const r = await fetch(`http://127.0.0.1:${port}/sfx`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt, seconds: Math.max(1, Math.min(10, Number(seconds) || 5)) }), signal: signal || AbortSignal.timeout(30 * 60000) });
         if (!r.ok) throw new Error('Sound effect failed: HTTP ' + r.status + ' ' + (await r.text()).slice(0, 200));
         const file = this._out(outDir, 'sound', 'wav');
         fs.writeFileSync(file, Buffer.from(await r.arrayBuffer()));
