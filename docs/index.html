@@ -69,8 +69,11 @@ footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap
 #android .links{display:flex;flex-direction:column;align-items:flex-start;font-size:14px}
 #android .links a{gap:6px}
 #android .links a:after{content:"↗";text-decoration:none}
-#dlother a{display:inline-block;padding:6px 0}
-#dlother{margin:0}
+.platforms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.platforms .main-download{text-align:center;padding:8px 12px}
+@media(max-width:620px){.platforms{grid-template-columns:1fr}}
+.resources{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px}
+.resources a{display:inline-flex;align-items:center;min-height:44px}
 #dlnote{margin:12px 0 0}
 #theme{min-width:60px}
 .wrap,.rel,.card,.shots figure,td{overflow-wrap:anywhere;min-width:0}
@@ -117,14 +120,17 @@ footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap
     <section class="hero" id="download">
       <h1>OLLM</h1>
       <p class="tag">Run open AI models on your phone or computer. Chat offline on Android, or use the desktop workspace for research, coding and automation.</p>
-      <div class="actions">
+      <div class="actions platforms" aria-label="Download OLLM" role="group">
         <a class="primary main-download" id="dl" href="https://github.com/brknue/OLLM/releases/download/v1.0.0/OLLM-Setup-1.0.0.exe">Download OLLM 1.0.0 for Windows</a>
         <a class="main-download" id="apk" href="https://github.com/brknue/OLLM/releases/download/android-v1.0.0/OLLM-Android-1.0.0.apk">Download for Android (APK)</a>
+        <a class="main-download" id="mac" href="https://github.com/brknue/OLLM/releases/download/v1.0.0/OLLM-1.0.0-arm64.dmg">Download for macOS (Apple Silicon)</a>
+        <a class="main-download" id="linux" href="https://github.com/brknue/OLLM/releases/download/v1.0.0/OLLM-1.0.0-x86_64.AppImage">Download for Linux (x64 AppImage)</a>
+      </div>
+      <div class="resources">
         <a href="https://github.com/brknue/OLLM">Source code</a>
         <a href="docs.html">Documentation</a>
       </div>
       <p class="note" id="dlnote">Windows 10 and 11, 64-bit. Free and open source (Apache 2.0). No account, no telemetry.</p>
-      <p class="note" id="dlother">Also for <a href="https://github.com/brknue/OLLM/releases/download/v1.0.0/OLLM-1.0.0-arm64.dmg">macOS Apple Silicon</a> · <a href="https://github.com/brknue/OLLM/releases/download/v1.0.0/OLLM-1.0.0-x86_64.AppImage">Linux (AppImage)</a></p>
       <section id="android" aria-labelledby="android-title">
         <div>
           <h2 id="android-title">OLLM for Android <span id="apk-version">1.0.0</span></h2>
@@ -268,6 +274,6 @@ footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap
     <a href="https://github.com/brknue/OLLM/blob/main/LICENSE">Apache 2.0</a>
   </footer>
 </div>
-<script src="site.js?v=3"></script>
+<script src="site.js?v=4"></script>
 </body>
 </html>

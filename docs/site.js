@@ -88,15 +88,11 @@
           dl.textContent = 'Download OLLM ' + latest.tag_name.replace(/^v/, '') + ' for Windows';
           note.textContent = 'Windows 10 and 11, 64-bit · ' + Math.round(exe.size / 1048576) + ' MB installer · free and open source (Apache 2.0) · no account, no telemetry.';
         }
-        var other = document.getElementById('dlother');
-        var extra = (latest.assets || []).filter(function (a) { return /\.(AppImage|dmg)$/.test(a.name); });
-        if (other && extra.length) {
-          other.replaceChildren(document.createTextNode('Also for '));
-          extra.forEach(function (a, i) {
-            var l = document.createElement('a'); l.href = a.browser_download_url;
-            l.textContent = /AppImage/.test(a.name) ? 'Linux (AppImage)' : /arm64/.test(a.name) ? 'macOS Apple Silicon' : 'macOS Intel';
-            other.appendChild(l); other.appendChild(document.createTextNode(i < extra.length - 1 ? ' · ' : ''));
-          });
+        // Keep the working, versioned fallback for any missing platform.
+        for (const [id, pattern] of [['mac', /-arm64\.dmg$/i], ['linux', /-x86_64\.AppImage$/i]]) {
+          const button = document.getElementById(id);
+          const asset = latest.assets.find(a => pattern.test(a.name));
+          if (button && asset) button.href = asset.browser_download_url;
         }
       }
       // What's new: the newest release that has real notes (small fix releases point to the bigger one before them).
