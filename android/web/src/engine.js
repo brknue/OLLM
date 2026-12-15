@@ -110,26 +110,15 @@ export function split(text) {
 
 const SYSTEM = (date) => `You are OLLM, a helpful assistant running privately on the user's phone, fully offline. Today is ${date}. Answer accurately and concisely; use Markdown. When you are unsure, say so; never invent facts. Think only as much as the question needs: answer simple questions directly; for hard ones, work step by step and check the result once. Never repeat the same thought.`;
 
-// Fits the conversation into the context: newest messages first, about 3 characters per token.
-function fit(history, nCtx) {
-  const room = Math.floor(nCtx * 0.55) * 3;
-  const out = [];
-  let used = 0;
-  for (let i = history.length - 1; i >= 0; i--) {
-    const m = history[i];
-    let c = String(m.content || '');
-    if (used + c.length > room) { if (!out.length) c = c.slice(-room); else break; }
-    out.unshift({ role: m.role, content: c });
-    used += c.length;
-  }
-  return out;
-}
+import { planContext } from './context.js';
 
 // Streams an answer. onDelta({ content, reasoning }) gets the whole text so far. Resolves with
 // { content, reasoning, stopped, cut, tps }. The thinking guard cuts runaway thinking and answers from the notes.
-export async function chat(history, { model, think, nCtx, signal, onDelta = () => {} }) {
+export async function chat(history, { model, think, nCtx, signal, onContext = () => {}, onDelta = () => {} }) {
   if (!w || !loaded) throw new Error('No model is loaded.');
-  const messages = [{ role: 'system', content: SYSTEM(new Date().toDateString()) }, ...fit(history, nCtx)];
+  const plan = planContext(history, nCtx);
+  onContext({ shortened: plan.shortened, omitted: plan.omitted });
+  const messages = [{ role: 'system', content: SYSTEM(new Date().toDateString()) }, ...plan.messages];
   const lastUser = history.filter((m) => m.role === 'user').pop();
   const budget = Math.min(Math.floor(nCtx * 0.45) * 3, lastUser && lastUser.content.length < 300 ? 8000 : 14000);
   const run = async (msgs, thinking, extra = '') => {
@@ -161,7 +150,7 @@ export async function chat(history, { model, think, nCtx, signal, onDelta = () =
   if (r.cut) {
     // Answer again without thinking, from the end of its own notes.
     const why = r.cut === 'loop' ? '\n\n[OLLM: the thinking started going in circles, so it was stopped and the model answers from its notes.]\n' : '\n\n[OLLM: the thinking ran too long for this question, so it was stopped and the model answers from its notes.]\n';
-    const notes = r.reasoning.slice(-1500).trim();
+    const notes = r.reasoning.slice(-Math.min(1500, Math.floor(nCtx * 0.04))).trim();
     const msgs = messages.map((x) => ({ ...x }));
     msgs[msgs.length - 1].content += '\n\n(Your own notes so far, cut short: "...' + notes + '"\nUse them and give your final answer now.)';
     onDelta({ content: '', reasoning: r.reasoning + why });

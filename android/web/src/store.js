@@ -7,10 +7,10 @@ const db = () => dbp || (dbp = new Promise((resolve, reject) => {
   r.onsuccess = () => resolve(r.result);
   r.onerror = () => reject(r.error);
 }));
-const tx = async (mode, fn) => { const d = await db(); return new Promise((resolve, reject) => { const t = d.transaction(STORE, mode); const out = fn(t.objectStore(STORE)); t.oncomplete = () => resolve(out && out.result); t.onerror = () => reject(t.error); }); };
+const tx = async (mode, fn) => { const d = await db(); return new Promise((resolve, reject) => { const t = d.transaction(STORE, mode); const out = fn(t.objectStore(STORE)); t.oncomplete = () => resolve(out && out.result); t.onabort = t.onerror = () => reject(t.error); }); };
 
-export const listChats = async () => ((await tx('readonly', (s) => s.getAll())) || []).sort((a, b) => b.updated - a.updated);
-export const saveChat = (c) => tx('readwrite', (s) => s.put(c));
+export const listChats = async () => ((await tx('readonly', (s) => s.getAll())) || []).sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || b.updated - a.updated);
+export const saveChat = (c) => c.incognito ? Promise.resolve() : tx('readwrite', (s) => s.put(c));
 export const deleteChat = (id) => tx('readwrite', (s) => s.delete(id));
 export const clearChats = () => tx('readwrite', (s) => s.clear());
 

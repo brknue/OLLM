@@ -164,3 +164,7 @@ textarea#input { width: 100%; min-height: 48px; border: 0; background: none; res
 @keyframes sheetup { from { transform: translateY(100%); } }
 @media (prefers-reduced-motion: reduce) { button:active { transform: none !important; } *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media (min-width: 720px) { #messages { max-width: 780px; margin: 0 auto; width: 100%; } .composer .row { max-width: 780px; margin: 0 auto; } }
+
+.chatitem .preview { display:block; font-size: .85em; line-height: 1.4; color: var(--mut); overflow:hidden; text-overflow:ellipsis; }
+.msg.found { outline:2px solid var(--focus); outline-offset:3px; border-radius:12px; }
+.sheet input.search { margin: 8px 20px; width: calc(100% - 40px); }

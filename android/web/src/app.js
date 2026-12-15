@@ -24,6 +24,8 @@ function h(tag, attrs, ...kids) {
   return el;
 }
 const P = {
+  chatSearch: 'M18 10a8 8 0 11-16 0 8 8 0 0116 0M16 16l6 6',
+  pin: 'M9 3h6M10 3v6l-4 5h12l-4-5V3M12 14v7',
   menu: 'M3 6h18M3 12h18M3 18h18', back: 'M15 5l-7 7 7 7', more: 'M12 5h.01M12 12h.01M12 19h.01', send: 'M5 12h14M13 6l6 6-6 6', stop: 'M7 7h10v10H7z',
   copy: 'M9 9h10v10H9zM5 15V5h10', volume: 'M5 10v4h4l5 4V6l-5 4H5zM17 9a4 4 0 010 6', share: 'M18 8a3 3 0 10-3-3M6 15a3 3 0 100-6 3 3 0 000 6zM18 22a3 3 0 10-3-3M8.6 13.5l6.8 4M15.4 6.5l-6.8 4',
   redo: 'M20 12a8 8 0 11-3-6.2M20 4v5h-5', edit: 'M4 20h4L19 9l-4-4L4 16v4z', plus: 'M12 5v14M5 12h14', trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
@@ -113,6 +115,7 @@ function renderBar() {
     iconBtn('more', 'More', () => menuSheet(null, [
       { icon: 'plus', label: 'New chat', run: () => newChat(false) },
       { icon: 'eye', label: 'New Incognito chat', run: () => newChat(true) },
+      state.chat?.messages.length ? { icon: 'chatSearch', label: 'Find in chat', run: () => findMessages() } : null,
       state.chat && !state.chat.incognito && state.chat.messages.length ? { icon: 'edit', label: 'Rename this chat', run: () => renameChat(state.chat) } : null,
       state.chat && state.chat.messages.length ? { icon: 'trash', label: state.chat.incognito ? 'Delete this Incognito chat' : 'Delete this chat', run: () => removeChat(state.chat) } : null,
       { icon: 'box', label: 'Models', run: () => show('models') },
@@ -124,24 +127,30 @@ function renderBar() {
 // ---------- drawer ----------
 async function openDrawer() {
   closeOverlay();
-  state.chats = await listChats().catch(() => []);
+  flushDraft();
+  try { state.chats = await listChats(); }
+  catch { toast('Could not open saved chats. Please try again.', true); return; }
   const list = h('div.chatlist');
   const search = h('input.search', { type: 'search', placeholder: 'Search chats', 'aria-label': 'Search chats', oninput: () => fill(search.value) });
   const fill = (q) => {
     list.replaceChildren();
-    const ql = String(q || '').toLowerCase();
-    const items = state.chats.filter((c) => !ql || c.title.toLowerCase().includes(ql) || c.messages.some((m) => String(m.content).toLowerCase().includes(ql)));
+    const ql = String(q || '').trim().toLowerCase();
+    const items = state.chats.map(c => {
+      const match = ql ? c.messages.findIndex(m => m.content?.toLowerCase().includes(ql)) : -1;
+      return { c, match };
+    }).filter(({c, match}) => !ql || match >= 0 || c.title.toLowerCase().includes(ql) || c.draft?.toLowerCase().includes(ql));
     if (!items.length) list.append(h('p.muted.small', { style: { padding: '8px 16px' } }, state.chats.length ? 'No chat matches.' : 'Your chats appear here.'));
     let last = '';
-    for (const c of items) {
-      const g = groupOf(c.updated);
+    for (const {c, match} of items) {
+      const g = c.pinned ? 'Pinned' : groupOf(c.updated);
       if (g !== last) { list.append(h('div.group', g)); last = g; }
       let timer = null;
       const b = h('button.chatitem' + (state.chat && state.chat.id === c.id ? '.active' : ''), {
-        type: 'button', onclick: () => { if (b.dataset.long) { delete b.dataset.long; return; } openChat(c); },
+        type: 'button', onclick: () => { if (b.dataset.long) { delete b.dataset.long; return; } openChat(c, match); },
         ontouchstart: () => { timer = setTimeout(() => { b.dataset.long = '1'; native.vibrate(15); chatMenu(c); }, 500); }, ontouchend: () => clearTimeout(timer), ontouchmove: () => clearTimeout(timer),
         oncontextmenu: (e) => { e.preventDefault(); chatMenu(c); },
-      }, c.title);
+      }, c.messages.length ? c.title : 'Draft', match >= 0 ? h('span.preview', snippet(c.messages[match].content, ql))
+        : c.draft ? h('span.preview', (c.messages.length ? 'Draft · ' : '') + c.draft.slice(0, 100)) : null);
       list.append(b);
     }
   };
@@ -156,7 +165,14 @@ async function openDrawer() {
   state.overlay = [scrim, d];
 }
 function groupOf(t) { const d = (Date.now() - t) / 864e5; return d < 1 && new Date(t).toDateString() === new Date().toDateString() ? 'Today' : d < 7 ? 'This week' : d < 31 ? 'This month' : 'Older'; }
-function chatMenu(c) { menuSheet(c.title, [{ icon: 'edit', label: 'Rename', run: () => renameChat(c) }, { icon: 'share', label: 'Share as text', run: () => native.share(c.messages.map((m) => (m.role === 'user' ? 'You: ' : 'OLLM: ') + m.content).join('\n\n')) }, { icon: 'trash', label: 'Delete', run: () => removeChat(c) }]); }
+async function togglePin(c) {
+  const target = state.chat?.id === c.id ? state.chat : c;
+  const pinned = !!target.pinned;
+  target.pinned = !pinned;
+  try { await saveChat(target); openDrawer(); }
+  catch { target.pinned = pinned; toast('Could not update the chat.', true); }
+}
+function chatMenu(c) { menuSheet(c.title, [{ icon: 'pin', label: c.pinned ? 'Unpin chat' : 'Pin chat', run: () => togglePin(c) }, { icon: 'edit', label: 'Rename', run: () => renameChat(c) }, { icon: 'share', label: 'Share as text', run: () => native.share(c.messages.map((m) => (m.role === 'user' ? 'You: ' : 'OLLM: ') + m.content).join('\n\n')) }, { icon: 'trash', label: 'Delete', run: () => removeChat(c) }]); }
 function renameChat(c) {
   const input = h('input.search', { value: c.title, 'aria-label': 'Chat name', style: { margin: '8px 20px', width: 'calc(100% - 40px)' } });
   const done = async () => { const t = input.value.trim(); if (t) {
@@ -171,8 +187,9 @@ function renameChat(c) {
 async function removeChat(c) {
   if (!(await confirmSheet(c.incognito ? 'Delete this Incognito chat?' : 'Delete this chat?', 'It is removed from this phone and cannot be restored.', 'Delete', true))) return;
   const current = state.chat?.id === c.id;
-  if (current) { stop(); state.chat = null; }
-  if (!c.incognito) await deleteChat(c.id).catch(() => {});
+  if (current) { clearTimeout(draftTimer); stop(); state.chat = null; }
+  try { if (!c.incognito) await deleteChat(c.id); }
+  catch { if (current) openChat(c); toast('Could not delete the chat.', true); return; }
   if (current) newChat(false);
   toast('Chat deleted');
 }
@@ -183,7 +200,7 @@ function buildChat() {
   chatEl.messages = h('div', { id: 'messages' });
   chatEl.empty = h('div.empty');
   chatEl.scroll = h('div.scroll', chatEl.empty, chatEl.messages);
-  chatEl.input = h('textarea', { id: 'input', rows: '1', placeholder: 'Message OLLM', 'aria-label': 'Message', enterkeyhint: 'send', oninput: autosize });
+  chatEl.input = h('textarea', { id: 'input', rows: '1', placeholder: 'Message OLLM', 'aria-label': 'Message', enterkeyhint: 'send', oninput: () => { autosize(); rememberDraft(); } });
   chatEl.input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer: fine)').matches) { e.preventDefault(); send(); } });
   chatEl.think = h('button.chip' + (S.think ? '.on' : ''), { type: 'button', 'aria-pressed': String(!!S.think), onclick: () => { S = setSettings({ think: !S.think }); chatEl.think.classList.toggle('on', S.think); chatEl.think.setAttribute('aria-pressed', String(S.think)); toast(S.think ? 'Thinking on: slower, better for hard questions' : 'Thinking off: faster answers'); } }, 'Think');
   chatEl.send = h('button.send', { type: 'button', 'aria-label': 'Send', onclick: () => (state.running ? stop() : send()) }, svg('send'));
@@ -194,7 +211,55 @@ function buildChat() {
 function autosize() { const t = chatEl.input; t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, innerHeight * 0.34) + 'px'; }
 function scrollDown(force) { const s = chatEl.scroll; if (force || s.scrollHeight - s.scrollTop - s.clientHeight < 140) s.scrollTop = s.scrollHeight; }
 
+// Drafts live with their conversation. Never save an Incognito message or draft.
+let draftTimer;
+function rememberDraft() {
+  const c = state.chat;
+  if (!c || c.incognito) return;
+  c.draft = chatEl.input.value;
+  c.updated = Date.now();
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(flushDraft, 400);
+}
+function flushDraft() {
+  if (!draftTimer) return;
+  clearTimeout(draftTimer); draftTimer = null;
+  const c = state.chat;
+  if (!c || c.incognito) return;
+  (c.messages.length || c.draft?.trim() ? saveChat(c) : deleteChat(c.id))
+    .catch(() => toast('Could not save your draft.', true));
+}
+function snippet(text, q) {
+  const i = Math.max(0, text.toLowerCase().indexOf(q) - 24);
+  return (i ? '…' : '') + text.slice(i, i + 105).replace(/\s+/g, ' ');
+}
+function jumpTo(index) {
+  const row = chatEl.messages.children[index];
+  if (!row) return;
+  row.scrollIntoView({ block: 'center' });
+  row.classList.add('found');
+  setTimeout(() => row.classList.remove('found'), 2600);
+}
+function findMessages() {
+  const results = h('div', { 'aria-live': 'polite' });
+  const input = h('input.search', { type: 'search', placeholder: 'Find in chat', 'aria-label': 'Find in chat' });
+  input.addEventListener('input', () => {
+    const q = input.value.toLowerCase().trim();
+    results.replaceChildren();
+    if (!q) return;
+    state.chat.messages.forEach((m, i) => {
+      if (m.content?.toLowerCase().includes(q)) results.append(h('button.chatitem', { type: 'button', onclick: () => {
+        closeOverlay(); jumpTo(i);
+      } }, m.role === 'user' ? 'You' : 'OLLM', h('span.preview', snippet(m.content, q))));
+    });
+    if (!results.childElementCount) results.append(h('p.muted', 'No matching messages.'));
+  });
+  sheet(h('h2', 'Find in chat'), input, results);
+  input.focus();
+}
+window.addEventListener('pagehide', flushDraft);
 function leaveChat() {
+  flushDraft();
   stop();
   if (state.reading) { native.stopSpeaking(); endRead(); }
   chatEl.input.value = '';
@@ -209,7 +274,12 @@ function newChat(incognito, focus = true) {
   renderChat();
   if (focus) chatEl.input.focus();
 }
-function openChat(c) { leaveChat(); if (state.chat && state.chat.incognito) state.chat = null; state.chat = c; show('chat'); renderChat(); scrollDown(true); }
+function openChat(c, match = -1) {
+  if (state.chat?.id === c.id) { closeOverlay(); if (match >= 0) jumpTo(match); return; }
+  leaveChat(); state.chat = c; show('chat'); renderChat();
+  chatEl.input.value = c.draft || ''; autosize();
+  if (match >= 0) jumpTo(match); else scrollDown(true);
+}
 
 function renderEmpty() {
   const m = currentModel();
@@ -219,7 +289,7 @@ function renderEmpty() {
   chatEl.empty.replaceChildren(
     h('div.logo', 'OLLM'),
     state.chat && state.chat.incognito ? h('p.muted', 'Incognito chat. Nothing is saved, and it is gone when you leave it.') : h('p.muted', 'Private AI that runs on your phone. Works offline.'),
-    have ? h('div.sugs', ['Explain how vaccines work, simply', 'Write a short birthday message', 'Plan a 3-day trip on a budget', 'Help me reply to this email'].map((s) => h('button.sug', { type: 'button', onclick: () => { chatEl.input.value = s; autosize(); chatEl.input.focus(); } }, s)))
+    have ? h('div.sugs', ['Explain how vaccines work, simply', 'Write a short birthday message', 'Plan a 3-day trip on a budget', 'Help me reply to this email'].map((s) => h('button.sug', { type: 'button', onclick: () => { chatEl.input.value = s; autosize(); rememberDraft(); chatEl.input.focus(); } }, s)))
       : h('div.card', { style: { maxWidth: '420px', textAlign: 'left', marginTop: '12px' } },
         h('h3', 'Download a model to start'),
         h('p.muted.small', !ready ? 'No model fits comfortably right now. Check the memory and free storage in All models.' : `Recommended for this phone (${gb(mem.total)} RAM): ${rec.name}, ${gb(rec.size)}. It is downloaded once and then works without internet.`),
@@ -229,6 +299,13 @@ function renderChat() {
   const c = state.chat;
   chatEl.incog.hidden = !c.incognito;
   chatEl.messages.replaceChildren(...c.messages.map(renderMsg));
+  if (c.messages.at(-1)?.role === 'user') {
+    chatEl.messages.append(h('button.btn', { type: 'button', onclick: () => {
+      if (state.running || state.chat !== c) return;
+      if (!currentModel() || !state.have.has(urlOf(currentModel()))) { show('models'); return; }
+      answer();
+    } }, 'Answer last message'));
+  }
   chatEl.empty.hidden = c.messages.length > 0;
   if (!c.messages.length) renderEmpty();
   renderBar();
@@ -243,6 +320,9 @@ function renderMsg(m) {
   if (m.reasoning) el.append(h('details.reason', h('summary', m.content ? 'Reasoning' : 'Reasoning (no answer yet)'), h('div', m.reasoning)));
   if (m.error) el.append(h('div.error', m.error));
   else el.append(h('div.md', { html: markdown(m.content || '') }));
+  if (m.context?.shortened) el.append(h('p.note', 'The model saw the start and end of your message. The middle did not fit.'));
+  if (m.context?.omitted) el.append(h('p.note', 'Older turns outside the model’s memory: ' + m.context.omitted));
+  if (m.error) el.append(h('button.btn', { type: 'button', onclick: () => redo(m) }, 'Try again'));
   if (m.stopped) el.append(h('p.note', 'Stopped by you. This is what the model wrote' + (m.reasoning ? ' and thought (open Reasoning)' : '') + ' up to then.'));
   const readBtn = iconBtn('volume', 'Read aloud', () => read(m, readBtn));
   if (state.reading && state.reading.id === m.id) { readBtn.classList.add('on'); state.reading.btn = readBtn; }
@@ -263,6 +343,7 @@ function msgMenu(m) {
     { icon: 'share', label: 'Share', run: () => native.share(m.content || '') },
     m.role === 'assistant' ? { icon: 'volume', label: state.reading && state.reading.id === m.id ? 'Stop reading' : 'Read aloud', run: () => read(m) } : null,
     m.role === 'assistant' ? { icon: 'redo', label: 'Redo this answer', run: () => redo(m) } : null,
+    !state.chat.incognito && m.role === 'assistant' && !m.error ? { icon: 'plus', label: 'Branch from here', run: () => branchAt(state.chat.messages.indexOf(m) + 1) } : null,
     m.role === 'user' ? { icon: 'edit', label: 'Edit and send again', run: () => editMsg(m) } : null,
   ]);
 }
@@ -287,14 +368,16 @@ async function send(text) {
   if (!q || state.running) return;
   const m = currentModel();
   if (!m || !state.have.has(urlOf(m))) { toast(m ? m.name + ' is not downloaded yet' : 'Choose and download a model first'); show('models'); return; }
-  if (text == null) { chatEl.input.value = ''; autosize(); }
+  if (text == null) { clearTimeout(draftTimer); draftTimer = null; delete c.draft; chatEl.input.value = ''; autosize(); }
   c.messages.push({ id: newId(), role: 'user', content: q, time: Date.now() });
   if (c.title === 'New chat') c.title = q.replace(/\s+/g, ' ').slice(0, 48);
   await answer();
 }
 async function answer() {
   const c = state.chat, m = currentModel();
-  c.lastUsed = Date.now();
+  c.updated = c.lastUsed = Date.now();
+  // Save the question before loading the model, even if Android later kills the app.
+  if (!c.incognito) saveChat(c).catch(() => toast('Could not save the question.', true));
   chatEl.empty.hidden = true;
   chatEl.messages.replaceChildren(...c.messages.map(renderMsg));
   renderBar();
@@ -310,12 +393,12 @@ async function answer() {
   if (S.keepAwake) native.keepAwake(true);
   let partial = { content: '', reasoning: '' }, raf = 0;
   const paint = () => { raf = 0; if (partial.reasoning) { reason.hidden = false; reason.lastChild.textContent = partial.reasoning; } body.innerHTML = markdown(partial.content); if (partial.content || partial.reasoning) status.lastChild.textContent = partial.content ? 'Writing' : 'Thinking'; scrollDown(); };
-  let msg;
+  let msg, context;
   try {
     await engine.load(m, { nCtx: S.nCtx, gpu: S.gpu, onStatus: (t) => { status.lastChild.textContent = t; } });
     if (ac.signal.aborted) throw new DOMException('Stopped', 'AbortError');
     status.lastChild.textContent = 'Reading your message';
-    const r = await engine.chat(c.messages.filter((x) => !x.error), { model: m, think: S.think, nCtx: S.nCtx, signal: ac.signal, onDelta: (d) => { partial = d; if (!raf) raf = requestAnimationFrame(paint); } });
+    const r = await engine.chat(c.messages.filter((x) => !x.error), { model: m, think: S.think, nCtx: S.nCtx, signal: ac.signal, onContext: info => { context = info; }, onDelta: (d) => { partial = d; if (!raf) raf = requestAnimationFrame(paint); } });
     msg = { id: newId(), role: 'assistant', content: r.content, reasoning: r.reasoning || undefined, stopped: !!r.stopped, model: m.name, tps: r.tps, time: Date.now() };
   } catch (e) {
     msg = ac.signal.aborted ? { id: newId(), role: 'assistant', content: partial.content, reasoning: partial.reasoning || undefined, stopped: true, model: m.name, time: Date.now() }
@@ -327,7 +410,7 @@ async function answer() {
     chatEl.send.replaceChildren(svg('send')); chatEl.send.setAttribute('aria-label', 'Send');
   }
   if (state.chat !== c) return; // the user left this chat meanwhile
-  if (msg.stopped && !msg.content && !msg.reasoning) { live.remove(); return; }
+  if (context?.shortened || context?.omitted) msg.context = context;
   c.messages.push(msg);
   c.updated = Date.now();
   live.replaceWith(renderMsg(msg));
@@ -335,14 +418,26 @@ async function answer() {
   scrollDown();
 }
 function stop() { if (state.running) state.running.abort(); }
-function redo(m) {
+// A regular edit or retry creates an independent conversation. The old path stays searchable.
+function branchAt(end) {
+  const c = state.chat;
+  if (state.running || end < 0 || !c) return false;
+  if (c.incognito) { c.messages = c.messages.slice(0, end); return true; }
+  const branch = { id: newId(), title: 'Branch · ' + c.title.replace(/^Branch · /, '').slice(0, 68),
+    messages: c.messages.slice(0, end), updated: Date.now(), lastUsed: Date.now(), incognito: false };
+  openChat(branch);
+  if (branch.messages.at(-1)?.role === 'assistant') saveChat(branch).catch(() => toast('Could not save the branch.', true));
+  toast('New branch. Original kept in Chats.');
+  return true;
+}
+async function redo(m) {
   const c = state.chat;
   if (state.running) return;
   if (!currentModel() || !state.have.has(urlOf(currentModel()))) { show('models'); return; }
   const i = c.messages.indexOf(m);
   if (i < 0) return;
-  c.messages = c.messages.slice(0, i); // drop this answer, ask again
-  answer();
+  if (c.incognito && !await confirmSheet('Redo in Incognito?', 'This replaces the answer and any later messages in this private chat.', 'Redo')) return;
+  if (c === state.chat && branchAt(i)) answer();
 }
 function editMsg(m) {
   const c = state.chat;
@@ -350,7 +445,8 @@ function editMsg(m) {
   const i = c.messages.indexOf(m);
   const input = h('textarea.search', { 'aria-label': 'Message', style: { margin: '8px 20px', width: 'calc(100% - 40px)', height: '140px', borderRadius: '16px', padding: '12px' } });
   input.value = m.content;
-  sheet(h('h2', 'Edit message'), input, h('div.actions', h('button.btn', { type: 'button', onclick: closeOverlay }, 'Cancel'), h('button.btn.primary', { type: 'button', onclick: () => { const t = input.value.trim(); closeOverlay(); if (!t || state.running || i < 0) return; if (!currentModel() || !state.have.has(urlOf(currentModel()))) { show('models'); return; } c.messages = c.messages.slice(0, i); send(t); } }, 'Send')));
+  sheet(h('h2', 'Edit message'), input, h('div.actions', h('button.btn', { type: 'button', onclick: closeOverlay }, 'Cancel'), h('button.btn.primary', { type: 'button', onclick: async () => { const t = input.value.trim(); closeOverlay(); if (!t || state.running || i < 0) return; if (!currentModel() || !state.have.has(urlOf(currentModel()))) { show('models'); return; } if (c.incognito && !await confirmSheet('Edit in Incognito?', 'This replaces the message and any later replies in this private chat.', 'Edit')) return;
+    if (state.chat === c && branchAt(i)) send(t); } }, 'Send')));
   setTimeout(() => input.focus(), 50);
 }
 
@@ -454,7 +550,8 @@ function renderSettings() {
       setting('Keep the screen on while answering', null, toggle(S.keepAwake, (v) => { S = setSettings({ keepAwake: v }); }, 'Keep the screen on while answering'))),
     h('div.card', h('h3', 'Privacy'),
       h('p.muted.small', 'Everything runs on this phone. Chats are stored only in this app and are never uploaded. The internet is used only to download models from Hugging Face. There are no accounts, ads or tracking.'),
-      setting('Delete all chats', null, h('button.btn.danger', { type: 'button', onclick: async () => { if (await confirmSheet('Delete all chats?', 'Every saved chat is removed from this phone.', 'Delete all', true)) { await clearChats(); newChat(false); show('settings'); toast('All chats deleted'); } } }, 'Delete')),
+      setting('Delete all chats', null, h('button.btn.danger', { type: 'button', onclick: async () => { if (await confirmSheet('Delete all chats?', 'Every saved chat is removed from this phone.', 'Delete all', true)) { stop(); clearTimeout(draftTimer); draftTimer = null; state.chat = null; newChat(false);
+        try { await clearChats(); state.chats = []; } catch { toast('Could not delete all chats.', true); return; } show('settings'); toast('All chats deleted'); } } }, 'Delete')),
       setting('Delete all models', null, h('button.btn.danger', { type: 'button', onclick: async () => { if (await confirmSheet('Delete all downloaded models?', 'This frees their space. You can download them again.', 'Delete all', true)) { await engine.removeAll(); await refreshHave(); chooseInstalled(); await refreshPhone(); renderSettings(); renderBar(); toast('All models deleted'); } } }, 'Delete'))),
     h('div.card', h('h3', 'About'),
       h('p.muted.small', `OLLM for Android ${native.version()} · engine: wllama (llama.cpp) · ${info.isolated ? 'multi-thread capable' : 'single thread'}${navigator.gpu ? ' · WebGPU available' : ''}`),
@@ -481,7 +578,7 @@ window.ollmShared = (text) => { if (!state.chat) { pendingText = String(text || 
 
 // ---------- Incognito after 32 hours, app lifecycle ----------
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { native.stopSpeaking(); endRead(); return; }
+  if (document.hidden) { flushDraft(); native.stopSpeaking(); endRead(); return; }
   if (state.chat && state.chat.incognito && Date.now() - state.chat.lastUsed > 32 * 3600e3) { newChat(false); toast('Incognito chat deleted after 32 hours without use'); }
 });
 

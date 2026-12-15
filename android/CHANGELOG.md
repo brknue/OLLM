@@ -1,5 +1,13 @@
 # OLLM for Android changelog
 
+## [1.1.0] - 2026-12-16
+
+- Edit or redo a saved conversation without losing the original. Long-press an answer to branch from that point.
+- Pin chats and restore unsent drafts from the drawer. Incognito stays in memory only.
+- Search across saved chats or use More → Find in chat to jump to a specific message.
+- Save the question before the model loads. Retry a failed answer, including after an interruption.
+- Keep whole exchanges in context. Show when older turns or the middle of a very long prompt had to be left out.
+
 ## [1.0.0] - 2026-12-16
 
 Private text chat that runs on your Android phone. Download **OLLM-Android-1.0.0.apk**, open the file and follow the Android installation prompts. Choose a model over Wi-Fi the first time you open OLLM.
