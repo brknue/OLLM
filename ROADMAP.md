@@ -3,7 +3,6 @@
 Public plan; priorities may change with feedback. Done items move to the changelog.
 
 ## Next (after 1.0)
-- OLLM for Android (a separate app that runs small models on the phone)
 - Split GGUF files (multi-part downloads), so the largest new models can be added
 - Code signing for the Windows installer and notarization for macOS (needed for macOS auto-update)
 - Video, music and 3D components for Linux and macOS (currently prebuilt for Windows)

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script src="/apps/intro/intro.js?v=5"></script>
-<meta name="description" content="OLLM — an open-source, privacy-first AI workspace for Windows. Local language models, agents, web research, coding, a terminal, voice and images in one app. Free, no account, no telemetry.">
+<meta name="description" content="OLLM — private AI for Android, Windows, macOS and Linux. Download the Android APK or a desktop installer and run open models locally.">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="color-scheme" content="light dark">
 <title>OLLM — CRB</title>
@@ -12,7 +12,8 @@
 <script>
 (function () { var t = null; try { t = localStorage.getItem('plain.theme'); } catch (e) {}
   if (t !== 'dark' && t !== 'light') t = 'dark';
-  document.documentElement.setAttribute('data-theme', t); })();
+  document.documentElement.setAttribute('data-theme', t);
+  if (/Android/i.test(navigator.userAgent)) document.documentElement.classList.add('android'); })();
 </script>
 <style>
 :root{--bg:#fff;--fg:#111;--mut:#666;--line:#e5e5e5;--hover:#f6f6f6;--btn:#111;--btnfg:#fff}
@@ -40,13 +41,13 @@ h1{font-size:clamp(40px,8vw,64px);margin:0 0 6px;font-weight:800;letter-spacing:
 .note{color:var(--mut);font-size:13px}
 h2{font-size:24px;margin:44px 0 12px;scroll-margin-top:80px}
 h3{font-size:17px;margin:18px 0 4px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px}
 .card{border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 .card h3{margin:0 0 4px}.card p{margin:0;color:var(--mut);font-size:15px}
 table{border-collapse:collapse;width:100%;font-size:15px}th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}th{font-weight:650}
 td.num{text-align:right;font-variant-numeric:tabular-nums}
 .rel{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0}.rel summary{cursor:pointer;font-weight:600}.rel .date{color:var(--mut);font-weight:400;font-size:14px}.rel h4{margin:12px 0 4px}.rel ul{margin:4px 0;padding-left:20px}.rel .dls{font-size:14px;margin:8px 0 2px}.new-ver{color:var(--mut);margin-top:-6px}
-.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
 .shots figure{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .shots img{width:100%;display:block;height:auto}.shots figcaption{padding:8px 10px;font-size:14px;color:var(--mut)}
 pre{background:var(--hover);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow:auto;font-size:13px}
@@ -56,6 +57,37 @@ footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap
 :focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 @media (max-width:480px){header{gap:8px}.right{gap:6px}.navbtn{padding:0 10px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.actions a{min-height:48px;transition:opacity .15s,background-color .15s,transform .12s}
+.actions a:active{transform:scale(.985)}
+.actions .main-download{display:flex;align-items:center;justify-content:center;gap:10px}
+.android .actions #apk{order:-1;background:var(--btn);color:var(--btnfg);border-color:var(--btn)}
+.android .actions #dl{background:var(--bg)!important;color:var(--fg)!important;border-color:var(--line)!important;box-shadow:none}
+#android{scroll-margin-top:84px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:14px 24px;padding:20px;margin-top:18px;border:1px solid var(--line);border-radius:14px}
+#android h2{margin:0 0 6px;font-size:21px}
+#android p{font-size:15px;color:var(--mut);margin:0;max-width:65ch}
+#android a{display:inline-flex;align-items:center;min-height:48px}
+#android .links{display:flex;flex-direction:column;align-items:flex-start;font-size:14px}
+#android .links a{gap:6px}
+#android .links a:after{content:"↗";text-decoration:none}
+#dlother a{display:inline-block;padding:6px 0}
+#dlother{margin:0}
+#dlnote{margin:12px 0 0}
+#theme{min-width:60px}
+.wrap,.rel,.card,.shots figure,td{overflow-wrap:anywhere;min-width:0}
+@media(max-width:680px){
+  #android{grid-template-columns:1fr;padding:16px;gap:4px}
+  #android .links{flex-direction:row;flex-wrap:wrap;column-gap:18px}
+  .hero{padding-top:22px}
+  .actions .main-download{width:100%}
+  .actions a:not(.main-download){justify-content:center;flex:1;padding:0 10px;font-size:14px}
+  .tag{font-size:17px}
+  nav.toc{flex-wrap:nowrap;overflow-x:auto;gap:18px;padding:0;scrollbar-width:thin}
+  .toc a{min-height:48px;display:inline-flex;align-items:center;flex:none}
+  #android .links{column-gap:18px!important}
+  #android{scroll-margin-top:320px}
+  table{font-size:14px;table-layout:fixed}
+}
+@media(prefers-reduced-motion:reduce){.actions a:active{transform:none}}
 </style>
 <link rel="stylesheet" href="/apps/crb.css?v=5">
 <script defer src="/apps/directory.js?v=1"></script>
@@ -78,23 +110,35 @@ footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap
     </div>
   </header>
   <nav class="toc" aria-label="On this page">
-    <a href="#download">Download</a><a href="#new">What's new</a><a href="#features">Features</a><a href="#screenshots">Screenshots</a><a href="#models">Models</a><a href="#requirements">Requirements</a>
+    <a href="#download">Download</a><a href="#android">Android</a><a href="#new">What's new</a><a href="#features">Features</a><a href="#screenshots">Screenshots</a><a href="#models">Models</a><a href="#requirements">Requirements</a>
     <a href="#install">Install</a><a href="#benchmarks">Benchmarks</a><a href="#privacy">Privacy and security</a><a href="#faq">FAQ</a><a href="#roadmap">Roadmap</a><a href="docs.html">Documentation</a><a href="#community">Contribute</a>
   </nav>
   <main>
     <section class="hero" id="download">
       <h1>OLLM</h1>
-      <p class="tag">An AI workspace that runs on your own computer. Chat, research, code and automate with open models, privately. Online AI is optional and only used when you choose it.</p>
+      <p class="tag">Run open AI models on your phone or computer. Chat offline on Android, or use the desktop workspace for research, coding and automation.</p>
       <div class="actions">
-        <a class="primary" id="dl" href="https://github.com/brknue/OLLM/releases/latest">Download for Windows</a>
+        <a class="primary main-download" id="dl" href="https://github.com/brknue/OLLM/releases/download/v1.0.0/OLLM-Setup-1.0.0.exe">Download OLLM 1.0.0 for Windows</a>
+        <a class="main-download" id="apk" href="https://github.com/brknue/OLLM/releases/download/android-v1.0.0/OLLM-Android-1.0.0.apk">Download for Android (APK)</a>
         <a href="https://github.com/brknue/OLLM">Source code</a>
         <a href="docs.html">Documentation</a>
       </div>
       <p class="note" id="dlnote">Windows 10 and 11, 64-bit. Free and open source (Apache 2.0). No account, no telemetry.</p>
-      <p class="note" id="dlother"></p>
+      <p class="note" id="dlother">Also for <a href="https://github.com/brknue/OLLM/releases/download/v1.0.0/OLLM-1.0.0-arm64.dmg">macOS Apple Silicon</a> · <a href="https://github.com/brknue/OLLM/releases/download/v1.0.0/OLLM-1.0.0-x86_64.AppImage">Linux (AppImage)</a></p>
+      <section id="android" aria-labelledby="android-title">
+        <div>
+          <h2 id="android-title">OLLM for Android <span id="apk-version">1.0.0</span></h2>
+          <p>Android 10 or later · <span id="apk-size">29 MB APK</span> · 4 GB RAM recommended</p>
+          <p style="margin-top:8px">Open the APK on your phone to install it. OLLM checks memory and storage to suggest a model. Download it once over Wi-Fi, then chat offline. The smallest model needs about 533 MB.</p>
+        </div>
+        <div class="links">
+          <a href="https://github.com/brknue/OLLM/blob/main/android/README.md">Setup guide</a>
+          <a id="apk-sha" href="https://github.com/brknue/OLLM/releases/download/android-v1.0.0/SHA256SUMS.txt">APK checksum</a>
+        </div>
+      </section>
     </section>
 
-    <h2 id="new">What's new</h2>
+    <h2 id="new">What’s new on desktop</h2>
     <p class="new-ver" id="newver">The newest version, with its full release notes. <a href="#versions">Older versions</a> are listed further down.</p>
     <div class="shots">
       <figure><img src="img/new/right-click.png" alt="Right-click menu on a chat answer with Copy, Read aloud and Redo" loading="lazy" width="1264" height="781"><figcaption>Right-click menus almost everywhere (1.0)</figcaption></figure>
@@ -107,7 +151,7 @@ footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap
     </div>
     <div id="newnotes"></div>
 
-    <h2 id="features">Features</h2>
+    <h2 id="features">Desktop features</h2>
     <div class="grid">
       <div class="card"><h3>Local models</h3><p>Runs open models with llama.cpp on NVIDIA (CUDA), AMD and Intel (Vulkan) or the CPU. Picks the right engine and falls back if a GPU engine fails.</p></div>
       <div class="card"><h3>Automatic model choice</h3><p>Each request is classified (code, maths, vision, translation…) and sent to the best installed model. Learns from speed and your feedback.</p></div>
@@ -136,7 +180,7 @@ footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap
       <figure><img src="img/skills.png" alt="Skills and MCP servers" loading="lazy" width="1264" height="781"><figcaption>Skills and MCP servers</figcaption></figure>
     </div>
 
-    <h2 id="models">Supported models</h2>
+    <h2 id="models">Desktop models</h2>
     <p>The built-in library lists openly licensed models (Apache 2.0 or MIT), downloaded from Hugging Face and checked against their published SHA-256. You can also import any GGUF model or reuse models from LM Studio, Ollama, Jan or GPT4All.</p>
     <table>
       <thead><tr><th>Use</th><th>Models</th><th>Runs well on</th></tr></thead>
@@ -154,7 +198,7 @@ footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap
     </table>
     <p class="note">How each model was chosen, with benchmarks and licences: <a href="https://github.com/brknue/OLLM/blob/main/MODELS.md">MODELS.md</a>.</p>
 
-    <h2 id="requirements">System requirements and hardware</h2>
+    <h2 id="requirements">Desktop requirements and hardware</h2>
     <table>
       <tbody>
         <tr><th>System</th><td>Windows 10 or 11, 64-bit</td></tr>
@@ -165,7 +209,7 @@ footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap
       </tbody>
     </table>
 
-    <h2 id="install">Installation</h2>
+    <h2 id="install">Windows installation</h2>
     <ol>
       <li>Download <code>OLLM-Setup-&lt;version&gt;.exe</code> from the <a href="https://github.com/brknue/OLLM/releases/latest">latest release</a>. Optionally compare <code>Get-FileHash</code> with <code>SHA256SUMS.txt</code>.</li>
       <li>Run it. Because the installer is not code-signed yet, Windows may warn: <em>More info → Run anyway</em>.</li>
@@ -187,7 +231,7 @@ footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap
     </table></div>
     <p class="note">More results, including larger models: <a href="https://github.com/brknue/OLLM/blob/main/TESTING.md">TESTING.md</a>.</p>
 
-    <h2 id="privacy">Privacy and security</h2>
+    <h2 id="privacy">Desktop privacy and security</h2>
     <div class="grid">
       <div class="card"><h3>Stays on your PC</h3><p>No telemetry, accounts, ads or background services. OLLM goes online only to download what you choose, search when you ask, use an online model you picked, or check for updates.</p></div>
       <div class="card"><h3>Locked-down model server</h3><p>The local engine listens on 127.0.0.1 only, on a random port with a random key, so other programs and websites can't use it.</p></div>
@@ -210,7 +254,7 @@ footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap
     <div id="releases"><p class="note"><a href="https://github.com/brknue/OLLM/releases">See all releases on GitHub</a></p></div>
 
     <h2 id="roadmap">Roadmap</h2>
-    <p>Next: OLLM for Android, split model files, code signing, video, music and 3D tools for Linux and macOS. See the <a href="https://github.com/brknue/OLLM/blob/main/ROADMAP.md">roadmap</a>, the <a href="https://github.com/brknue/OLLM/blob/main/CHANGELOG.md">changelog</a> and <a href="https://github.com/brknue/OLLM/releases">all releases</a>.</p>
+    <p>Planned improvements include split model files, desktop code signing, video, music and 3D tools for Linux and macOS. See the <a href="https://github.com/brknue/OLLM/blob/main/ROADMAP.md">roadmap</a>, the <a href="https://github.com/brknue/OLLM/blob/main/CHANGELOG.md">changelog</a> and <a href="https://github.com/brknue/OLLM/releases">all releases</a>.</p>
 
     <h2 id="community">Contribute</h2>
     <p>Bug reports, ideas and pull requests are welcome. Read <a href="https://github.com/brknue/OLLM/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>, then <a href="https://github.com/brknue/OLLM/issues/new/choose">open an issue</a> or a pull request. The <a href="https://github.com/brknue/OLLM/blob/main/guides/DEVELOPER_GUIDE.md">developer guide</a> explains how to add models, providers, tools and skills.</p>
@@ -224,6 +268,6 @@ footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap
     <a href="https://github.com/brknue/OLLM/blob/main/LICENSE">Apache 2.0</a>
   </footer>
 </div>
-<script src="site.js?v=2"></script>
+<script src="site.js?v=3"></script>
 </body>
 </html>

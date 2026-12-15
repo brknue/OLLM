@@ -4,9 +4,15 @@ An open-source, privacy-first AI workspace for Windows. OLLM runs language model
 
 **Website:** https://brknue.github.io/OLLM/ · **Download:** [latest release](https://github.com/brknue/OLLM/releases/latest) · **License:** Apache 2.0
 
+## OLLM for Android
+
+[Download the Android 1.0.0 APK](https://github.com/brknue/OLLM/releases/download/android-v1.0.0/OLLM-Android-1.0.0.apk) · [Setup and source](android/README.md) · [SHA-256](https://github.com/brknue/OLLM/releases/download/android-v1.0.0/SHA256SUMS.txt)
+
+Android 10 or later with an up-to-date System WebView. OLLM recommends a model based on memory and available storage. Download it once over Wi-Fi to chat offline. The APK is a separate text chat app. The desktop workspace includes additional tools for coding, research and automation.
+
 ## What it does
 
-| Area | What works today (v0.3) |
+| Area | Desktop features |
 |---|---|
 | Local models | Runs GGUF models with llama.cpp (pinned build, SHA-256 verified). CUDA 13 / CUDA 12 for NVIDIA, Vulkan for AMD, Intel and others, CPU everywhere. Falls back automatically when a GPU engine fails. |
 | Model library | 17 curated, openly licensed models (Apache 2.0 / MIT) for chat, reasoning, code, vision, OCR, translation and embeddings, plus voice and image models. Resumable, verified downloads; import your own GGUF; finds models LM Studio, Ollama, Jan, GPT4All and the Hugging Face cache already downloaded. |

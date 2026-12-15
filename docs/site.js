@@ -18,6 +18,10 @@
   }
   var dl = document.getElementById('dl'), note = document.getElementById('dlnote'), list = document.getElementById('releases'), notes = document.getElementById('newnotes');
   if (!dl && !list) return;
+  if (dl && document.documentElement.classList.contains('android')) {
+    var phoneLink = document.getElementById('apk');
+    if (phoneLink) { dl.before(phoneLink); phoneLink.classList.add('primary'); dl.classList.remove('primary'); }
+  }
   // Release notes are Markdown from the changelog; rendered with text nodes only (headings, lists, bold, code, https links).
   function inline(parent, text) {
     var re = /\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, last = 0, m;
@@ -44,10 +48,10 @@
   }
   function downloads(r) {
     var p = document.createElement('p'); p.className = 'dls';
-    (r.assets || []).filter(function (a) { return /\.(exe|dmg|AppImage)$/.test(a.name); }).forEach(function (a, i) {
+    (r.assets || []).filter(function (a) { return /\.(exe|dmg|AppImage|apk)$/.test(a.name); }).forEach(function (a, i) {
       if (i) p.appendChild(document.createTextNode(' · '));
       var l = document.createElement('a'); l.href = a.browser_download_url;
-      l.textContent = /\.exe$/.test(a.name) ? 'Windows' : /AppImage/.test(a.name) ? 'Linux' : /arm64/.test(a.name) ? 'macOS Apple Silicon' : 'macOS Intel';
+      l.textContent = /\.apk$/.test(a.name) ? 'Android APK' : /\.exe$/.test(a.name) ? 'Windows' : /AppImage/.test(a.name) ? 'Linux' : /arm64/.test(a.name) ? 'macOS Apple Silicon' : 'macOS Intel';
       p.appendChild(l);
     });
     var gh = document.createElement('a'); gh.href = r.html_url; gh.textContent = 'release page';
@@ -59,7 +63,18 @@
     .then(function (rels) {
       rels = rels.filter(function (r) { return !r.draft; });
       var stable = rels.filter(function (r) { return !r.prerelease; });
-      var latest = stable[0];
+      // The newest Android release must never replace a desktop installer.
+      var latest = stable.find(function (r) { return /^v\d/.test(r.tag_name) && r.assets?.some(a => /^OLLM-Setup-.*\.exe$/.test(a.name)); });
+      var mobile = stable.find(r => /^android-v\d/.test(r.tag_name) && r.assets?.some(a => /^OLLM-Android-.*\.apk$/.test(a.name)));
+      var apk = document.getElementById('apk');
+      if (mobile && apk) {
+        var file = mobile.assets.find(a => /^OLLM-Android-.*\.apk$/.test(a.name));
+        apk.href = file.browser_download_url;
+        document.getElementById('apk-version').textContent = mobile.tag_name.replace(/^android-v/, '');
+        document.getElementById('apk-size').textContent = Math.ceil(file.size / 1000000) + ' MB APK';
+        var sums = mobile.assets.find(a => a.name === 'SHA256SUMS.txt');
+        document.getElementById('apk-sha').href = sums ? sums.browser_download_url : mobile.html_url;
+      }
       if (latest && dl) {
         var exe = (latest.assets || []).filter(function (a) { return /^OLLM-Setup-.*\.exe$/.test(a.name); })[0];
         if (exe) {
@@ -76,7 +91,7 @@
         var other = document.getElementById('dlother');
         var extra = (latest.assets || []).filter(function (a) { return /\.(AppImage|dmg)$/.test(a.name); });
         if (other && extra.length) {
-          other.appendChild(document.createTextNode('Also for '));
+          other.replaceChildren(document.createTextNode('Also for '));
           extra.forEach(function (a, i) {
             var l = document.createElement('a'); l.href = a.browser_download_url;
             l.textContent = /AppImage/.test(a.name) ? 'Linux (AppImage)' : /arm64/.test(a.name) ? 'macOS Apple Silicon' : 'macOS Intel';
