@@ -109,7 +109,7 @@ function renderBar() {
   bar.replaceChildren(
     iconBtn('menu', 'Chats and menu', openDrawer),
     h('h1', title),
-    h('button.modelchip', { type: 'button', 'aria-label': 'Choose the model', onclick: pickModel }, m ? m.name : 'Choose a model'),
+    h('button.modelchip', { type: 'button', 'aria-label': 'Choose the model', onclick: pickModel }, m && state.have.has(urlOf(m)) ? m.name : 'Choose a model'),
     iconBtn('more', 'More', () => menuSheet(null, [
       { icon: 'plus', label: 'New chat', run: () => newChat(false) },
       { icon: 'eye', label: 'New Incognito chat', run: () => newChat(true) },
@@ -279,6 +279,7 @@ function read(m, btn) {
 }
 function endRead() { if (state.reading && state.reading.btn) state.reading.btn.classList.remove('on'); state.reading = null; }
 window.addEventListener('ollm-tts-done', endRead);
+window.addEventListener('ollm-no-voice', () => { endRead(); toast('Install an offline voice in your phone’s speech settings.'); });
 
 async function send(text) {
   const c = state.chat;
@@ -363,6 +364,11 @@ function pickModel() {
 }
 
 // ---------- models screen ----------
+function chooseInstalled() {
+  if (currentModel() && state.have.has(urlOf(currentModel()))) return;
+  const first = MODELS.find(m => state.have.has(urlOf(m)));
+  if (first || S.model) S = setSettings({ model: first?.id ?? null });
+}
 async function refreshHave() { state.have = await engine.downloaded(); }
 function renderModels() {
   mem = native.memory();
@@ -374,7 +380,7 @@ function renderModels() {
   const ordered = [modelById(recId), ...MODELS.filter((m) => m.id !== recId &&
     (m.size < 2 ** 32 || (self.crossOriginIsolated && native.cores() >= 4)))];
   for (const m of ordered) page.append(modelCard(m, m.id === recId));
-  page.append(h('p.muted.small', 'All models are open (Apache 2.0) and come from Hugging Face: Qwen3.5 by Alibaba Qwen, Gemma 4 by Google.'));
+  page.append(h('p.muted.small', 'Models come from Hugging Face: Qwen3.5 by Alibaba Qwen, Gemma 4 by Google.'));
   $('models').replaceChildren(h('div.scroll', page));
 }
 function modelCard(m, rec) {
@@ -425,7 +431,7 @@ async function startDownload(m) {
 async function removeModel(m) {
   if (state.running) return toast('Stop the answer before deleting a model.');
   if (!(await confirmSheet('Delete ' + m.name + '?', `This frees ${gb(m.size)}. You can download it again later.`, 'Delete', true))) return;
-  try { await engine.remove(m); await refreshHave(); await refreshPhone(); toast(m.name + ' deleted'); } catch (e) { toast('Could not delete: ' + errText(e), true); }
+  try { await engine.remove(m); await refreshHave(); chooseInstalled(); await refreshPhone(); toast(m.name + ' deleted'); } catch (e) { toast('Could not delete: ' + errText(e), true); }
   renderModels(); renderBar();
 }
 
@@ -449,9 +455,9 @@ function renderSettings() {
     h('div.card', h('h3', 'Privacy'),
       h('p.muted.small', 'Everything runs on this phone. Chats are stored only in this app and are never uploaded. The internet is used only to download models from Hugging Face. There are no accounts, ads or tracking.'),
       setting('Delete all chats', null, h('button.btn.danger', { type: 'button', onclick: async () => { if (await confirmSheet('Delete all chats?', 'Every saved chat is removed from this phone.', 'Delete all', true)) { await clearChats(); newChat(false); show('settings'); toast('All chats deleted'); } } }, 'Delete')),
-      setting('Delete all models', null, h('button.btn.danger', { type: 'button', onclick: async () => { if (await confirmSheet('Delete all downloaded models?', 'This frees their space. You can download them again.', 'Delete all', true)) { await engine.removeAll(); await refreshHave(); await refreshPhone(); renderSettings(); renderBar(); toast('All models deleted'); } } }, 'Delete'))),
+      setting('Delete all models', null, h('button.btn.danger', { type: 'button', onclick: async () => { if (await confirmSheet('Delete all downloaded models?', 'This frees their space. You can download them again.', 'Delete all', true)) { await engine.removeAll(); await refreshHave(); chooseInstalled(); await refreshPhone(); renderSettings(); renderBar(); toast('All models deleted'); } } }, 'Delete'))),
     h('div.card', h('h3', 'About'),
-      h('p.muted.small', `OLLM for Android ${native.version()} · engine: wllama (llama.cpp) · ${info.isolated ? 'all processor cores' : 'one processor core'}${navigator.gpu ? ' · WebGPU available' : ''}`),
+      h('p.muted.small', `OLLM for Android ${native.version()} · engine: wllama (llama.cpp) · ${info.isolated ? 'multi-thread capable' : 'single thread'}${navigator.gpu ? ' · WebGPU available' : ''}`),
       h('p.muted.small', 'Open source under the Apache License 2.0. Made by the OLLM project; OLLM for Windows, macOS and Linux is on the website.'),
       h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '8px' } },
         h('button.btn', { type: 'button', onclick: () => native.openUrl('https://brknue.github.io/OLLM/') }, 'Website'),
@@ -470,7 +476,8 @@ function welcome() {
 }
 
 // Text shared from another app ("Share > OLLM") starts a new message.
-window.ollmShared = (text) => { if (state.running) return; newChat(false); chatEl.input.value = String(text || ''); autosize(); chatEl.input.focus(); };
+let pendingText = '';
+window.ollmShared = (text) => { if (!state.chat) { pendingText = String(text || ''); return; } if (state.running) { toast('Stop the current answer before sharing text.'); return; } newChat(false); chatEl.input.value = String(text || ''); autosize(); chatEl.input.focus(); };
 
 // ---------- Incognito after 32 hours, app lifecycle ----------
 document.addEventListener('visibilitychange', () => {
@@ -484,8 +491,8 @@ async function selftest() {
   try {
     const m = modelById('qwen3.5-0.8b');
     const t0 = Date.now();
-    console.log('OLLM_TEST_DOWNLOAD');
-    await engine.download(m, { onProgress: (_, __, verifying) => { if (verifying) out.stage = 'verify'; } });
+    out.cached = state.have.has(urlOf(m));
+    if (!out.cached) await engine.download(m, { onProgress: (_, __, verifying) => { if (verifying) out.stage = 'verify'; } });
     out.downloadSecs = Math.round((Date.now() - t0) / 1000);
     out.stage = 'load'; console.log('OLLM_TEST_LOAD');
     await engine.load(m, { nCtx: 2048, gpu: 'off' });
@@ -504,9 +511,10 @@ async function selftest() {
   buildChat();
   await refreshPhone();
   await refreshHave().catch(() => {});
-  if (!currentModel() || !state.have.has(urlOf(currentModel()))) { const first = MODELS.find((m) => state.have.has(urlOf(m))); if (first) S = setSettings({ model: first.id }); }
+  chooseInstalled();
   newChat(false, false);
   show('chat');
   if (location.hash === '#selftest') { selftest(); return; }
+  if (pendingText) { window.ollmShared(pendingText); pendingText = ''; return; }
   if (!S.welcomed && !state.have.size && fits(MODELS[0], mem.total) && space >= MODELS[0].size * 1.05) welcome();
 })();

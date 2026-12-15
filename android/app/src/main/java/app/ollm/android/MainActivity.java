@@ -321,6 +321,11 @@ public class MainActivity extends Activity {
         public void speak(String text, String lang) {
             if (!ttsReady || text == null) { js("dispatchEvent(new Event('ollm-tts-done'))"); return; }
             if (lang != null && !lang.isEmpty()) tts.setLanguage(Locale.forLanguageTag(lang));
+            android.speech.tts.Voice voice = tts.getVoice();
+            if (voice == null || voice.isNetworkConnectionRequired()) {
+                js("dispatchEvent(new Event('ollm-no-voice'))");
+                return;
+            }
             int max = Math.max(200, TextToSpeech.getMaxSpeechInputLength() - 100);
             tts.stop();
             int n = 0;

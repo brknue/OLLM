@@ -30,19 +30,19 @@ button { cursor: pointer; transition: transform .12s var(--e), background-color 
 @media (max-width: 520px) {
   .setting:has(.seg) { flex-direction: column; align-items: stretch; }
   .setting .seg button { flex: 1; min-width: 0; padding: 4px; }
-  .sheet .actions > button { flex: 1 0 auto; max-width: 100%; }
+  .sheet .actions > button { flex: 1 1 auto; max-width: 100%; }
 }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .muted { color: var(--mut); } .small { font-size: 14px; }
 .ease { --e: cubic-bezier(.2, .75, .25, 1); }
 
 /* App bar */
-.appbar { flex: none; height: 56px; display: flex; align-items: center; gap: 4px; padding: 0 4px; border-bottom: 1px solid var(--line); background: var(--bg); }
+.appbar { flex: none; min-height: 56px; display: flex; align-items: center; gap: 4px; padding: 0 4px; border-bottom: 1px solid var(--line); background: var(--bg); }
 .appbar h1 { flex: 1; min-width: 0; margin: 0 4px; font-size: 18px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .icon { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border: 0; background: none; border-radius: 50%; color: var(--fg); }
 .icon svg { width: 24px; height: 24px; }
 .icon:active { background: var(--hover); transform: scale(.94); }
-.modelchip { flex: none; max-width: 42vw; height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: 18px; background: var(--bg2); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.modelchip { flex: none; max-width: 42vw; min-height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: 24px; background: var(--bg2); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .modelchip:active { transform: scale(.96); }
 
 /* Screens */
@@ -80,8 +80,9 @@ details.reason div { white-space: pre-wrap; max-height: 40vh; overflow-y: auto; 
 .error { border: 1px solid var(--danger); border-radius: 12px; padding: 10px 12px; color: var(--danger); background: var(--dangerbg); }
 
 /* Empty state */
-.empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px 20px; gap: 10px; }
+.empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px 16px; gap: 8px; }
 .logo { font-weight: 800; letter-spacing: .1em; font-size: 30px; }
+.empty > p { margin: 0 0 8px; }
 .sugs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
 .sug { min-height: 48px; padding: 0 16px; border: 1px solid var(--line); border-radius: 22px; background: none; font-size: 15px; }
 .sug:active { background: var(--hover); transform: scale(.97); }
@@ -91,7 +92,7 @@ details.reason div { white-space: pre-wrap; max-height: 40vh; overflow-y: auto; 
 .incog-bar { font-size: 13px; color: var(--mut); padding: 2px 6px 6px; display: flex; align-items: center; gap: 6px; }
 .row { display: flex; align-items: flex-end; gap: 8px; }
 .inputbox { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg2); border: 1px solid var(--line); border-radius: 24px; padding: 4px 6px 4px 14px; }
-textarea#input { width: 100%; border: 0; background: none; resize: none; outline: 0; padding: 9px 0; max-height: 34vh; font-size: 16px; line-height: 1.4; }
+textarea#input { width: 100%; min-height: 48px; border: 0; background: none; resize: none; outline: 0; padding: 9px 0; max-height: 34vh; font-size: 16px; line-height: 1.4; }
 .chips { display: flex; gap: 6px; padding: 0 0 4px; }
 .chip { min-height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: 16px; background: none; color: var(--mut); font-size: 14px; }
 .chip.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
@@ -124,7 +125,7 @@ textarea#input { width: 100%; border: 0; background: none; resize: none; outline
 .scrim.over { z-index: 30; }
 
 /* Buttons, cards, lists */
-.btn { min-height: 48px; padding: 0 18px; border-radius: 22px; border: 1px solid var(--line); background: var(--bg); font-weight: 550; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn { max-width: 100%; min-height: 48px; padding: 0 18px; border-radius: 22px; border: 1px solid var(--line); background: var(--bg); font-weight: 550; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .btn.primary { background: var(--accent); color: var(--accentfg); border-color: var(--accent); }
 .btn.danger { color: var(--danger); border-color: var(--danger); }
 .btn svg { width: 20px; height: 20px; flex: none; }

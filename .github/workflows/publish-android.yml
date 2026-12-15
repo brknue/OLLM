@@ -1,0 +1,78 @@
+name: Publish signed Android APK
+on:
+  push:
+    branches: [main]
+    paths: ['.github/android-signature.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      source: ${{ steps.candidate.outputs.source }}
+      version: ${{ steps.candidate.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 2, persist-credentials: false }
+      - name: Require a successful Android workflow for the exact parent
+        id: candidate
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          set -euo pipefail
+          file=.github/android-signature.json
+          run=$(jq -er '.run' "$file")
+          version=$(jq -er '.version' "$file")
+          source=$(jq -er '.source' "$file")
+          [[ "$run" =~ ^[0-9]+$ && "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$source" = "$(git rev-parse HEAD^)"
+          test "$(git diff --name-only HEAD^ HEAD)" = "$file"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg sha "$source" '
+            .path == ".github/workflows/android.yml" and .head_branch == "main" and
+            .head_sha == $sha and .conclusion == "success" and .event == "push"'
+          echo "source=$source" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          gh run download "$run" -n apk -D input
+      - name: Attach the public signature and verify with Android Build Tools
+        env: { VERSION: '${{ steps.candidate.outputs.version }}' }
+        run: |
+          set -euo pipefail
+          file=.github/android-signature.json
+          apk=input/OLLM-Android-test.apk
+          echo "$(jq -er .apk "$file")  $apk" | sha256sum --check
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify "$apk"
+          jq -er .block "$file" | base64 -d > signature.bin
+          mkdir out
+          signed="out/OLLM-Android-$VERSION.apk"
+          python3 android/ci/apk_payload.py "$apk" signature.bin "$signed"
+          "$BT/apksigner" verify --verbose --print-certs "$signed" | tee verified.txt
+          grep -F 'certificate SHA-256 digest: af21baa787cbdaf7863e7116f16b1e31bbc3f02e7ea38b383fb3c23aeadeae6a' verified.txt
+          "$BT/aapt2" dump badging "$signed" | sed -n '1p' | tee info.txt
+          grep -F "package: name='app.ollm.android'" info.txt
+          grep -F "versionName='$VERSION'" info.txt
+          "$BT/zipalign" -c 4 "$signed"
+          (cd out && sha256sum *.apk | tee SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v7
+        with: { name: signed, path: out/ }
+  publish:
+    needs: verify
+    permissions: { contents: write }
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with: { name: signed, path: out }
+      - name: Publish Android separately from the desktop updater
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          SOURCE: ${{ needs.verify.outputs.source }}
+        run: |
+          set -euo pipefail
+          (cd out && sha256sum -c SHA256SUMS.txt)
+          awk -v header="[$VERSION]" '$1=="##" {show=($2==header);next} show' android/CHANGELOG.md > notes.md
+          test -s notes.md
+          gh release create "android-v$VERSION" --target "$SOURCE" --latest=false \
+            --title "OLLM for Android $VERSION" --notes-file notes.md out/*.apk out/SHA256SUMS.txt

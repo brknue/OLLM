@@ -5,6 +5,7 @@ set -u
 APK="$1"; OUT="$2"
 mkdir -p "$OUT"
 adb install -r "$APK" || exit 1
+check_model() {
 adb logcat -c
 adb shell dumpsys webviewupdate | grep "Current WebView"
 adb shell am start -n app.ollm.android/.EmulatorCheck
@@ -17,11 +18,26 @@ for i in $(seq 1 120); do
   if adb logcat -d -s OLLM:I | grep -q 'Uncaught'; then break; fi
   if ! adb shell pidof app.ollm.android >/dev/null; then echo "App exited during self-test"; break; fi
 done
-adb logcat -d > "$OUT/logcat.txt"
+adb logcat -d >> "$OUT/logcat.txt"
 adb exec-out screencap -p > "$OUT/01-selftest.png"
 adb logcat -d -s OLLM:I AndroidRuntime:E chromium:E | tail -50
 echo "SELFTEST: ${result:-none}"
-echo "${result:-none}" > "$OUT/selftest.txt"
+echo "${result:-none}" >> "$OUT/selftest.txt"
+echo "$result" | grep -q '"ok":true'
+}
+check_model || exit 1
+adb shell am force-stop app.ollm.android
+adb shell svc wifi disable
+adb shell svc data disable
+adb shell cmd connectivity airplane-mode enable
+sleep 3
+test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1 || exit 1
+echo 'Cold launch in airplane mode'
+check_model || exit 1
+echo "$result" | grep -q '"cached":true' || exit 1
+adb shell cmd connectivity airplane-mode disable
+adb shell svc wifi enable
+adb shell svc data enable
 # The normal interface: start screen, drawer, models and settings.
 adb shell am force-stop app.ollm.android
 adb shell am start -n app.ollm.android/.MainActivity

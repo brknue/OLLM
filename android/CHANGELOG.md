@@ -1,11 +1,13 @@
 # OLLM for Android changelog
 
-## [1.0.0] - 2026-12-14
+## [1.0.0] - 2026-12-16
 
-First release of OLLM for Android: private AI chat that runs completely on the phone.
+Private text chat that runs on your Android phone. Download **OLLM-Android-1.0.0.apk**, open the file and follow the Android installation prompts. Choose a model over Wi-Fi the first time you open OLLM.
 
-- Runs llama.cpp on the phone (wllama 4, WebAssembly) with all processor cores, and the graphics chip when supported; works offline after the model download.
-- Model recommendation by the phone's real RAM: Qwen3.5 0.8B, 2B or 4B, plus Gemma 4 E2B and E4B. Downloads resume after interruptions; models can be deleted to free space.
-- Chat with streaming answers, Markdown, readable maths, reasoning shown on request and kept after Stop, Think button, loop guard for thinking, recommended sampling per model.
-- Incognito chats, saved chats with search, rename, share and delete; copy, share, read aloud with the phone's voices, redo, edit and resend; long-press menus; share text from other apps to OLLM.
-- Material-style layout: 48 dp touch targets, message box at the bottom, drawer for chats, bottom sheets, Back closes menus first, light and dark following the phone, text size following the phone, edge to edge with the keyboard and system bars respected.
+- Android 10 or later with an up-to-date Android System WebView. A 64-bit phone with at least 4 GB of RAM is recommended.
+- Model suggestions account for total and available RAM, memory pressure and available storage. The smallest model downloads about 533 MB.
+- Model files are checked against SHA-256 before use. The inference engine is bundled for offline use.
+- Streaming replies, optional thinking, Markdown, edit, redo, copy, share and read aloud with the phone's speech engine.
+- Searchable local chat history, Incognito chats, light and dark themes, large touch targets and Android Back support.
+
+The desktop installers and update channel remain separate. Use the [OLLM website](https://brknue.github.io/OLLM/#android) for platform downloads.

@@ -1,11 +1,10 @@
 # OLLM for Android: builds the APK, tests it in an Android emulator (a real model runs in the app),
-# and publishes it for tags android-v*. Separate from the Windows/macOS/Linux release workflow.
+# Offline-signed APKs are published separately by publish-android.yml.
 name: Android
 on:
   push:
     branches: [main]
     paths: ['android/**', '.github/workflows/android.yml']
-    tags: ['android-v*']
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,21 +18,14 @@ jobs:
       - name: Build the interface
         working-directory: android/web
         run: |
-          npm ci && npm run build
-          npm view @wllama/wllama-compat@4.0.0 dist.integrity
-          npm view @noble/hashes@1.8.0 dist.integrity
+          npm ci
+          node test.cjs
+          npm run build
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.11.1' }
-      - name: Signing key (from secrets; never in the repository)
-        env:
-          KS: ${{ secrets.OLLM_KEYSTORE_B64 }}
-        run: |
-          if [ -n "$KS" ]; then echo "$KS" | base64 -d > "$RUNNER_TEMP/ollm.p12"; echo "OLLM_KEYSTORE=$RUNNER_TEMP/ollm.p12" >> "$GITHUB_ENV"; echo "Release key: yes"; else echo "Release key: no (test signing)"; fi
-      - name: Build the APK
-        env:
-          OLLM_KEYSTORE_PASSWORD: ${{ secrets.OLLM_KEYSTORE_PASSWORD }}
+      - name: Build the APK for testing and offline signing
         run: gradle -p android assembleRelease --no-daemon
       - name: Check the APK
         run: |
@@ -75,21 +67,3 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: emulator, path: shots/ }
-  release:
-    permissions:
-      contents: write
-    needs: [build, test]
-    if: startsWith(github.ref, 'refs/tags/android-v')
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v4
-        with: { name: apk, path: out }
-      - name: Publish (not marked as the latest release, so OLLM for Windows keeps its updates)
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: |
-          V=${GITHUB_REF_NAME#android-v}
-          awk "/^## \\[$V\\]/{f=1;next} /^## \\[/{f=0} f" android/CHANGELOG.md > notes.md
-          [ -s notes.md ] || echo "OLLM for Android $V" > notes.md
-          printf '\n**Install:** download OLLM-Android-%s.apk on your phone and open it (allow installing from your browser when Android asks). Checksum: SHA256SUMS.txt.\n' "$V" >> notes.md
-          gh release create "$GITHUB_REF_NAME" out/*.apk out/SHA256SUMS.txt --title "OLLM for Android $V" --notes-file notes.md --latest=false

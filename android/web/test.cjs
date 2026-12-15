@@ -1,0 +1,16 @@
+const assert = require('node:assert/strict');
+const { MODELS, fits, recommend } = require('./src/models.js');
+const GiB = 2 ** 30;
+const [small, medium, large] = MODELS;
+assert.equal(recommend(4 * GiB), small.id);
+assert.equal(recommend(6 * GiB, 3 * GiB), medium.id);
+assert.equal(recommend(12 * GiB, 6 * GiB), large.id);
+assert.equal(recommend(12 * GiB, 3 * GiB), medium.id);
+assert.equal(recommend(8 * GiB, 1 * GiB), small.id);
+assert.equal(recommend(12 * GiB, 8 * GiB, true), small.id);
+assert.equal(recommend(12 * GiB, 8 * GiB, false, 1e9), small.id);
+assert.equal(recommend(12 * GiB, 8 * GiB, false, 2e9), medium.id);
+assert.equal(fits(small, 2 * GiB), false);
+assert.equal(new Set(MODELS.map(m => m.file)).size, MODELS.length);
+for (const m of MODELS) assert.match(m.sha256, /^[0-9a-f]{64}$/);
+console.log('Android catalog and recommendation checks passed');
