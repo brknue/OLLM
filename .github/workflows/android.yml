@@ -6,13 +6,13 @@ on:
     tags: ['android-v*']
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 22 }
       - name: Build the interface
         working-directory: android/web
@@ -34,20 +34,22 @@ jobs:
         run: |
           APK=android/app/build/outputs/apk/release/app-release.apk
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
-          $BT/apksigner verify --print-certs "$APK" | head -5
-          $BT/aapt2 dump badging "$APK" | head -3
+          set -o pipefail
+          $BT/apksigner verify --print-certs "$APK"
+          python3 android/ci/apk_payload.py "$APK"
+          $BT/aapt2 dump badging "$APK" | sed -n '1,3p'
           V=${GITHUB_REF_NAME#android-v}; [ "$GITHUB_REF_TYPE" = tag ] || V=test
           mkdir -p out && cp "$APK" "out/OLLM-Android-$V.apk"
           (cd out && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
           ls -la out
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: apk, path: out/ }
   test:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v4
         with: { name: apk, path: out }
       - name: Enable KVM for the emulator
@@ -65,15 +67,17 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: bash android/ci/emulator-test.sh "$(ls out/*.apk)" shots
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: emulator, path: shots/ }
   release:
+    permissions:
+      contents: write
     needs: [build, test]
     if: startsWith(github.ref, 'refs/tags/android-v')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v4
         with: { name: apk, path: out }
       - name: Publish (not marked as the latest release, so OLLM for Windows keeps its updates)
