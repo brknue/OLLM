@@ -12,9 +12,11 @@ for i in $(seq 1 180); do
   sleep 5
   result=$(adb logcat -d -s OLLM:I | grep -o 'OLLM_SELFTEST .*' | tail -1)
   [ -n "$result" ] && break
+  if ! adb shell pidof app.ollm.android >/dev/null; then echo "App exited during self-test"; break; fi
 done
 adb logcat -d > "$OUT/logcat.txt"
 adb exec-out screencap -p > "$OUT/01-selftest.png"
+adb logcat -d -s OLLM:I AndroidRuntime:E chromium:E | tail -50
 echo "SELFTEST: ${result:-none}"
 echo "${result:-none}" > "$OUT/selftest.txt"
 # The normal interface: start screen, drawer, models and settings.
