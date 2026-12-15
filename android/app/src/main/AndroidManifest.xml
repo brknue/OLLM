@@ -34,5 +34,8 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <!-- Only adb shell / privileged diagnostics can trigger the emulator test. -->
+        <activity-alias android:name=".EmulatorCheck" android:targetActivity=".MainActivity"
+            android:permission="android.permission.DUMP" android:exported="true" />
     </application>
 </manifest>

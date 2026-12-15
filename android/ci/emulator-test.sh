@@ -6,12 +6,14 @@ APK="$1"; OUT="$2"
 mkdir -p "$OUT"
 adb install -r "$APK" || exit 1
 adb logcat -c
-adb shell am start -n app.ollm.android/.MainActivity --es selftest 1
+adb shell dumpsys webviewupdate | grep "Current WebView"
+adb shell am start -n app.ollm.android/.EmulatorCheck
 result=""
 for i in $(seq 1 180); do
   sleep 5
   result=$(adb logcat -d -s OLLM:I | grep -o 'OLLM_SELFTEST .*' | tail -1)
   [ -n "$result" ] && break
+  if adb logcat -d -s OLLM:I | grep -q 'Uncaught'; then break; fi
   if ! adb shell pidof app.ollm.android >/dev/null; then echo "App exited during self-test"; break; fi
 done
 adb logcat -d > "$OUT/logcat.txt"

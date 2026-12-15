@@ -55,7 +55,7 @@ function applyTheme() {
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => { if (!native.isApp) { systemDark = e.matches; applyTheme(); } });
 
 // ---------- overlays: drawer and bottom sheets (Back closes them) ----------
-function closeOverlay() { if (!state.overlay) return false; state.overlay.forEach((n) => n.remove()); state.overlay = null; return true; }
+function closeOverlay() { if (!state.overlay) return false; const old = state.overlay; old.forEach((n) => n.remove()); state.overlay = null; old.dismiss?.(); return true; }
 function sheet(...content) {
   closeOverlay();
   const scrim = h('div.scrim.over', { onclick: closeOverlay });
@@ -69,8 +69,9 @@ function menuSheet(title, items) {
 }
 function confirmSheet(title, text, okLabel, danger) {
   return new Promise((resolve) => {
-    const done = (v) => { closeOverlay(); resolve(v); };
+    const done = (v) => { resolve(v); closeOverlay(); };
     sheet(h('h2', title), h('p.muted', text), h('div.actions', h('button.btn', { type: 'button', onclick: () => done(false) }, 'Cancel'), h('button.btn' + (danger ? '.danger' : '.primary'), { type: 'button', onclick: () => done(true) }, okLabel)));
+    state.overlay.dismiss = () => resolve(false);
   });
 }
 // Android Back: close a sheet or the drawer, go back to the chat, else leave the app (returns false).
@@ -87,6 +88,7 @@ function show(name) {
   for (const s of ['chat', 'models', 'settings']) $(s).hidden = s !== name;
   closeOverlay();
   renderBar();
+  if (name === 'chat' && state.chat && !state.chat.messages.length) renderEmpty();
   if (name === 'models') renderModels();
   if (name === 'settings') renderSettings();
 }
@@ -151,23 +153,28 @@ function groupOf(t) { const d = (Date.now() - t) / 864e5; return d < 1 && new Da
 function chatMenu(c) { menuSheet(c.title, [{ icon: 'edit', label: 'Rename', run: () => renameChat(c) }, { icon: 'share', label: 'Share as text', run: () => native.share(c.messages.map((m) => (m.role === 'user' ? 'You: ' : 'OLLM: ') + m.content).join('\n\n')) }, { icon: 'trash', label: 'Delete', run: () => removeChat(c) }]); }
 function renameChat(c) {
   const input = h('input.search', { value: c.title, 'aria-label': 'Chat name', style: { margin: '8px 20px', width: 'calc(100% - 40px)' } });
-  const done = async () => { const t = input.value.trim(); if (t) { c.title = t.slice(0, 80); await saveChat(c); } closeOverlay(); renderBar(); };
+  const done = async () => { const t = input.value.trim(); if (t) {
+    const target = state.chat?.id === c.id ? state.chat : c;
+    target.title = t.slice(0, 80);
+    await saveChat(target);
+  } closeOverlay(); renderBar(); };
   sheet(h('h2', 'Rename chat'), input, h('div.actions', h('button.btn', { type: 'button', onclick: closeOverlay }, 'Cancel'), h('button.btn.primary', { type: 'button', onclick: done }, 'Save')));
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') done(); });
   setTimeout(() => input.focus(), 50);
 }
 async function removeChat(c) {
   if (!(await confirmSheet(c.incognito ? 'Delete this Incognito chat?' : 'Delete this chat?', 'It is removed from this phone and cannot be restored.', 'Delete', true))) return;
-  if (state.chat && state.chat.id === c.id) { stop(); state.chat = null; }
+  const current = state.chat?.id === c.id;
+  if (current) { stop(); state.chat = null; }
   if (!c.incognito) await deleteChat(c.id).catch(() => {});
-  newChat(false);
+  if (current) newChat(false);
   toast('Chat deleted');
 }
 
 // ---------- chat ----------
 const chatEl = { messages: null, empty: null, input: null, send: null, think: null, incog: null, scroll: null };
 function buildChat() {
-  chatEl.messages = h('div#messages', { id: 'messages' });
+  chatEl.messages = h('div', { id: 'messages' });
   chatEl.empty = h('div.empty');
   chatEl.scroll = h('div.scroll', chatEl.empty, chatEl.messages);
   chatEl.input = h('textarea', { id: 'input', rows: '1', placeholder: 'Message OLLM', 'aria-label': 'Message', enterkeyhint: 'send', oninput: autosize });
@@ -181,16 +188,22 @@ function buildChat() {
 function autosize() { const t = chatEl.input; t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, innerHeight * 0.34) + 'px'; }
 function scrollDown(force) { const s = chatEl.scroll; if (force || s.scrollHeight - s.scrollTop - s.clientHeight < 140) s.scrollTop = s.scrollHeight; }
 
-function newChat(incognito) {
+function leaveChat() {
   stop();
+  if (state.reading) { native.stopSpeaking(); endRead(); }
+  chatEl.input.value = '';
+  autosize();
+}
+function newChat(incognito, focus = true) {
+  leaveChat();
   if (state.chat && state.chat.incognito) state.chat = null; // leaving an Incognito chat forgets it
   state.chat = { id: newId(), title: 'New chat', messages: [], updated: Date.now(), incognito: !!incognito, lastUsed: Date.now() };
   closeOverlay();
   if (state.screen !== 'chat') show('chat'); else renderBar();
   renderChat();
-  chatEl.input.focus();
+  if (focus) chatEl.input.focus();
 }
-function openChat(c) { stop(); if (state.chat && state.chat.incognito) state.chat = null; state.chat = c; show('chat'); renderChat(); scrollDown(true); }
+function openChat(c) { leaveChat(); if (state.chat && state.chat.incognito) state.chat = null; state.chat = c; show('chat'); renderChat(); scrollDown(true); }
 
 function renderEmpty() {
   const m = currentModel();
@@ -292,6 +305,7 @@ async function answer() {
   let msg;
   try {
     await engine.load(m, { nCtx: S.nCtx, gpu: S.gpu, onStatus: (t) => { status.lastChild.textContent = t; } });
+    if (ac.signal.aborted) throw new DOMException('Stopped', 'AbortError');
     status.lastChild.textContent = 'Reading your message';
     const r = await engine.chat(c.messages.filter((x) => !x.error), { model: m, think: S.think, nCtx: S.nCtx, signal: ac.signal, onDelta: (d) => { partial = d; if (!raf) raf = requestAnimationFrame(paint); } });
     msg = { id: newId(), role: 'assistant', content: r.content, reasoning: r.reasoning || undefined, stopped: !!r.stopped, model: m.name, tps: r.tps, time: Date.now() };
@@ -316,6 +330,7 @@ function stop() { if (state.running) state.running.abort(); }
 function redo(m) {
   const c = state.chat;
   if (state.running) return;
+  if (!currentModel() || !state.have.has(urlOf(currentModel()))) { show('models'); return; }
   const i = c.messages.indexOf(m);
   if (i < 0) return;
   c.messages = c.messages.slice(0, i); // drop this answer, ask again
@@ -327,7 +342,7 @@ function editMsg(m) {
   const i = c.messages.indexOf(m);
   const input = h('textarea.search', { 'aria-label': 'Message', style: { margin: '8px 20px', width: 'calc(100% - 40px)', height: '140px', borderRadius: '16px', padding: '12px' } });
   input.value = m.content;
-  sheet(h('h2', 'Edit message'), input, h('div.actions', h('button.btn', { type: 'button', onclick: closeOverlay }, 'Cancel'), h('button.btn.primary', { type: 'button', onclick: () => { const t = input.value.trim(); closeOverlay(); if (!t) return; c.messages = c.messages.slice(0, i); send(t); } }, 'Send')));
+  sheet(h('h2', 'Edit message'), input, h('div.actions', h('button.btn', { type: 'button', onclick: closeOverlay }, 'Cancel'), h('button.btn.primary', { type: 'button', onclick: () => { const t = input.value.trim(); closeOverlay(); if (!t || state.running || i < 0) return; if (!currentModel() || !state.have.has(urlOf(currentModel()))) { show('models'); return; } c.messages = c.messages.slice(0, i); send(t); } }, 'Send')));
   setTimeout(() => input.focus(), 50);
 }
 
@@ -397,6 +412,7 @@ async function startDownload(m) {
   }
 }
 async function removeModel(m) {
+  if (state.running) return toast('Stop the answer before deleting a model.');
   if (!(await confirmSheet('Delete ' + m.name + '?', `This frees ${gb(m.size)}. You can download it again later.`, 'Delete', true))) return;
   try { await engine.remove(m); await refreshHave(); toast(m.name + ' deleted'); } catch (e) { toast('Could not delete: ' + errText(e), true); }
   renderModels(); renderBar();
@@ -415,7 +431,7 @@ function renderSettings() {
   const page = h('div.page',
     h('div.card', h('h3', 'Appearance'), setting('Theme', null, seg(S.theme, [['system', 'Phone'], ['light', 'Light'], ['dark', 'Dark']], (v) => { S = setSettings({ theme: v }); applyTheme(); }))),
     h('div.card', h('h3', 'Answers'),
-      setting('Think before answering', 'Smarter on hard questions, but slower. You can also switch it per message with the Think button.', toggle(S.think, (v) => { S = setSettings({ think: v }); chatEl.think.classList.toggle('on', v); }, 'Think before answering')),
+      setting('Think before answering', 'Smarter on hard questions, but slower. You can also switch it per message with the Think button.', toggle(S.think, (v) => { S = setSettings({ think: v }); chatEl.think.classList.toggle('on', v); chatEl.think.setAttribute('aria-pressed', String(v)); }, 'Think before answering')),
       setting('Memory for long chats', 'More remembers more of the chat but uses more RAM.', seg(S.nCtx, [[2048, 'Less'], [4096, 'Normal'], [8192, 'More']], (v) => { S = setSettings({ nCtx: v }); })),
       setting('Use the graphics chip', navigator.gpu ? 'Usually faster. If a model fails on it, OLLM uses the processor.' : 'Not available on this phone; the processor is used.', seg(S.gpu, [['auto', 'Auto'], ['off', 'Off']], (v) => { S = setSettings({ gpu: v }); })),
       setting('Keep the screen on while answering', null, toggle(S.keepAwake, (v) => { S = setSettings({ keepAwake: v }); }, 'Keep the screen on while answering'))),
@@ -453,13 +469,15 @@ document.addEventListener('visibilitychange', () => {
 
 // ---------- self-test (CI: the app is started with #selftest) ----------
 async function selftest() {
-  const out = { isolated: !!self.crossOriginIsolated, webgpu: !!navigator.gpu, ram: mem.total };
+  const out = { stage: 'download', isolated: !!self.crossOriginIsolated, webgpu: !!navigator.gpu, ram: mem.total };
   try {
     const m = modelById('qwen3.5-0.8b');
     const t0 = Date.now();
     await engine.download(m, { onProgress: () => {} });
     out.downloadSecs = Math.round((Date.now() - t0) / 1000);
+    out.stage = 'load';
     await engine.load(m, { nCtx: 2048, gpu: 'off' });
+    out.stage = 'chat';
     out.threads = engine.info().threads;
     const r = await engine.chat([{ role: 'user', content: 'What is 2 + 3? Reply with the number only.' }], { model: m, think: false, nCtx: 2048 });
     out.answer = r.content.slice(0, 80); out.tps = Math.round(r.tps * 10) / 10; out.ok = /\b5\b/.test(r.content);
@@ -474,7 +492,7 @@ async function selftest() {
   buildChat();
   await refreshHave().catch(() => {});
   if (!currentModel() || !state.have.has(urlOf(currentModel()))) { const first = MODELS.find((m) => state.have.has(urlOf(m))); if (first) S = setSettings({ model: first.id }); }
-  newChat(false);
+  newChat(false, false);
   show('chat');
   if (location.hash === '#selftest') { selftest(); return; }
   if (!S.welcomed && !state.have.size) welcome();

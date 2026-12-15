@@ -55,6 +55,7 @@ public class MainActivity extends Activity {
     private String lastUtterance = null;
     private String pendingShare = null;
     private boolean pageReady = false;
+    private boolean testing = false;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -100,7 +101,7 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onConsoleMessage(ConsoleMessage m) {
-                Log.i(TAG, m.message());
+                if (testing) Log.i(TAG, m.message());
                 return true;
             }
         });
@@ -115,8 +116,10 @@ public class MainActivity extends Activity {
         });
 
         readShare(getIntent());
-        boolean selftest = getIntent() != null && getIntent().hasExtra("selftest");
-        web.loadUrl("https://" + HOST + "/index.html" + (selftest ? "#selftest" : ""));
+        // Normal launches and shares cannot request the CI model download.
+        testing = getIntent() != null && getIntent().getComponent() != null &&
+                (getPackageName() + ".EmulatorCheck").equals(getIntent().getComponent().getClassName());
+        web.loadUrl("https://" + HOST + "/index.html" + (testing ? "#selftest" : ""));
     }
 
     // Serves the interface from assets/www with the headers that turn on cross-origin isolation.

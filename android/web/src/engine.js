@@ -48,7 +48,8 @@ export async function load(m, { nCtx = 4096, gpu = 'auto', onStatus = () => {} }
     const useGpu = gpu === 'on' || (gpu === 'auto' && !!navigator.gpu);
     const tryLoad = async (layers) => {
       const x = new Wllama(WASM, { allowOffline: true, suppressNativeLog: true, logger: { debug() {}, log() {}, warn() {}, error: console.error } });
-      await x.loadModel(model, { n_ctx: nCtx, n_gpu_layers: layers, flash_attn: true, cache_type_k: 'q8_0', cache_type_v: 'q8_0', jinja: true, warmup: false });
+      try { await x.loadModel(model, { n_ctx: nCtx, n_gpu_layers: layers, flash_attn: true, cache_type_k: 'q8_0', cache_type_v: 'q8_0', jinja: true, warmup: false }); }
+      catch (err) { await x.exit().catch(() => {}); throw err; }
       return x;
     };
     onStatus('Loading ' + m.name);
