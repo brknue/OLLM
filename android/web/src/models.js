@@ -8,13 +8,15 @@ export const MODELS = [
   { id: 'gemma-4-e2b', name: 'Gemma 4 E2B', family: 'gemma', repo: 'ggml-org/gemma-4-E2B-it-GGUF', file: 'gemma-4-E2B-it-Q4_0.gguf', size: 2841481184, sha256: '8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52', minRam: 7, speed: 'good', about: "Google's model made for phones: fast for its quality, strong in many languages." },
   { id: 'gemma-4-e4b', name: 'Gemma 4 E4B', family: 'gemma', repo: 'ggml-org/gemma-4-E4B-it-GGUF', file: 'gemma-4-E4B-it-Q4_0.gguf', size: 4590807392, sha256: 'a555b900214b477d8880e7832e0b8925e139b0159640036b09fe472b6f2097f2', minRam: 11, speed: 'slower', about: "Google's larger phone model: the best quality here, for phones with 12 GB RAM or more." },
 ];
-export const urlOf = (m) => `https://huggingface.co/${m.repo}/resolve/main/${m.file}`;
+export const urlOf = (m) => globalThis.OLLMNative ? `https://appassets.androidplatform.net/models/${m.file}` : `https://huggingface.co/${m.repo}/resolve/main/${m.file}`;
 
 // The recommendation follows the phone's real RAM (Android reports a little less than the box says).
-export function recommend(totalBytes) {
+export function recommend(totalBytes, available = null, low = false, space = Infinity) {
   const gb = totalBytes / 2 ** 30;
-  if (gb >= 11) return 'qwen3.5-4b';
-  if (gb >= 4.5) return 'qwen3.5-2b';
+  const free = available == null ? gb : available / 2 ** 30;
+  const room = id => MODELS.find(m => m.id === id).size * 1.1 <= space;
+  if (!low && gb >= 11 && free >= 5 && room('qwen3.5-4b')) return 'qwen3.5-4b';
+  if (!low && gb >= 4.5 && free >= 2.2 && room('qwen3.5-2b')) return 'qwen3.5-2b';
   return 'qwen3.5-0.8b';
 }
 export const fits = (m, totalBytes) => totalBytes / 2 ** 30 >= m.minRam;

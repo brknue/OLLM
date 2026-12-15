@@ -36,6 +36,11 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
+import java.io.FilterInputStream;
+import java.io.IOException;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -81,7 +86,11 @@ public class MainActivity extends Activity {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
                 Uri u = req.getUrl();
-                return HOST.equals(u.getHost()) ? serve(u.getPath()) : null;
+                if (HOST.equals(u.getHost()) && "https".equals(u.getScheme())) {
+                    if (u.getPath() != null && u.getPath().startsWith("/models/")) return model(req);
+                    return serve(u.getPath());
+                }
+                return rejected(403);
             }
 
             @Override
@@ -120,6 +129,73 @@ public class MainActivity extends Activity {
         testing = getIntent() != null && getIntent().getComponent() != null &&
                 (getPackageName() + ".EmulatorCheck").equals(getIntent().getComponent().getClassName());
         web.loadUrl("https://" + HOST + "/index.html" + (testing ? "#selftest" : ""));
+    }
+
+    private static WebResourceResponse rejected(int code) {
+        return new WebResourceResponse("text/plain", "utf-8", code, "Unavailable",
+                new HashMap<>(), new ByteArrayInputStream(new byte[0]));
+    }
+
+    // Only the catalog generated from models.js can request a download. WebView sees a
+    // stable, same-origin URL while Hugging Face may redirect to a signed CDN link.
+    private WebResourceResponse model(WebResourceRequest req) {
+        String path = req.getUrl().getPath();
+        HttpURLConnection conn = null;
+        try (InputStream input = getAssets().open("www/catalog.json")) {
+            byte[] data = new byte[16384];
+            int len = 0, count;
+            while (len < data.length && (count = input.read(data, len, data.length - len)) > 0) len += count;
+            JSONObject entry = new JSONObject(new String(data, 0, len, StandardCharsets.UTF_8)).getJSONObject(path);
+            Map<String, String> headers = new HashMap<>();
+            headers.put("Cache-Control", "no-store");
+            headers.put("Content-Length", Long.toString(entry.getLong("size")));
+            if ("HEAD".equals(req.getMethod())) return new WebResourceResponse("application/octet-stream", null,
+                    200, "OK", headers, new ByteArrayInputStream(new byte[0]));
+            if (!"GET".equals(req.getMethod())) return rejected(405);
+            String range = null;
+            for (Map.Entry<String, String> h : req.getRequestHeaders().entrySet()) {
+                if (h.getKey().equalsIgnoreCase("range") && h.getValue().matches("bytes=[0-9]+-[0-9]*")) range = h.getValue();
+            }
+            URL url = new URL(entry.getString("url"));
+            for (int i = 0; i < 6; i++) {
+                String host = url.getHost();
+                if (!url.getProtocol().equals("https") || !(host.equals("huggingface.co") ||
+                        host.endsWith(".huggingface.co") || host.endsWith(".hf.co"))) return rejected(403);
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setInstanceFollowRedirects(false);
+                conn.setConnectTimeout(20000);
+                conn.setReadTimeout(60000);
+                conn.setRequestProperty("Accept-Encoding", "identity");
+                if (range != null) conn.setRequestProperty("Range", range);
+                int status = conn.getResponseCode();
+                if (testing) Log.i(TAG, "Model " + host + " HTTP " + status);
+                if (status >= 300 && status < 400) {
+                    url = new URL(url, conn.getHeaderField("Location"));
+                    conn.disconnect();
+                    continue;
+                }
+                if (status != 200 && status != 206) {
+                    conn.disconnect();
+                    return rejected(status >= 400 && status <= 599 ? status : 502);
+                }
+                for (String key : new String[]{"Content-Length", "Content-Range", "ETag"}) {
+                    String value = conn.getHeaderField(key);
+                    if (value != null) headers.put(key, value);
+                }
+                final HttpURLConnection active = conn;
+                InputStream stream = new FilterInputStream(active.getInputStream()) {
+                    @Override public void close() throws IOException {
+                        try { super.close(); } finally { active.disconnect(); }
+                    }
+                };
+                return new WebResourceResponse("application/octet-stream", null, status,
+                        status == 206 ? "Partial Content" : "OK", headers, stream);
+            }
+        } catch (Exception ex) {
+            if (conn != null) conn.disconnect();
+            if (testing) Log.w(TAG, "Model transport: " + ex.getClass().getSimpleName());
+        }
+        return rejected(502);
     }
 
     // Serves the interface from assets/www with the headers that turn on cross-origin isolation.

@@ -1,9 +1,11 @@
 // The model engine: wllama (llama.cpp compiled to WebAssembly) running inside the app, fully offline
 // once a model is downloaded. Downloads go to the app's private storage (OPFS) and can be resumed.
 import { Wllama, ModelManager } from '@wllama/wllama';
-import { urlOf, sampling } from './models.js';
+import { sha256 } from '@noble/hashes/sha256';
+import { MODELS, urlOf, sampling } from './models.js';
 
 const WASM = { default: new URL('./wllama.wasm', location.href).href };
+const COMPAT = { wasm: new URL('./compat.wasm', location.href).href };
 const manager = new ModelManager({ allowOffline: true });
 let w = null, loaded = null, loading = null;
 
@@ -16,22 +18,40 @@ export const info = () => ({
 // ---------- downloads ----------
 export async function downloaded() {
   const list = await manager.getModels().catch(() => []);
-  return new Map(list.filter((m) => m.validate() === 'valid').map((m) => [m.url, m]));
+  return new Map(list.filter((m) => m.validate() === 'valid' && MODELS.some(item =>
+    urlOf(item) === m.url && localStorage.getItem('verified:' + item.id) === item.sha256)).map((m) => [m.url, m]));
 }
 export async function download(m, { onProgress, signal }) {
   const est = await navigator.storage.estimate().catch(() => null);
   if (est && est.quota && est.quota - est.usage < m.size * 1.05) throw new Error(`Not enough free space: ${m.name} needs ${(m.size / 1e9).toFixed(1)} GB.`);
   if (navigator.storage.persist) navigator.storage.persist().catch(() => {}); // keep models when Android is low on space
-  const model = await manager.downloadModel(urlOf(m), { progressCallback: ({ loaded: l, total }) => onProgress && onProgress(l, total || m.size), signal, retries: 5 });
-  if (model.size && Math.abs(model.size - m.size) > 1024) { await model.remove().catch(() => {}); throw new Error('The download was incomplete. Please try again.'); }
+  const model = await manager.downloadModel(urlOf(m), { progressCallback: ({ loaded: l, total }) => onProgress && onProgress(l, total || m.size), signal, retries: 2, connections: 1 });
+  // Stream from OPFS, keeping the heap bounded even on small phones.
+  localStorage.removeItem('verified:' + m.id);
+  const hash = sha256.create();
+  const [file] = await model.open();
+  if (file?.size === m.size) {
+    for (let i = 0; i < file.size; i += 4 * 1024 * 1024) {
+      signal?.throwIfAborted();
+      const chunk = await file.slice(i, i + 4 * 1024 * 1024).arrayBuffer();
+      hash.update(new Uint8Array(chunk));
+      onProgress?.(i + chunk.byteLength, m.size, true);
+    }
+  }
+  if (file?.size !== m.size || Array.from(hash.digest(), b => b.toString(16).padStart(2, '0')).join('') !== m.sha256) {
+    await model.remove().catch(() => {});
+    throw new Error('The file did not match the model checksum. Please retry.');
+  }
+  localStorage.setItem('verified:' + m.id, m.sha256);
   return model;
 }
 export async function remove(m) {
   if (loaded && loaded.id === m.id) await unload();
   const got = (await downloaded()).get(urlOf(m));
   if (got) await got.remove();
+  localStorage.removeItem('verified:' + m.id);
 }
-export async function removeAll() { await unload(); await manager.clear(); }
+export async function removeAll() { await unload(); await manager.clear(); for (const m of MODELS) localStorage.removeItem('verified:' + m.id); }
 
 // ---------- loading ----------
 export async function unload() { if (w) { const x = w; w = null; loaded = null; await x.exit().catch(() => {}); } }
@@ -48,6 +68,7 @@ export async function load(m, { nCtx = 4096, gpu = 'auto', onStatus = () => {} }
     const useGpu = gpu === 'on' || (gpu === 'auto' && !!navigator.gpu);
     const tryLoad = async (layers) => {
       const x = new Wllama(WASM, { allowOffline: true, suppressNativeLog: true, logger: { debug() {}, log() {}, warn() {}, error: console.error } });
+      x.setCompat(COMPAT);
       try { await x.loadModel(model, { n_ctx: nCtx, n_gpu_layers: layers, flash_attn: true, cache_type_k: 'q8_0', cache_type_v: 'q8_0', jinja: true, warmup: false }); }
       catch (err) { await x.exit().catch(() => {}); throw err; }
       return x;

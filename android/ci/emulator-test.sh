@@ -9,8 +9,9 @@ adb logcat -c
 adb shell dumpsys webviewupdate | grep "Current WebView"
 adb shell am start -n app.ollm.android/.EmulatorCheck
 result=""
-for i in $(seq 1 180); do
+for i in $(seq 1 120); do
   sleep 5
+  if (( i % 6 == 0 )); then adb logcat -d -s OLLM:I | tail -6; fi
   result=$(adb logcat -d -s OLLM:I | grep -o 'OLLM_SELFTEST .*' | tail -1)
   [ -n "$result" ] && break
   if adb logcat -d -s OLLM:I | grep -q 'Uncaught'; then break; fi

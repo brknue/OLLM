@@ -39,7 +39,13 @@ const errText = (e) => String((e && e.message) || e || 'Something went wrong').r
 
 // ---------- state ----------
 let S = settings();
-const mem = native.memory();
+let mem = native.memory(), space = Infinity;
+const suggested = () => recommend(mem.total, mem.avail, mem.low, space);
+async function refreshPhone() {
+  mem = native.memory();
+  const stats = await navigator.storage?.estimate?.().catch(() => null);
+  if (stats?.quota) space = Math.max(0, stats.quota - (stats.usage || 0));
+}
 const state = { screen: 'chat', chats: [], chat: null, running: null, downloads: new Map(), have: new Map(), reading: null, overlay: null };
 const modelById = (id) => MODELS.find((m) => m.id === id);
 const currentModel = () => modelById(S.model) || null;
@@ -208,15 +214,16 @@ function openChat(c) { leaveChat(); if (state.chat && state.chat.incognito) stat
 function renderEmpty() {
   const m = currentModel();
   const have = m && state.have.has(urlOf(m));
-  const rec = modelById(recommend(mem.total));
+  const rec = modelById(suggested());
+  const ready = fits(rec, mem.total) && space >= rec.size * 1.05;
   chatEl.empty.replaceChildren(
     h('div.logo', 'OLLM'),
     state.chat && state.chat.incognito ? h('p.muted', 'Incognito chat. Nothing is saved, and it is gone when you leave it.') : h('p.muted', 'Private AI that runs on your phone. Works offline.'),
     have ? h('div.sugs', ['Explain how vaccines work, simply', 'Write a short birthday message', 'Plan a 3-day trip on a budget', 'Help me reply to this email'].map((s) => h('button.sug', { type: 'button', onclick: () => { chatEl.input.value = s; autosize(); chatEl.input.focus(); } }, s)))
       : h('div.card', { style: { maxWidth: '420px', textAlign: 'left', marginTop: '12px' } },
         h('h3', 'Download a model to start'),
-        h('p.muted.small', `Recommended for this phone (${gb(mem.total)} RAM): ${rec.name}, ${gb(rec.size)}. It is downloaded once and then works without internet.`),
-        h('div', { style: { display: 'flex', gap: '8px', marginTop: '10px', flexWrap: 'wrap' } }, h('button.btn.primary', { type: 'button', onclick: () => { S = setSettings({ model: rec.id }); show('models'); startDownload(rec); } }, svg('download'), 'Download ' + rec.name), h('button.btn', { type: 'button', onclick: () => show('models') }, 'All models'))));
+        h('p.muted.small', !ready ? 'No model fits comfortably right now. Check the memory and free storage in All models.' : `Recommended for this phone (${gb(mem.total)} RAM): ${rec.name}, ${gb(rec.size)}. It is downloaded once and then works without internet.`),
+        h('div', { style: { display: 'flex', gap: '8px', marginTop: '10px', flexWrap: 'wrap' } }, ready && h('button.btn.primary', { type: 'button', onclick: () => { S = setSettings({ model: rec.id }); show('models'); startDownload(rec); } }, svg('download'), 'Download ' + rec.name), h('button.btn', { type: 'button', onclick: () => show('models') }, 'All models'))));
 }
 function renderChat() {
   const c = state.chat;
@@ -358,28 +365,31 @@ function pickModel() {
 // ---------- models screen ----------
 async function refreshHave() { state.have = await engine.downloaded(); }
 function renderModels() {
-  const recId = recommend(mem.total);
+  mem = native.memory();
+  const recId = suggested();
   const page = h('div.page');
   const facts = h('div.facts', h('div', h('b', gb(mem.total)), h('span.muted.small', 'RAM')), h('div', h('b', native.cores() + ' cores'), h('span.muted.small', 'processor')), h('div', h('b', '...'), h('span.muted.small', 'free for models')), h('div', h('b', navigator.gpu ? 'Yes' : 'No'), h('span.muted.small', 'graphics chip (WebGPU)')));
   navigator.storage.estimate().then((e) => { facts.children[2].firstChild.textContent = e && e.quota ? gb(e.quota - e.usage) : 'unknown'; }).catch(() => {});
   page.append(h('div.card', h('h3', 'This phone'), facts, h('p.muted.small', { style: { marginTop: '10px' } }, 'Models are downloaded once (Wi-Fi recommended) and then work without internet. Bigger models are smarter but slower and use more battery.')));
-  const ordered = [modelById(recId), ...MODELS.filter((m) => m.id !== recId)];
+  const ordered = [modelById(recId), ...MODELS.filter((m) => m.id !== recId &&
+    (m.size < 2 ** 32 || (self.crossOriginIsolated && native.cores() >= 4)))];
   for (const m of ordered) page.append(modelCard(m, m.id === recId));
   page.append(h('p.muted.small', 'All models are open (Apache 2.0) and come from Hugging Face: Qwen3.5 by Alibaba Qwen, Gemma 4 by Google.'));
   $('models').replaceChildren(h('div.scroll', page));
 }
 function modelCard(m, rec) {
   const have = state.have.has(urlOf(m)), dl = state.downloads.get(m.id), ok = fits(m, mem.total);
+  const room = space >= m.size * 1.05;
   const bar = h('div.progress', { hidden: !dl }, h('div'));
   const label = h('p.muted.small', { hidden: !dl });
   if (dl) { bar.firstChild.style.width = dl.pct + '%'; label.textContent = dl.text; dl.bar = bar; dl.label = label; }
   const card = h('div.card.model',
-    h('div.top', h('div', h('h3', m.name, rec ? h('span.badge.rec', 'Recommended') : null, !ok ? h('span.badge.warn', 'Needs ' + m.minRam + ' GB RAM') : null, S.model === m.id && have ? h('span.badge', 'In use') : null),
+    h('div.top', h('div', h('h3', m.name, rec && ok && (room || have) ? h('span.badge.rec', 'Recommended') : null, !ok ? h('span.badge.warn', 'Needs ' + m.minRam + ' GB RAM') : null, S.model === m.id && have ? h('span.badge', 'In use') : null),
       h('p.muted.small', m.about), h('p.muted.small', `${gb(m.size)} · speed: ${m.speed}`))),
     bar, label,
     h('div.btns',
       have ? [S.model !== m.id ? h('button.btn.primary', { type: 'button', onclick: () => { S = setSettings({ model: m.id }); renderModels(); toast('Using ' + m.name); } }, 'Use') : null, h('button.btn', { type: 'button', onclick: () => removeModel(m) }, svg('trash'), 'Delete')]
-        : dl ? h('button.btn', { type: 'button', onclick: () => dl.ac.abort() }, 'Cancel download')
+        : !room && !dl ? h('p.muted.small', 'Free up storage to download this model.') : dl ? h('button.btn', { type: 'button', onclick: () => dl.ac.abort() }, 'Cancel download')
           : h('button.btn' + (rec ? '.primary' : ''), { type: 'button', onclick: () => startDownload(m) }, svg('download'), 'Download ' + gb(m.size))));
   return card;
 }
@@ -392,10 +402,10 @@ async function startDownload(m) {
   if (state.screen === 'models') renderModels();
   const t0 = Date.now();
   try {
-    await engine.download(m, { signal: ac.signal, onProgress: (l, t) => {
+    await engine.download(m, { signal: ac.signal, onProgress: (l, t, verifying) => {
       dl.pct = Math.min(100, (l / t) * 100);
       const speed = l / Math.max(1, (Date.now() - t0) / 1000);
-      dl.text = `${gb(l)} of ${gb(t)} · ${(speed / 1e6).toFixed(1)} MB/s` + (speed > 0 ? ` · about ${Math.max(1, Math.round((t - l) / speed / 60))} min left` : '');
+      dl.text = verifying ? `Checking model · ${Math.round(dl.pct)}%` : `${gb(l)} of ${gb(t)} · ${(speed / 1e6).toFixed(1)} MB/s` + (speed > 0 ? ` · about ${Math.max(1, Math.round((t - l) / speed / 60))} min left` : '');
       if (dl.bar) dl.bar.firstChild.style.width = dl.pct + '%';
       if (dl.label) dl.label.textContent = dl.text;
     } });
@@ -405,6 +415,7 @@ async function startDownload(m) {
   } catch (e) {
     toast(ac.signal.aborted ? 'Download cancelled. It continues where it stopped next time.' : 'Download failed: ' + errText(e) + ' It continues where it stopped when you try again.', !ac.signal.aborted);
   } finally {
+    await refreshPhone();
     state.downloads.delete(m.id);
     if (state.screen === 'models') renderModels();
     if (state.screen === 'chat' && state.chat && !state.chat.messages.length) renderEmpty();
@@ -414,7 +425,7 @@ async function startDownload(m) {
 async function removeModel(m) {
   if (state.running) return toast('Stop the answer before deleting a model.');
   if (!(await confirmSheet('Delete ' + m.name + '?', `This frees ${gb(m.size)}. You can download it again later.`, 'Delete', true))) return;
-  try { await engine.remove(m); await refreshHave(); toast(m.name + ' deleted'); } catch (e) { toast('Could not delete: ' + errText(e), true); }
+  try { await engine.remove(m); await refreshHave(); await refreshPhone(); toast(m.name + ' deleted'); } catch (e) { toast('Could not delete: ' + errText(e), true); }
   renderModels(); renderBar();
 }
 
@@ -438,7 +449,7 @@ function renderSettings() {
     h('div.card', h('h3', 'Privacy'),
       h('p.muted.small', 'Everything runs on this phone. Chats are stored only in this app and are never uploaded. The internet is used only to download models from Hugging Face. There are no accounts, ads or tracking.'),
       setting('Delete all chats', null, h('button.btn.danger', { type: 'button', onclick: async () => { if (await confirmSheet('Delete all chats?', 'Every saved chat is removed from this phone.', 'Delete all', true)) { await clearChats(); newChat(false); show('settings'); toast('All chats deleted'); } } }, 'Delete')),
-      setting('Delete all models', null, h('button.btn.danger', { type: 'button', onclick: async () => { if (await confirmSheet('Delete all downloaded models?', 'This frees their space. You can download them again.', 'Delete all', true)) { await engine.removeAll(); await refreshHave(); renderSettings(); renderBar(); toast('All models deleted'); } } }, 'Delete'))),
+      setting('Delete all models', null, h('button.btn.danger', { type: 'button', onclick: async () => { if (await confirmSheet('Delete all downloaded models?', 'This frees their space. You can download them again.', 'Delete all', true)) { await engine.removeAll(); await refreshHave(); await refreshPhone(); renderSettings(); renderBar(); toast('All models deleted'); } } }, 'Delete'))),
     h('div.card', h('h3', 'About'),
       h('p.muted.small', `OLLM for Android ${native.version()} · engine: wllama (llama.cpp) · ${info.isolated ? 'all processor cores' : 'one processor core'}${navigator.gpu ? ' · WebGPU available' : ''}`),
       h('p.muted.small', 'Open source under the Apache License 2.0. Made by the OLLM project; OLLM for Windows, macOS and Linux is on the website.'),
@@ -451,10 +462,10 @@ function renderSettings() {
 
 // ---------- first start ----------
 function welcome() {
-  const rec = modelById(recommend(mem.total));
+  const rec = modelById(suggested());
   sheet(h('h2', 'Welcome to OLLM'),
     h('p', 'Private AI that runs completely on your phone. Your chats never leave it, and it works without internet.'),
-    h('p.muted.small', `This phone has ${gb(mem.total)} of RAM and ${native.cores()} processor cores. The best model for it is ${rec.name} (${gb(rec.size)} download, once). Wi-Fi is recommended.`),
+    h('p.muted.small', `This phone has ${gb(mem.total)} of RAM and ${native.cores()} processor cores. We suggest ${rec.name} (${gb(rec.size)} download, once). Wi-Fi is recommended.`),
     h('div.actions', h('button.btn', { type: 'button', onclick: () => { closeOverlay(); S = setSettings({ welcomed: true }); } }, 'Later'), h('button.btn.primary', { type: 'button', onclick: () => { closeOverlay(); S = setSettings({ welcomed: true, model: rec.id }); show('models'); startDownload(rec); } }, 'Download ' + rec.name)));
 }
 
@@ -473,11 +484,12 @@ async function selftest() {
   try {
     const m = modelById('qwen3.5-0.8b');
     const t0 = Date.now();
-    await engine.download(m, { onProgress: () => {} });
+    console.log('OLLM_TEST_DOWNLOAD');
+    await engine.download(m, { onProgress: (_, __, verifying) => { if (verifying) out.stage = 'verify'; } });
     out.downloadSecs = Math.round((Date.now() - t0) / 1000);
-    out.stage = 'load';
+    out.stage = 'load'; console.log('OLLM_TEST_LOAD');
     await engine.load(m, { nCtx: 2048, gpu: 'off' });
-    out.stage = 'chat';
+    out.stage = 'chat'; console.log('OLLM_TEST_CHAT');
     out.threads = engine.info().threads;
     const r = await engine.chat([{ role: 'user', content: 'What is 2 + 3? Reply with the number only.' }], { model: m, think: false, nCtx: 2048 });
     out.answer = r.content.slice(0, 80); out.tps = Math.round(r.tps * 10) / 10; out.ok = /\b5\b/.test(r.content);
@@ -490,10 +502,11 @@ async function selftest() {
 (async () => {
   applyTheme();
   buildChat();
+  await refreshPhone();
   await refreshHave().catch(() => {});
   if (!currentModel() || !state.have.has(urlOf(currentModel()))) { const first = MODELS.find((m) => state.have.has(urlOf(m))); if (first) S = setSettings({ model: first.id }); }
   newChat(false, false);
   show('chat');
   if (location.hash === '#selftest') { selftest(); return; }
-  if (!S.welcomed && !state.have.size) welcome();
+  if (!S.welcomed && !state.have.size && fits(MODELS[0], mem.total) && space >= MODELS[0].size * 1.05) welcome();
 })();

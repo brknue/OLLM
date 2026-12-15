@@ -8,7 +8,9 @@
     "build": "node build.js"
   },
   "dependencies": {
-    "@wllama/wllama": "4.0.0"
+    "@wllama/wllama": "4.0.0",
+    "@noble/hashes": "1.8.0",
+    "@wllama/wllama-compat": "4.0.0"
   },
   "devDependencies": {
     "esbuild": "0.25.12"
