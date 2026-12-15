@@ -437,6 +437,8 @@ class Assistant {
       const atts = (req.attachments || []).slice(0, 10).map((a) => (a.type === 'image' ? { type: 'image', name: String(a.name || 'image').slice(0, 200), dataUrl: String(a.dataUrl) } : { type: 'file', name: String(a.name || 'file').slice(0, 200), text: String(a.text || '').slice(0, 400000) }));
       this.chats.append(conv, { role: 'user', content: String(req.text || ''), attachments: atts }, parent);
     } else if (!pending) conv.leaf = parent;
+    // A failed model load or a restart must not lose the question or its attachments.
+    if (!incog && !req.regenerateOf && !pending) this.chats.save(conv);
     const userMsg = conv.messages[conv.leaf];
     emit({ runId, type: 'user', message: userMsg, siblings: this.chats.siblings(conv, userMsg.id) });
 

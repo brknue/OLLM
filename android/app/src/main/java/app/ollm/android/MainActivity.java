@@ -157,6 +157,7 @@ public class MainActivity extends Activity {
                 if (h.getKey().equalsIgnoreCase("range") && h.getValue().matches("bytes=[0-9]+-[0-9]*")) range = h.getValue();
             }
             URL url = new URL(entry.getString("url"));
+            int retries = 0;
             for (int i = 0; i < 6; i++) {
                 String host = url.getHost();
                 if (!url.getProtocol().equals("https") || !(host.equals("huggingface.co") ||
@@ -167,7 +168,17 @@ public class MainActivity extends Activity {
                 conn.setReadTimeout(60000);
                 conn.setRequestProperty("Accept-Encoding", "identity");
                 if (range != null) conn.setRequestProperty("Range", range);
-                int status = conn.getResponseCode();
+                int status;
+                try {
+                    status = conn.getResponseCode();
+                } catch (java.net.UnknownHostException | java.net.ConnectException ex) {
+                    // Wi-Fi may still be coming up on first launch. Retry before reading any bytes.
+                    conn.disconnect();
+                    if (retries == 2) throw ex;
+                    Thread.sleep(++retries * 2000L);
+                    --i;
+                    continue;
+                }
                 if (testing) Log.i(TAG, "Model " + host + " HTTP " + status);
                 if (status >= 300 && status < 400) {
                     url = new URL(url, conn.getHeaderField("Location"));

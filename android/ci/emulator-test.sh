@@ -25,6 +25,17 @@ echo "SELFTEST: ${result:-none}"
 echo "${result:-none}" >> "$OUT/selftest.txt"
 echo "$result" | grep -q '"ok":true'
 }
+# Android can report boot complete before its first network is ready.
+# Wait for host resolution only on the fresh download, never on the offline restart.
+adb shell svc wifi enable
+adb shell svc data enable
+for attempt in $(seq 1 24); do
+  if adb shell ping -c 1 -W 1 huggingface.co 2>&1 | grep -q '^PING '; then
+    echo "Model host resolved on attempt $attempt"
+    break
+  fi
+  sleep 3
+done
 check_model || exit 1
 adb shell am force-stop app.ollm.android
 adb shell svc wifi disable

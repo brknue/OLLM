@@ -63,12 +63,16 @@ function open(type, state = {}, opts = {}) {
   return tab;
 }
 
-function openChat(convId) {
-  const existing = app.tabs.find((t) => t.type === 'chat' && t.state.convId === convId);
-  if (existing) return activate(existing.id);
-  const cur = app.tabs.find((t) => t.id === app.active);
-  if (cur && cur.type === 'chat' && cur.view.isEmpty && cur.view.isEmpty()) { cur.view.load(convId); return; }
-  open('chat', { convId });
+function openChat(convId, hit = null) {
+  const existing = app.tabs.find(t => t.type === 'chat' && t.state.convId === convId);
+  if (existing) {
+    activate(existing.id);
+    if (hit?.messageId) existing.view.reveal(hit);
+    return;
+  }
+  const cur = app.tabs.find(t => t.id === app.active);
+  if (cur?.type === 'chat' && cur.view.isEmpty()) { cur.view.load(convId, hit); return; }
+  open('chat', { convId, hit });
 }
 
 function activate(id) {
@@ -77,6 +81,9 @@ function activate(id) {
   const prev = app.tabs.find((t) => t.id === app.active);
   if (prev && prev !== tab && prev.id !== app.split && prev.view.onHide) prev.view.onHide();
   app.active = id;
+  for (const row of $('chat-list').querySelectorAll('[data-chat]')) {
+    row.classList.toggle('active', row.dataset.chat === tab.state.convId);
+  }
   if (app.split === id) app.split = null;
   renderPanes();
   renderTabs();
@@ -92,7 +99,7 @@ async function closeTab(id) {
   if (tab.view.dispose) tab.view.dispose();
   tab.view.el.remove();
   app.tabs.splice(i, 1);
-  app.closed.push({ type: tab.type, state: tab.view.state ? tab.view.state() : tab.state, title: tab.title });
+  if (!tab.view.incognito?.()) app.closed.push({ type: tab.type, state: tab.view.state ? tab.view.state() : tab.state, title: tab.title });
   if (app.closed.length > 20) app.closed.shift();
   if (app.split === id) app.split = null;
   if (app.active === id) {
@@ -201,7 +208,7 @@ async function refreshChats() {
     if (g !== lastGroup) { box.append(h('div.side-group', g)); lastGroup = g; }
     const activeTab = app.tabs.find((t) => t.id === app.active);
     box.append(h('div.chat-item' + (activeTab && activeTab.state.convId === c.id ? '.active' : ''), {
-      role: 'button', tabIndex: 0, title: c.title, onclick: () => openChat(c.id), onkeydown: (e) => { if (e.key === 'Enter') openChat(c.id); },
+      role: 'button', tabIndex: 0, dataset: { chat: c.id }, title: c.title, onclick: () => openChat(c.id), onkeydown: (e) => { if (e.key === 'Enter') openChat(c.id); },
       oncontextmenu: (e) => { e.preventDefault(); chatMenu(c, e); },
     }, h('span.chat-title', c.title), h('button.chat-more', { type: 'button', 'aria-label': 'More', onclick: (e) => { e.stopPropagation(); chatMenu(c, e); } }, icon('more', 15))));
   }
@@ -217,24 +224,41 @@ function chatMenu(c, e) {
     { label: 'Rename', icon: 'edit', run: async () => { const { promptText } = await import('./ui.js'); const t = await promptText('Rename conversation', 'Title', c.title); if (t) { await guard(() => api['chat:update'](c.id, { title: t })); refreshChats(); app.tabs.filter((x) => x.state.convId === c.id).forEach((x) => setTitle(x, t)); } } },
     { label: 'Export as Markdown', icon: 'download', run: () => guard(() => api['chat:export'](c.id)) },
     '-',
-    { label: 'Delete', icon: 'trash', run: async () => { if (await confirmBox('Delete conversation', `Delete "${c.title}"? This cannot be undone.`, 'Delete', true)) { await guard(() => api['chat:delete'](c.id)); app.tabs.filter((x) => x.state.convId === c.id).forEach((x) => closeTab(x.id)); refreshChats(); } } },
+    { label: 'Delete', icon: 'trash', run: async () => { if (await confirmBox('Delete conversation', `Delete "${c.title}"? This cannot be undone.`, 'Delete', true)) { if (!await guard(() => api['chat:delete'](c.id))) return;
+      for (const tab of app.tabs.filter(x => x.state.convId === c.id)) await closeTab(tab.id);
+      app.closed = app.closed.filter(x => x.state?.convId !== c.id);
+      refreshChats(); } } },
   ]);
 }
 
 async function globalSearch() {
-  const input = h('input.input', { placeholder: 'Search conversations, or press Enter to search the web', type: 'search' });
-  const results = h('div.search-results');
-  let t;
-  input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(async () => {
-    const q = input.value.trim();
+  const input = h('input.input', { placeholder: 'Search saved chats', 'aria-label': 'Search saved chats', type: 'search' });
+  const results = h('div.search-results', { 'aria-live': 'polite' });
+  let timer, revision = 0, dismiss;
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    const q = input.value.trim(), request = ++revision;
     results.replaceChildren();
     if (!q) return;
-    const hits = await guard(() => api['chat:search'](q)) || [];
-    if (!hits.length) results.append(h('p.muted', 'No conversations match.'));
-    for (const r of hits) results.append(h('button.result', { type: 'button', onclick: () => { document.querySelector('dialog.modal').close(); openChat(r.id); } }, h('strong', r.title), h('span.muted', r.snippet)));
-  }, 200); });
-  input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && input.value.trim()) { document.querySelector('dialog.modal').close(); open('browser', { url: input.value.trim() }); } });
-  modal('Search', h('div', input, results), []);
+    timer = setTimeout(async () => {
+      const hits = await guard(() => api['chat:search'](q)) || [];
+      if (request !== revision || !input.isConnected) return;
+      if (!hits.length) results.append(h('p.muted', 'No conversations match.'));
+      for (const r of hits) results.append(h('button.result', { type: 'button', onclick: () => {
+        dismiss(); openChat(r.id, r);
+      } }, h('strong', r.title + (r.otherVersion ? ' · Other version' : '')), h('span.muted', r.snippet)));
+      if (!app.settings.offline) results.append(h('button.result', { type: 'button', onclick: () => {
+        dismiss(); open('browser', { url: q });
+      } }, 'Search the web for “' + q + '”'));
+    }, 170);
+  });
+  input.addEventListener('keydown', e => {
+    if (e.isComposing) return;
+    if (e.key === 'Enter') { e.preventDefault(); results.querySelector('button strong')?.parentElement.click(); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); results.querySelector('button')?.focus(); }
+  });
+  await modal('Search', close => { dismiss = close; return h('div', input, results); }, []);
+  ++revision; clearTimeout(timer);
 }
 
 function websitesMenu(e) {
@@ -274,19 +298,19 @@ export function setRunning(tabId, on) {
 
 // ---------- shortcuts ----------
 const DEFAULT_KEYS = {
-  newTab: 'Ctrl+T', closeTab: 'Ctrl+W', reopenTab: 'Ctrl+Shift+T', nextTab: 'Ctrl+Tab', prevTab: 'Ctrl+Shift+Tab', search: 'Ctrl+K',
+  newTab: 'Ctrl+T', closeTab: 'Ctrl+W', reopenTab: 'Ctrl+Shift+T', nextTab: 'Ctrl+Tab', prevTab: 'Ctrl+Shift+Tab', search: 'Ctrl+K', findChat: 'Ctrl+F',
   sidebar: 'Ctrl+B', settings: 'Ctrl+,', terminal: 'Ctrl+`', split: 'Ctrl+\\', stop: 'Ctrl+Shift+X', models: 'Ctrl+M', panic: 'Ctrl+Shift+P',
   incognito: 'Ctrl+Shift+N', browserTab: 'Ctrl+Shift+B', focusInput: 'Ctrl+L', copyLast: 'Ctrl+Shift+C', redoLast: 'Ctrl+Shift+R', readLast: 'Ctrl+Shift+S',
   workflows: 'Ctrl+Shift+W', aiTools: 'Ctrl+Shift+A', knowledge: 'Ctrl+Shift+K', zoomIn: 'Ctrl+=', zoomOut: 'Ctrl+-', zoomReset: 'Ctrl+0', fullscreen: 'F11', help: 'Ctrl+/',
 };
-export const SHORTCUT_LABELS = { newTab: 'New chat tab', closeTab: 'Close tab', reopenTab: 'Reopen closed tab', nextTab: 'Next tab', prevTab: 'Previous tab', search: 'Search', sidebar: 'Toggle sidebar', settings: 'Settings', terminal: 'New terminal', split: 'Toggle split view', stop: 'Emergency stop', models: 'Models', panic: 'Panic',
+export const SHORTCUT_LABELS = { newTab: 'New chat tab', closeTab: 'Close tab', reopenTab: 'Reopen closed tab', nextTab: 'Next tab', prevTab: 'Previous tab', search: 'Search', findChat: 'Find in current chat', sidebar: 'Toggle sidebar', settings: 'Settings', terminal: 'New terminal', split: 'Toggle split view', stop: 'Emergency stop', models: 'Models', panic: 'Panic',
   incognito: 'New Incognito chat', browserTab: 'New browser tab', focusInput: 'Go to the message box or address bar', copyLast: 'Copy the last answer', redoLast: 'Redo the last answer', readLast: 'Read the last answer aloud (again to stop)',
   workflows: 'Workflows', aiTools: 'AI tools', knowledge: 'Knowledge and memory', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomReset: 'Reset zoom', fullscreen: 'Full screen', help: 'Show keyboard shortcuts' };
 export function shortcuts() { return { ...DEFAULT_KEYS, ...((app.settings && app.settings.shortcuts) || {}) }; }
 export function comboOf(e) { return [e.ctrlKey || e.metaKey ? 'Ctrl' : '', e.altKey ? 'Alt' : '', e.shiftKey ? 'Shift' : '', e.key.length === 1 ? e.key.toUpperCase() : e.key].filter(Boolean).join('+'); }
 const ACTIONS = {
   newTab: () => open('chat'), closeTab: () => { const t = app.tabs.find((x) => x.id === app.active); if (t && !t.pinned) closeTab(t.id); }, reopenTab: restoreClosed,
-  nextTab: () => cycle(1), prevTab: () => cycle(-1), search: globalSearch, sidebar: toggleSidebar, settings: () => open('settings'), terminal: () => open('terminal'),
+  nextTab: () => cycle(1), prevTab: () => cycle(-1), search: globalSearch, findChat: () => activeView()?.findChat?.(), sidebar: toggleSidebar, settings: () => open('settings'), terminal: () => open('terminal'),
   split: () => { if (app.split) app.split = null; else { const other = app.tabs.find((t) => t.id !== app.active); if (other) app.split = other.id; } renderPanes(); renderTabs(); },
   stop: () => $('estop').click(), models: () => open('models'), panic: () => panic(),
   incognito: () => open('chat', { isPrivate: true }), browserTab: () => open('browser'),
@@ -316,6 +340,7 @@ document.addEventListener('keydown', (e) => {
   const plain = /^(Ctrl\+)?(Alt\+)?Shift\+[^A-Za-z0-9]$/.test(combo) ? combo.replace('Shift+', '') : combo;
   const tries = [combo, plain, plain === 'Ctrl++' ? 'Ctrl+=' : null, combo === 'F1' ? keys.help : null].filter(Boolean).map((x) => x.toLowerCase());
   for (const [action, k] of Object.entries(keys)) {
+    if (action === 'findChat' && (!activeView()?.findChat || document.querySelector('dialog[open]'))) continue;
     if (k && tries.includes(k.toLowerCase()) && ACTIONS[action] && (!inTerminal || TERMINAL_KEYS.has(action))) { e.preventDefault(); ACTIONS[action](); return; }
   }
 });
@@ -327,7 +352,9 @@ function saveSession() {
   saveTimer = setTimeout(() => {
     // Incognito chat tabs are never saved, not even their title.
     const state = { tabs: app.tabs.filter((t) => !(t.view.incognito && t.view.incognito())).map((t) => ({ type: t.type, title: t.title, pinned: t.pinned, state: t.view.state ? t.view.state() : t.state, active: t.id === app.active })) };
-    api['session:save'](state).catch(() => {});
+    api['session:save'](state).catch(e => {
+      if (!saveSession.warned) { toast('Session could not be saved. ' + cleanErr(e), 'error'); saveSession.warned = true; }
+    });
   }, 400);
 }
 setInterval(saveSession, 15000);

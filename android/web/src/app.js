@@ -515,7 +515,7 @@ async function startDownload(m) {
     if (!currentModel() || !state.have.has(urlOf(currentModel()))) S = setSettings({ model: m.id });
     toast(m.name + ' is ready');
   } catch (e) {
-    toast(ac.signal.aborted ? 'Download cancelled. It continues where it stopped next time.' : 'Download failed: ' + errText(e) + ' It continues where it stopped when you try again.', !ac.signal.aborted);
+    toast(ac.signal.aborted ? 'Download cancelled. It continues where it stopped next time.' : /HTTP 502|Failed to fetch/i.test(errText(e)) ? 'Cannot reach the model host. Check your connection and retry the download.' : 'Download failed: ' + errText(e), !ac.signal.aborted);
   } finally {
     await refreshPhone();
     state.downloads.delete(m.id);

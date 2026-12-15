@@ -2,6 +2,19 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-16
+
+### Keep your place
+- **Find in chat** with Ctrl+F or Cmd+F. Ctrl+K searches saved chats, opens the matching message and labels hits from other versions. Web search requires an explicit click.
+- Right-click an answer to **Branch from here**. Continue in a separate chat while preserving the original. Quote either side of a conversation into a draft.
+- Restore unsent text in regular open chat tabs. Incognito tabs stay out of saved sessions and the closed-tab list. Drafts and the conversation index respect the encryption setting.
+- Retry an unanswered message after a restart or model failure. Edits retain their original attachments, and retrying an older answer leaves the next draft intact.
+
+### Reliability
+- Long chats load their messages and version history from one snapshot. Fixed issues with fast errors, duplicate tabs, Incognito editing, and undo actions disappearing after an answer.
+- Keyboard focus reveals message buttons. Search highlights the selected message without changing the layout.
+- Tested the desktop interface and local inference in isolated Windows, macOS and Linux profiles. Android updates have a [separate release page](https://github.com/brknue/OLLM/releases/tag/android-v1.1.0).
+
 ## [1.0.0] - 2026-12-13
 
 The first stable release: everything from 0.1 to 0.9, checked once more screen by screen.

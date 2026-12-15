@@ -6,19 +6,19 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { readSecure, writeSecure, readJson, writeJson } = require('./store');
+const { readSecure, writeSecure } = require('./store');
 
 const newId = () => crypto.randomBytes(8).toString('hex');
 
 class Chats {
   constructor(dir) { this.dir = dir; this.indexFile = path.join(dir, 'index.json'); }
   _file(id) { if (!/^[a-f0-9]{16}$/.test(id)) throw new Error('Invalid conversation id'); return path.join(this.dir, id + '.json'); }
-  _index() { return readJson(this.indexFile, {}); }
+  _index() { return readSecure(this.indexFile, {}); }
   _setIndex(c) {
     const idx = this._index();
     const last = this.thread(c).filter((m) => m.role === 'user' || m.role === 'assistant').slice(-1)[0];
     idx[c.id] = { id: c.id, title: c.title, created: c.created, updated: c.updated, pinned: !!c.pinned, project: c.project || null, preview: last ? String(last.content || '').slice(0, 120) : '' };
-    writeJson(this.indexFile, idx);
+    writeSecure(this.indexFile, idx);
   }
 
   list() { return Object.values(this._index()).sort((a, b) => (b.pinned - a.pinned) || String(b.updated).localeCompare(String(a.updated))); }
@@ -39,8 +39,22 @@ class Chats {
     const out = [];
     let cur = leaf;
     const guard = new Set();
-    while (cur && c.messages[cur] && !guard.has(cur)) { guard.add(cur); out.unshift(c.messages[cur]); cur = c.messages[cur].parent; }
-    return out;
+    while (cur && c.messages[cur] && !guard.has(cur)) { guard.add(cur); out.push(c.messages[cur]); cur = c.messages[cur].parent; }
+    return out.reverse();
+  }
+
+  // A fork snapshots the selected path. Keep attachment and tool/result pairs together.
+  fork(id, messageId) {
+    const source = this.get(id);
+    const selected = source.messages[messageId];
+    if (!selected || selected.role !== 'assistant' || selected.toolCalls?.length)
+      throw new Error('Choose a completed answer to branch from.');
+    const now = new Date().toISOString();
+    const c = { id: newId(), created: now, title: ('Branch · ' + source.title.replace(/^Branch · /, '')).slice(0, 200),
+      project: source.project, pinned: false, system: source.system, leaf: messageId,
+      messages: Object.fromEntries(this.thread(source, messageId).map(m => [m.id, m])) };
+    this.save(c);
+    return c.id;
   }
 
   append(c, msg, parent = c.leaf) {
@@ -59,11 +73,14 @@ class Chats {
   // Shows another branch: follows the newest descendants from the chosen message to a leaf.
   switchTo(c, id) {
     if (!c.messages[id]) throw new Error('Message not found');
+    const next = new Map(), seen = new Set();
+    for (const m of Object.values(c.messages)) {
+      if (!next.has(m.parent) || m.time >= next.get(m.parent).time) next.set(m.parent, m);
+    }
     let cur = id;
-    for (;;) {
-      const kids = Object.values(c.messages).filter((x) => x.parent === cur).sort((a, b) => b.time.localeCompare(a.time));
-      if (!kids.length) break;
-      cur = kids[0].id;
+    while (next.has(cur) && !seen.has(cur)) {
+      seen.add(cur);
+      cur = next.get(cur).id;
     }
     c.leaf = cur;
     return c;
@@ -71,7 +88,7 @@ class Chats {
 
   remove(id) {
     fs.rmSync(this._file(id), { force: true });
-    const idx = this._index(); delete idx[id]; writeJson(this.indexFile, idx);
+    const idx = this._index(); delete idx[id]; writeSecure(this.indexFile, idx);
   }
 
   update(id, patch) {
@@ -91,11 +108,18 @@ class Chats {
     const out = [];
     for (const e of this.list()) {
       if (out.length >= limit) break;
-      if (e.title.toLowerCase().includes(q)) { out.push({ id: e.id, title: e.title, snippet: e.preview }); continue; }
+      // Prefer a visible message. Other versions are labeled before switching branches.
       try {
         const c = this.get(e.id);
-        const hit = Object.values(c.messages).find((m) => typeof m.content === 'string' && m.content.toLowerCase().includes(q));
-        if (hit) { const i = hit.content.toLowerCase().indexOf(q); out.push({ id: e.id, title: e.title, snippet: hit.content.slice(Math.max(0, i - 60), i + 100) }); }
+        const matches = m => (m.role === 'user' || m.role === 'assistant') &&
+          typeof m.content === 'string' && m.content.toLowerCase().includes(q);
+        const visible = this.thread(c).reverse().find(matches);
+        const hit = visible || Object.values(c.messages).reverse().find(matches);
+        if (hit) {
+          const i = hit.content.toLowerCase().indexOf(q);
+          out.push({ id: e.id, title: e.title, messageId: hit.id, otherVersion: !visible,
+            snippet: hit.content.slice(Math.max(0, i - 60), i + 100) });
+        } else if (e.title.toLowerCase().includes(q)) out.push({ id: e.id, title: e.title, snippet: e.preview });
       } catch { /* unreadable file */ }
     }
     return out;

@@ -8,7 +8,7 @@ const fs = require('fs');
 const os = require('os');
 const crypto = require('crypto');
 
-const { ensureDir, readJson, writeJson, ActivityLog, configureVault } = require('./store');
+const { ensureDir, readJson, writeJson, ActivityLog, configureVault, readSecure, writeSecure } = require('./store');
 const hardware = require('./hardware');
 const { Engine } = require('./engine');
 const { DownloadManager } = require('./downloader');
@@ -293,7 +293,12 @@ function registerIpc() {
 
   handle('chat:list', () => chats.list());
   handle('chat:get', (id) => { const c = chats.get(str(id, 40)); return { ...c, thread: chats.thread(c) }; });
-  handle('chat:delete', (id) => chats.remove(str(id, 40)));
+  const requireIdle = id => {
+    if ([...assistant.runs.values()].some(r => r.convId === id))
+      throw new Error('Stop the current answer before changing this chat.');
+  };
+  handle('chat:fork', (id, messageId) => chats.fork(str(id, 40), str(messageId, 40)));
+  handle('chat:delete', (id) => { requireIdle(id); chats.remove(str(id, 40)); return true; });
   handle('chat:update', (id, patch) => chats.update(str(id, 40), patch || {}));
   handle('chat:search', (q) => chats.search(str(q, 500)));
   handle('chat:export', async (id) => {
@@ -303,7 +308,7 @@ function registerIpc() {
     fs.writeFileSync(r.filePath, md);
     return true;
   });
-  handle('chat:switch', (id, msgId) => { const c = chats.switchTo(chats.get(str(id, 40)), str(msgId, 40)); chats.save(c); return { ...c, thread: chats.thread(c) }; });
+  handle('chat:switch', (id, msgId) => { requireIdle(id); const c = chats.switchTo(chats.get(str(id, 40)), str(msgId, 40)); chats.save(c); return { ...c, thread: chats.thread(c) }; });
   handle('chat:siblings', (id, msgId) => chats.siblings(chats.get(str(id, 40)), str(msgId, 40)));
   handle('chat:send', async (req) => {
     if (!req || typeof req !== 'object') throw new Error('Invalid request');
@@ -319,6 +324,7 @@ function registerIpc() {
       if (!controlChatOk) throw new Error('Control PC was not confirmed');
     }
     if (req.unrestricted && !unrestrictedChatOk) { unrestrictedChatOk = await confirmUnrestricted('chat'); if (!unrestrictedChatOk) throw new Error('Restrictionless mode was not confirmed'); }
+    if (req.convId && !req.isPrivate) requireIdle(req.convId);
     return assistant.start({
       runId: /^[a-f0-9]{12}$/.test(String(req.runId || '')) && !assistant.runs.has(req.runId) ? req.runId : null,
       convId: req.convId ? str(req.convId, 40) : null, text: str(req.text || '', 400000), attachments: Array.isArray(req.attachments) ? req.attachments : [], model: req.model ? str(req.model, 300) : null,
@@ -793,8 +799,8 @@ function registerIpc() {
   handle('ui:zoom', (d) => { const wc = win.webContents; const z = Number(d) === 0 ? 0 : Math.max(-3, Math.min(4, wc.getZoomLevel() + Math.sign(Number(d) || 0) * 0.5)); wc.setZoomLevel(z); return z; });
   handle('ui:fullscreen', () => { win.setFullScreen(!win.isFullScreen()); return win.isFullScreen(); });
   handle('log:recent', (n) => log.recent(Math.min(1000, Number(n) || 300)));
-  handle('session:save', (state) => { const s = JSON.stringify(state || {}); if (s.length > 2e6) throw new Error('Session too large'); fs.writeFileSync(P('session.json'), s); return true; });
-  handle('session:load', () => readJson(P('session.json'), null));
+  handle('session:save', (state) => { const s = JSON.stringify(state || {}); if (s.length > 2e6) throw new Error('Session too large'); writeSecure(P('session.json'), state); return true; });
+  handle('session:load', () => readSecure(P('session.json'), null));
   handle('update:check', () => checkUpdates());
   handle('update:download', () => downloadUpdate());
   // Silent install, then start OLLM again (no setup wizard during updates).
@@ -831,7 +837,11 @@ function indexKb(id) {
 }
 
 function reencryptAll() {
-  // Rewrite conversations and memory so they match the encryption setting.
+  // Include tab drafts and the title/preview index in the same encryption policy as messages.
+  const tabs = readSecure(P('session.json'), null);
+  if (tabs) writeSecure(P('session.json'), tabs);
+  const index = chats._index();
+  writeSecure(chats.indexFile, index);
   for (const c of chats.list()) { try { chats.save(chats.get(c.id)); } catch { /* skip unreadable */ } }
   try { const m = memory._all(); memory._save(m); } catch { /* ignore */ }
   log.add('security', 'Encryption at rest ' + (settings.get('encryptAtRest') ? 'enabled' : 'disabled'));

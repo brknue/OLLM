@@ -14,6 +14,7 @@ const SUGGESTIONS = [
 export function create(tab, app) {
   const el = h('section.chat');
   const s = { convId: tab.state.convId || null, model: tab.state.model || 'auto', agent: !!tab.state.agent, research: false, isPrivate: !!tab.state.isPrivate, knowledgeId: tab.state.knowledgeId || '', persona: tab.state.persona || '', attachments: [], runId: null, thread: [], privateId: 'p' + tab.id + '-' + Date.now() };
+  let revision = 0, loading = false, disposed = false;
   let live = null; // { el, content, reasoning, status, tools }
 
   const scroll = h('div.chat-scroll');
@@ -25,7 +26,7 @@ export function create(tab, app) {
   const modelSel = h('select', { 'aria-label': 'Model', title: 'Model: Auto picks the best installed model for each request' });
   const kbSel = h('select', { 'aria-label': 'Knowledge base', title: 'Answer from your documents' });
   const personaSel = h('select', { 'aria-label': 'Persona', title: 'Personality / system prompt' });
-  const chip = (label, key, title) => { const b = h('button.chip' + (s[key] ? '.on' : ''), { type: 'button', title, 'aria-pressed': String(!!s[key]), onclick: () => { s[key] = !s[key]; b.classList.toggle('on', s[key]); b.setAttribute('aria-pressed', String(s[key])); if (s[key] && ['agent', 'research', 'team'].includes(key)) for (const [k, c] of [['agent', agentChip], ['research', researchChip], ['team', teamChip]]) if (k !== key) { s[k] = false; c.classList.remove('on'); } if (key === 'isPrivate') onPrivate(); } }, label); return b; };
+  const chip = (label, key, title) => { const b = h('button.chip' + (s[key] ? '.on' : ''), { type: 'button', title, 'aria-pressed': String(!!s[key]), onclick: () => { if (key === 'isPrivate' && (s.runId || loading)) { toast('Wait for the chat or stop the answer first.'); return; } s[key] = !s[key]; b.classList.toggle('on', s[key]); b.setAttribute('aria-pressed', String(s[key])); if (s[key] && ['agent', 'research', 'team'].includes(key)) for (const [k, c] of [['agent', agentChip], ['research', researchChip], ['team', teamChip]]) if (k !== key) { s[k] = false; c.classList.remove('on'); c.setAttribute('aria-pressed', 'false'); } if (key === 'isPrivate') onPrivate(); } }, label); return b; };
   const agentChip = chip('Agent', 'agent', 'Let the AI use tools: files, commands and the web, under your permission settings');
   const researchChip = chip('Deep research', 'research', 'Search the web in several steps and write a cited report');
   const privateChip = chip('Incognito', 'isPrivate', 'Incognito: nothing is saved on this PC (no history, logs, memory or undo copies) and only local models are used. Forgotten when you close the tab or OLLM, when the PC restarts or crashes, and after 32 hours without use.');
@@ -70,14 +71,18 @@ export function create(tab, app) {
   kbSel.addEventListener('change', () => { s.knowledgeId = kbSel.value; app.saveSession(); });
   personaSel.addEventListener('change', () => { s.persona = personaSel.value; app.saveSession(); });
   function onPrivate() {
+    revision++;
+    if (s.isPrivate) tab.state.convId = null;
     if (s.isPrivate && s.convId) { toast('Incognito starts a new chat'); s.convId = null; s.thread = []; messages.replaceChildren(); showHome(); }
-    else if (!s.isPrivate && (s.thread.length || messages.children.length)) wipeIncognito('Incognito chat deleted'); // leaving Incognito forgets it
+    else if (!s.isPrivate) wipeIncognito('Incognito chat deleted'); // leaving Incognito forgets it
     if (s.isPrivate && s.model !== 'auto' && !s.model.startsWith('local:')) { s.model = 'auto'; modelSel.value = 'auto'; }
     app.setTitle(tab, s.isPrivate ? 'Incognito chat' : 'New chat');
   }
   // Forgets the Incognito chat everywhere (main process and this page) and starts a fresh one.
   function wipeIncognito(note) {
-    if (s.runId) stop();
+    revision++;
+    if (s.runId) { stop(); finish(); }
+    live = null;
     api['chat:forgetPrivate'](s.privateId).catch(() => {});
     s.privateId = 'p' + tab.id + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
     s.thread = []; messages.replaceChildren(); textarea.value = ''; s.attachments = []; renderAttachments(); showHome();
@@ -95,7 +100,7 @@ export function create(tab, app) {
   function branchNav(m, siblings) {
     if (!siblings || siblings.length < 2) return null;
     const i = siblings.indexOf(m.id);
-    const go = async (d) => { const id = siblings[i + d]; if (!id) return; const c = await guard(() => api['chat:switch'](s.convId, id)); if (c) renderThread(c.thread); };
+    const go = d => { const id = siblings[i + d]; if (id) reveal({ messageId: id, otherVersion: true }); };
     return h('span.row', iconBtn('arrowLeft', 'Previous version', () => go(-1)), h('span', `${i + 1} / ${siblings.length}`), iconBtn('arrowRight', 'Next version', () => go(1)));
   }
   function renderAssistant(m, siblings) {
@@ -120,32 +125,91 @@ export function create(tab, app) {
     const d = h('details.tool' + (result && !result.ok ? '.bad' : ''), { dataset: id ? { toolId: id, args: args || '' } : {} }, h('summary', icon(name === 'run_command' ? 'terminal' : /web|fetch/.test(name) ? 'globe' : 'file', 14), h('span', name.replace(/_/g, ' ')), h('span.muted.small', result ? (result.ok ? 'done' : 'failed') : 'running')), h('pre', a), result ? h('pre', result.preview) : null);
     return d;
   }
-  async function renderThread(thread) {
+  // Build sibling groups from the single snapshot already returned by chat:get.
+  // This used to reread and decrypt the full conversation for every row.
+  function renderThread(c, jump, preserve = false) {
+    const { thread } = c;
+    const pos = scroll.scrollTop, nearBottom = scroll.scrollHeight - pos - scroll.clientHeight < 120;
     s.thread = thread;
-    messages.replaceChildren();
-    const results = {};
+    const results = Object.create(null), groups = new Map(), rows = document.createDocumentFragment();
+    for (const m of Object.values(c.messages)) {
+      const key = m.parent + ':' + m.role;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(m);
+    }
     for (const m of thread) if (m.role === 'tool') results[m.toolCallId] = { ok: !String(m.content).startsWith('Error:'), preview: String(m.content).slice(0, 2000) };
     for (const m of thread) {
-      if (m.role === 'user') messages.append(renderUser(m, await siblingsOf(m)));
-      else if (m.role === 'assistant') { m._results = results; messages.append(renderAssistant(m, await siblingsOf(m))); }
+      const siblings = groups.get(m.parent + ':' + m.role);
+      const ids = siblings?.length > 1 ? siblings.sort((a,b) => a.time.localeCompare(b.time)).map(x => x.id) : null;
+      if (m.role === 'user') rows.append(renderUser(m, ids));
+      else if (m.role === 'assistant') { m._results = results; rows.append(renderAssistant(m, ids)); }
     }
+    const last = thread.at(-1);
+    if (last?.role === 'user') rows.append(btn('Answer last message', () => retry(last), { small: true }));
+    messages.replaceChildren(rows);
     if (thread.length) showConversation();
-    scroll.scrollTop = scroll.scrollHeight;
+    if (jump && highlight(jump)) return;
+    scroll.scrollTop = preserve && !nearBottom ? pos : scroll.scrollHeight;
   }
-  async function siblingsOf(m) { if (!s.convId || s.isPrivate) return null; return api['chat:siblings'](s.convId, m.id).catch(() => null); }
-
-  async function load(convId) {
-    const c = await guard(() => api['chat:get'](convId));
-    if (!c) { s.convId = null; return; }
-    s.convId = convId;
+  function highlight(id) {
+    const row = [...messages.children].find(n => n.dataset.id === id);
+    if (!row) return false;
+    row.scrollIntoView({ block: 'center' });
+    row.classList.add('found');
+    setTimeout(() => row.classList.remove('found'), 2600);
+    return true;
+  }
+  function reveal(hit) {
+    if (highlight(hit.messageId)) return;
+    if (s.runId) { toast('Stop the answer before changing versions.'); return; }
+    if (!s.isPrivate && s.convId) load(s.convId, hit);
+  }
+  async function load(convId, hit) {
+    if (s.isPrivate || s.runId) return;
+    const token = ++revision;
+    loading = true;
+    const c = await guard(() => hit?.otherVersion
+      ? api['chat:switch'](convId, hit.messageId) : api['chat:get'](convId));
+    if (disposed || token !== revision) return;
+    loading = false;
+    if (!c) { if (!s.thread.length) s.convId = tab.state.convId = null; return; }
+    s.convId = tab.state.convId = convId;
     app.setTitle(tab, c.title);
-    await renderThread(c.thread);
+    renderThread(c, hit?.messageId);
+    app.refreshChats();
     app.saveSession();
+  }
+  function findChat() {
+    const input = h('input.input', { type: 'search', placeholder: 'Find in chat', 'aria-label': 'Find in chat' });
+    const results = h('div.search-results', { 'aria-live': 'polite' });
+    modal('Find in chat', close => {
+      const fill = () => {
+        const q = input.value.toLowerCase().trim();
+        results.replaceChildren();
+        if (!q) return;
+        for (const m of s.thread) {
+          if (!['user','assistant'].includes(m.role)) continue;
+          const i = m.content?.toLowerCase().indexOf(q) ?? -1;
+          if (i < 0) continue;
+          const excerpt = m.content.slice(Math.max(0, i - 42), i + 120);
+          results.append(h('button.result', { type: 'button', onclick: () => { close(); highlight(m.id); } },
+            h('strong', m.role === 'user' ? 'You' : m.model || 'OLLM'), h('span.muted', excerpt)));
+        }
+        if (!results.childElementCount) results.append(h('p.muted', 'No matching messages.'));
+      };
+      input.addEventListener('input', fill);
+      input.addEventListener('keydown', e => {
+        if (e.isComposing) return;
+        if (e.key === 'Enter') results.querySelector('button')?.click();
+        if (e.key === 'ArrowDown') { e.preventDefault(); results.querySelector('button')?.focus(); }
+      });
+      return h('div', input, results);
+    }, []);
   }
 
   // ---------- sending ----------
   function autosize() { textarea.style.height = 'auto'; textarea.style.height = Math.min(textarea.scrollHeight, innerHeight * 0.4) + 'px'; }
-  textarea.addEventListener('input', autosize);
+  textarea.addEventListener('input', () => { autosize(); if (!s.isPrivate) app.saveSession(); });
   textarea.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!s.runId) send(); } });
   textarea.addEventListener('paste', (e) => { for (const it of e.clipboardData.items) if (it.type.startsWith('image/')) { e.preventDefault(); readFile(it.getAsFile()); } });
   composer.addEventListener('dragover', (e) => { e.preventDefault(); composer.classList.add('drag'); });
@@ -317,7 +381,7 @@ export function create(tab, app) {
 
   const findTool = (id) => [...messages.querySelectorAll('details.tool')].find((n) => n.dataset.toolId === id);
   // Incognito keeps the visible thread in memory (for Redo and Edit): a message replaces everything after its parent.
-  function trackIncognito(m, isUser) {
+  function trackMessage(m, isUser) {
     if (!m || !m.id) return;
     if (s.thread.some((x) => x.id === m.id) && !isUser) return;
     const at = m.parent ? s.thread.findIndex((x) => x.id === m.parent) : -1;
@@ -327,14 +391,19 @@ export function create(tab, app) {
   function onEvent(ev) {
     if (ev.runId !== s.runId) return;
     switch (ev.type) {
-      case 'conversation': if (!s.isPrivate && ev.id !== 'private') { const isNew = !s.convId; s.convId = ev.id; if (isNew) { app.setTitle(tab, ev.title); app.refreshChats(); } } break;
-      case 'user': messages.querySelector('.pending-user')?.remove(); if (![...messages.children].some((n) => n.dataset && n.dataset.id === ev.message.id)) messages.append(renderUser(ev.message, ev.siblings)); // Redo keeps the question shown once if (s.isPrivate) trackIncognito(ev.message, true); break;
+      case 'conversation': if (!s.isPrivate && ev.id !== 'private') { const isNew = !s.convId; s.convId = tab.state.convId = ev.id; if (isNew) { app.setTitle(tab, ev.title); app.refreshChats(); } } break;
+      case 'user':
+        messages.querySelector('.pending-user')?.remove();
+        if (![...messages.children].some(n => n.dataset.id === ev.message.id))
+          messages.append(renderUser(ev.message, ev.siblings));
+        trackMessage(ev.message, true);
+        break;
       case 'route': if (live) live.el.remove(); startLive(ev); break;
       case 'status': if (live) live.status.lastChild.textContent = ev.text; else { startLive(null); live.status.lastChild.textContent = ev.text; } break;
       case 'delta': if (!live) startLive(null); if (ev.content) live.content += ev.content; if (ev.reasoning) live.reasoning += ev.reasoning; repaint(); break;
       case 'message': {
         // An agent step finished: freeze it and start a fresh live block for the next step.
-        if (s.isPrivate) trackIncognito(ev.message);
+        trackMessage(ev.message);
         if (live) { const route = live.el.querySelector('.route'); live.el.replaceWith(renderAssistant(ev.message, null)); if (ev.message.toolCalls) { live = null; startLive(null); if (route) live.el.prepend(route); } else live = null; }
         break;
       }
@@ -342,51 +411,104 @@ export function create(tab, app) {
       case 'tool-output': break;
       case 'tool-result': { const old = findTool(ev.id); if (old) old.replaceWith(toolBlock(ev.name, old.dataset.args, { ok: ev.ok, preview: ev.preview }, ev.id)); break; }
       case 'sources': messages.append(h('div.route', icon('book', 13), 'Using ' + ev.sources.length + ' excerpts from your documents')); break;
-      case 'error': if (talk) api['speech:busy'](false); if (live) live.el.remove(); live = null; messages.append(h('div.msg', h('div.card', { style: { borderColor: 'var(--danger)' } }, h('strong', 'Something went wrong. '), ev.error))); break;
+      case 'error': {
+        if (talk) api['speech:busy'](false);
+        if (live) live.el.remove();
+        live = null;
+        const last = s.thread.at(-1);
+        messages.append(h('div.msg', h('div.card', { style: { borderColor: 'var(--danger)' } },
+          h('strong', ev.error === 'Stopped' ? '' : 'Something went wrong. '), ev.error,
+          last?.role === 'user' ? btn('Try again', () => retry(last), { small: true }) : null)));
+        break;
+      }
       case 'done':
         if (talk) { const say = ev.message && ev.message.content; (say ? speak(say) : Promise.resolve()).then(() => { api['speech:busy'](false); if (talk && talk.wake) api['speech:sleep'](); }); }
         // Incognito answers are not reloaded from disk, so the finished answer is drawn here with its buttons.
         if (s.isPrivate && ev.message) {
-          trackIncognito(ev.message);
+          trackMessage(ev.message);
           const shown = [...messages.children].some((n) => n.dataset && n.dataset.id === ev.message.id); // already drawn by its 'message' event
           if (!shown) { const done = renderAssistant(ev.message, null); if (live) live.el.replaceWith(done); else messages.append(done); } else if (live) live.el.remove();
         }
         else if (live && live.content) { live.status.remove(); } else if (live) live.el.remove();
         live = null;
-        if (ev.note) messages.append(h('p.muted', ev.note));
-        if (ev.undoRun) messages.append(h('div.row', h('span.muted.small', 'The agent changed files.'), btn('Undo these changes', async (e) => { const n = await guard(() => api['agent:undo'](ev.undoRun)); if (n !== undefined) { toast('Restored ' + n + ' file changes'); e.currentTarget.disabled = true; } }, { small: true, icon: 'undo' })));
-        if (s.convId && !s.isPrivate) api['chat:get'](s.convId).then((c) => renderThread(c.thread)).catch(() => {});
+        const footer = h('div');
+        if (ev.note) footer.append(h('p.muted', ev.note));
+        if (ev.undoRun) footer.append(h('div.row', h('span.muted.small', 'The agent changed files.'), btn('Undo these changes', async (e) => { const n = await guard(() => api['agent:undo'](ev.undoRun)); if (n !== undefined) { toast('Restored ' + n + ' file changes'); e.currentTarget.disabled = true; } }, { small: true, icon: 'undo' })));
+        if (footer.childElementCount) messages.append(footer);
+        if (s.convId && !s.isPrivate) {
+          const token = revision;
+          api['chat:get'](s.convId).then(c => {
+            if (disposed || token !== revision || c.id !== s.convId || s.isPrivate) return;
+            renderThread(c, null, true);
+            if (footer.childElementCount) messages.append(footer);
+          }).catch(e => toast(cleanErr(e), 'error'));
+        }
         break;
-      case 'end': s.runId = null; setRunning(tab.id, false); sendBtn.replaceChildren(icon('send', 16)); sendBtn.title = 'Send (Enter)'; app.refreshChats(); break;
+      case 'end': finish(); break;
     }
   }
 
+  function finish() {
+    s.runId = null; setRunning(tab.id, false);
+    sendBtn.replaceChildren(icon('send', 16)); sendBtn.title = 'Send (Enter)';
+    sendBtn.setAttribute('aria-label', 'Send'); app.refreshChats();
+  }
   async function send(opts = {}) {
+    if (s.runId || loading || disposed) return;
     const text = opts.text ?? textarea.value.trim();
     if (!text && !s.attachments.length && !opts.regenerateOf) return;
+    revision++;
     showConversation();
     if (!opts.regenerateOf) messages.append(h('div.msg.msg-user.pending-user', h('div.bubble', text)));
-    const atts = s.attachments; s.attachments = []; renderAttachments();
-    if (!opts.text) { textarea.value = ''; autosize(); }
+    const fromComposer = opts.text == null && !opts.regenerateOf;
+    const atts = fromComposer ? s.attachments : (opts.attachments || []);
+    if (fromComposer) {
+      s.attachments = []; renderAttachments(); textarea.value = ''; autosize(); app.saveSession();
+    }
     if (!unsub) unsub = api.on('chat:event', onEvent);
     // The page picks the run id, so events that arrive before the reply are not dropped.
     s.runId = [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    const requested = s.runId;
+    setRunning(tab.id, true);
+    sendBtn.replaceChildren(icon('stop', 14)); sendBtn.title = 'Stop (Esc)';
+    sendBtn.setAttribute('aria-label', 'Stop');
     try {
       const r = await api['chat:send']({ runId: s.runId, convId: s.isPrivate ? null : s.convId, text, attachments: atts, model: s.model, agent: s.agent, research: s.research ? 'deep' : null, team: s.team, sleep: !!s.sleep, unrestricted: !!s.unrestricted, control: !!s.control, isPrivate: s.isPrivate, privateId: s.privateId, knowledgeId: s.knowledgeId || null, persona: s.persona || null, regenerateOf: opts.regenerateOf, editOf: opts.editOf });
-      if (r.runId !== s.runId) s.runId = r.runId;
-      setRunning(tab.id, true);
-      sendBtn.replaceChildren(icon('stop', 14)); sendBtn.title = 'Stop (Esc)';
-    } catch (e) { s.runId = null; toast(cleanErr(e), 'error'); }
+      // A fast failure can emit 'end' before this promise resolves.
+      if (s.runId === requested) s.runId = r.runId;
+    } catch (e) {
+      if (s.runId !== requested || disposed) return;
+      finish();
+      messages.querySelector('.pending-user')?.remove();
+      if (fromComposer) {
+        textarea.value = [text, textarea.value].filter(Boolean).join('\n');
+        s.attachments.unshift(...atts); renderAttachments(); autosize(); app.saveSession();
+      }
+      if (!s.thread.length) showHome();
+      else if (!s.isPrivate && s.convId) load(s.convId);
+      else if (s.isPrivate) renderThread({thread: s.thread, messages: {}});
+      toast(cleanErr(e), 'error');
+    }
   }
   function stop() { if (s.runId) api['chat:stop'](s.runId); }
   el.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (s.runId) stop(); stopReading(); } });
-  function regenerate(m) { const idx = s.thread.findIndex((x) => x.id === m.id); const u = [...s.thread.slice(0, idx)].reverse().find((x) => x.role === 'user'); if (!u) return; trimAfter(u.id); send({ text: u.content, regenerateOf: u.id }); }
+  function retry(u) {
+    if (s.runId || loading || !s.thread.includes(u)) return;
+    trimAfter(u.id);
+    send({ text: u.content, regenerateOf: u.id });
+  }
+  function regenerate(m) {
+    const i = s.thread.findIndex(x => x.id === m.id);
+    const u = i > 0 && s.thread.slice(0, i).reverse().find(x => x.role === 'user' && !x.auto);
+    if (u) retry(u);
+  }
   async function editMessage(m) {
+    if (s.runId || loading) return;
     const ta = h('textarea.input', { rows: 6, value: m.content });
     const ok = await modal('Edit message', ta, [{ label: 'Cancel', value: null }, { label: 'Send', value: true, primary: true }]);
-    if (!ok) return;
+    if (!ok || s.runId || !ta.value.trim() || !s.thread.includes(m)) return;
     trimAfter(m.id, true);
-    send({ text: ta.value, editOf: m.id });
+    send({ text: ta.value, editOf: m.id, attachments: m.attachments });
   }
   // Right-click on a message (without selected text, which gets the normal Copy menu).
   messages.addEventListener('contextmenu', (e) => {
@@ -399,6 +521,16 @@ export function create(tab, app) {
     popMenu(e, [
       { label: 'Copy', icon: 'copy', run: () => { navigator.clipboard.writeText(text); toast('Copied'); } },
       m.role === 'assistant' && text ? { label: isReadingNow(node) ? 'Stop reading' : 'Read aloud', icon: 'volume', run: () => { const b = node.querySelector('button[title="Read aloud"], button[title="Stop reading"]'); speak(text, b); } } : null,
+      text ? { label: 'Quote in reply', icon: 'chat', run: () => {
+        const quote = text.split('\n').map(l => '> ' + l).join('\n') + '\n\n';
+        textarea.setRangeText(quote, textarea.selectionStart, textarea.selectionEnd, 'end');
+        autosize(); textarea.focus(); app.saveSession();
+      } } : null,
+      !s.isPrivate && s.convId && m.role === 'assistant' && !m.toolCalls?.length ? { label: 'Branch from here', icon: 'plus', run: async () => {
+        const id = await guard(() => api['chat:fork'](s.convId, m.id));
+        if (id) { app.open('chat', { convId: id, model: s.model }); app.refreshChats(); }
+      } } : null,
+      { label: 'Find in chat', icon: 'search', run: findChat },
       m.role === 'assistant' ? { label: 'Redo this answer', icon: 'refresh', run: () => regenerate(m) } : null,
       m.role === 'user' ? { label: 'Edit and resend', icon: 'edit', run: () => editMessage(m) } : null,
       m.role === 'user' ? { label: 'Use as new message', icon: 'chat', run: () => { textarea.value = text; autosize(); textarea.focus(); } } : null,
@@ -410,17 +542,19 @@ export function create(tab, app) {
   fillSelectors();
   window.addEventListener('ollm-models', fillSelectors);
   window.addEventListener('ollm-settings', fillSelectors);
-  if (s.convId) load(s.convId);
+  if (!s.isPrivate && tab.state.draft) { textarea.value = tab.state.draft; delete tab.state.draft; }
+  if (s.convId) load(s.convId, tab.state.hit);
+  delete tab.state.hit;
   if (s.isPrivate) app.setTitle(tab, 'Incognito chat');
   // After 32 hours without use, OLLM forgets the Incognito chat; the page clears it too.
   const unsubWipe = api.on('chat:incognitoWiped', (ev) => { if (s.isPrivate && ev && ev.privateId === s.privateId) wipeIncognito('Incognito chat deleted after 32 hours without use'); });
 
   return {
     el,
-    state: () => ({ convId: s.convId, model: s.model, agent: s.agent, knowledgeId: s.knowledgeId, persona: s.persona }),
-    isEmpty: () => !s.convId && !s.runId && !s.thread.length && !messages.children.length,
-    load,
-    onShow: () => { fillSelectors(); setTimeout(() => textarea.focus(), 0); },
+    state: () => ({ convId: s.convId, draft: !s.isPrivate && textarea.value ? textarea.value : undefined, model: s.model, agent: s.agent, knowledgeId: s.knowledgeId, persona: s.persona }),
+    isEmpty: () => !loading && !s.isPrivate && !textarea.value && !s.attachments.length && !s.convId && !s.runId && !s.thread.length && !messages.children.length,
+    load, reveal, findChat,
+    onShow: () => { fillSelectors(); autosize(); setTimeout(() => textarea.focus(), 0); },
     focus: (st) => { if (st && st.prompt) { textarea.value = st.prompt; autosize(); } textarea.focus(); },
     setPrompt: (text, attachments = []) => { textarea.value = text; for (const a of attachments) addAttachment(a); autosize(); textarea.focus(); },
     sendNow: (text, attachments = []) => { for (const a of attachments) addAttachment(a); send({ text }); },
@@ -428,7 +562,7 @@ export function create(tab, app) {
     copyLast: () => { const m = [...s.thread].reverse().find((x) => x.role === 'assistant' && x.content); if (m) { navigator.clipboard.writeText(m.content); toast('Copied the last answer'); } },
     redoLast: () => { if (s.runId) return; const m = [...s.thread].reverse().find((x) => x.role === 'assistant'); if (m) regenerate(m); },
     readLast: () => { const m = [...s.thread].reverse().find((x) => x.role === 'assistant' && x.content); if (!m) return; const node = [...messages.querySelectorAll('.msg[data-id]')].find((n) => n.dataset.id === m.id); speak(m.content, node && node.querySelector('button[title="Read aloud"], button[title="Stop reading"]')); },
-    dispose: () => { stopTalk(); stopReading(); unsubWipe(); if (s.runId) stop(); if (unsub) unsub(); if (s.isPrivate) api['chat:forgetPrivate'](s.privateId); window.removeEventListener('ollm-models', fillSelectors); window.removeEventListener('ollm-settings', fillSelectors); },
+    dispose: () => { disposed = true; revision++; stopTalk(); stopReading(); unsubWipe(); if (s.runId) stop(); if (unsub) unsub(); if (s.isPrivate) api['chat:forgetPrivate'](s.privateId); window.removeEventListener('ollm-models', fillSelectors); window.removeEventListener('ollm-settings', fillSelectors); },
   };
 }
 

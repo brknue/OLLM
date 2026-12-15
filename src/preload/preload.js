@@ -10,7 +10,7 @@ const channels = [
   'engine:status', 'engine:install', 'engine:remove', 'engine:stop',
   'models:catalog', 'models:installed', 'models:install', 'models:remove', 'models:import', 'models:addDiscovered', 'models:verify', 'models:discover', 'models:benchmark', 'models:stats', 'models:feedback', 'models:starter',
   'downloads:list', 'downloads:pause', 'downloads:resume', 'downloads:cancel', 'downloads:clear',
-  'chat:list', 'chat:get', 'chat:delete', 'chat:update', 'chat:search', 'chat:export', 'chat:switch', 'chat:siblings', 'chat:send', 'chat:stop', 'chat:stopAll', 'chat:compare', 'chat:forgetPrivate',
+  'chat:list', 'chat:get', 'chat:delete', 'chat:fork', 'chat:update', 'chat:search', 'chat:export', 'chat:switch', 'chat:siblings', 'chat:send', 'chat:stop', 'chat:stopAll', 'chat:compare', 'chat:forgetPrivate',
   'agent:confirm-reply', 'agent:undo',
   'memory:list', 'memory:add', 'memory:update', 'memory:remove', 'memory:clear', 'memory:export', 'memory:import',
   'kb:list', 'kb:create', 'kb:index', 'kb:remove',

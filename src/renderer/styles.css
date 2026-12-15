@@ -377,3 +377,9 @@ dialog.modal[open]::backdrop { animation: ollm-fade .16s var(--ease-out); }
   .btn, .iconbtn, .chip, .send, .tab, .tab-new, .tab-close, .menu-item, .side-nav button, .chat-item, .menu, .toast, .msg, dialog.modal, dialog.modal::backdrop { animation: none !important; transform: none !important; transition-duration: 0s !important; }
 }
 table.keys { width: 100%; border-collapse: collapse; font-size: 14px; } table.keys td { padding: 5px 4px; border-bottom: 1px solid var(--line); } table.keys td:last-child { text-align: right; white-space: nowrap; }
+
+/* Keep controls reachable on keyboard focus. Search feedback uses the existing theme. */
+.msg:focus-within .msg-actions { opacity: 1; }
+.msg.found { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 8px; }
+.search-results .result { min-width: 0; overflow-wrap: anywhere; }
+.search-results .result:focus-visible { background: var(--hover); outline-offset: -2px; }

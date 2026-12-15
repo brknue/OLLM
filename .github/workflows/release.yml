@@ -4,15 +4,18 @@ name: Release
 # Linux and macOS. Tags with a suffix (v1.2.0-beta.1) become pre-releases.
 on:
   push:
+    branches: [main]
+    paths: ['.github/desktop-release.json']
     tags: ['v*']
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
+    timeout-minutes: 30
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         include:
           - os: windows-latest
@@ -36,11 +39,34 @@ jobs:
       - run: npm test
       - name: Check that the tag matches package.json
         shell: bash
-        run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          if [ "$GITHUB_REF_TYPE" = branch ]; then
+            tag="$(node -p "require('./.github/desktop-release.json').tag")"
+            [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          fi
+          test "v$(node -p "require('./package.json').version")" = "$tag"
+      - name: Test real chat, drafts, branches and offline inference in a temporary Electron profile
+        shell: bash
+        env:
+          OLLM_E2E: test/release-e2e.js
+        run: |
+          set -euo pipefail
+          npm run build
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run -a ./node_modules/.bin/electron . --no-sandbox 2>&1 | tee "$RUNNER_TEMP/desktop.log"
+          else
+            ./node_modules/.bin/electron . 2>&1 | tee "$RUNNER_TEMP/desktop.log"
+          fi
+          grep -a 'OLLM_HISTORY_OK' "$RUNNER_TEMP/desktop.log"
+          grep -a 'OLLM_LOCAL_OK' "$RUNNER_TEMP/desktop.log"
       - run: npm run ${{ matrix.dist }}
       - name: Self-test the packaged app
         shell: bash
-        run: ${{ matrix.smoke }} | grep -a 'OLLM_SMOKE {"speech":true,"pty":true,"ui":true'
+        run: |
+          set -o pipefail
+          ${{ matrix.smoke }} | grep -a 'OLLM_SMOKE {"speech":true,"pty":true,"ui":true'
       - uses: actions/upload-artifact@v7
         with:
           name: release-${{ matrix.os }}
@@ -55,6 +81,7 @@ jobs:
 
   publish:
     needs: build
+    permissions: { contents: write }
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -69,7 +96,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF_TYPE" = branch ]; then
+            GITHUB_REF_NAME=$(jq -er .tag .github/desktop-release.json)
+            [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then echo 'Release already exists'; exit 1; fi
+          fi
           PRE=""
           case "$GITHUB_REF_NAME" in *-*) PRE="--prerelease";; esac
           awk "/^## \\[${GITHUB_REF_NAME#v}\\]/{f=1;next} /^## \\[/{f=0} f" CHANGELOG.md > notes.md
-          gh release create "$GITHUB_REF_NAME" $PRE --title "OLLM ${GITHUB_REF_NAME#v}" --notes-file notes.md art/*
+          test -s notes.md
+          gh release create "$GITHUB_REF_NAME" --target "$GITHUB_SHA" $PRE --title "OLLM ${GITHUB_REF_NAME#v}" --notes-file notes.md art/*
