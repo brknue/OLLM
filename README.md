@@ -6,7 +6,7 @@ An open-source, privacy-first AI workspace for Windows. OLLM runs language model
 
 ## OLLM for Android
 
-[Download the Android 1.0.0 APK](https://github.com/brknue/OLLM/releases/download/android-v1.0.0/OLLM-Android-1.0.0.apk) · [Setup and source](android/README.md) · [SHA-256](https://github.com/brknue/OLLM/releases/download/android-v1.0.0/SHA256SUMS.txt)
+[Download the Android 1.1.0 APK](https://github.com/brknue/OLLM/releases/download/android-v1.1.0/OLLM-Android-1.1.0.apk) · [Setup and source](android/README.md) · [SHA-256](https://github.com/brknue/OLLM/releases/download/android-v1.1.0/SHA256SUMS.txt)
 
 Android 10 or later with an up-to-date System WebView. OLLM recommends a model based on memory and available storage. Download it once over Wi-Fi to chat offline. The APK is a separate text chat app. The desktop workspace includes additional tools for coding, research and automation.
 
@@ -18,7 +18,7 @@ Android 10 or later with an up-to-date System WebView. OLLM recommends a model b
 | Model library | 17 curated, openly licensed models (Apache 2.0 / MIT) for chat, reasoning, code, vision, OCR, translation and embeddings, plus voice and image models. Resumable, verified downloads; import your own GGUF; finds models LM Studio, Ollama, Jan, GPT4All and the Hugging Face cache already downloaded. |
 | Hardware tuning | Detects CPU, RAM, GPU and real video memory, picks the engine and a starter model, and offers profiles: Maximum Performance, Balanced, Maximum Quality, Low Resource, Battery Saver, Custom. Leaves a core and video memory free; unloads idle models. |
 | Automatic routing | Classifies each request (chat, code, math, reasoning, vision, translation, research, long context) and picks the best installed model, learning from measured speed and your thumbs up/down. Manual choice is always available. |
-| Chat | Tabs, history, search, branches (edit or regenerate without losing the old answer), attachments, pasted images, screenshots, voice input, read aloud, Incognito chats that are never saved, personas and a prompt library, Markdown export. |
+| Chat | Restorable text drafts, Ctrl+F in chat, Ctrl+K across history, quotes and independent branches (edit or regenerate without losing the old answer), attachments, pasted images, screenshots, voice input, read aloud, Incognito chats that are never saved, personas and a prompt library, Markdown export. |
 | Agent | Reads and edits files, runs commands, searches the web and saves memory under a permission system: Read Only, Ask Before Acting, Workspace Access, Full Computer Access (confirmed in a native dialog), Custom. Every file change can be undone; Stop all ends everything. |
 | Research | Web search (DuckDuckGo, Wikipedia, your SearXNG or Brave Search) and a Deep Research mode that plans queries, reads sources and writes a cited report separating confirmed, single-source, conflicting and uncertain findings. |
 | Knowledge and memory | Index folders of documents and code for answers with citations (hybrid keyword + embedding search). Long-term memory you can view, edit, delete, export and import. Optional encryption at rest. |

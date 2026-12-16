@@ -10,7 +10,10 @@ OLLM shows what it found on your computer and recommends a starter set. *Install
 - **Branches:** edit a message or regenerate an answer; the arrows under a message switch between versions.
 - **Incognito:** nothing about the chat is saved on this PC: no history, no log lines, no memory, no second brain, no undo copies of files, and the tab is not restored. Only models on this PC are used. The chat is forgotten when you close the tab or OLLM, when the PC restarts, shuts down or crashes, when you turn Incognito off, and after 32 hours without use. Copy, Read aloud, Redo and Edit work as usual.
 - **Thumbs up/down** on local answers teach Auto which models work best for you.
-- Right-click a chat in the sidebar to pin, rename, export or delete it. **Ctrl+K** searches all chats; press Enter to search the web instead.
+- Right-click a chat in the sidebar to pin, rename, export or delete it. **Ctrl+K** searches saved chats. Enter opens the first matching conversation. To send a query to the web, choose the separate web result while online.
+- **Ctrl+F** or **Cmd+F** searches the active chat. Pick a result to jump to it. A result marked *Other version* in saved chat search opens the matching branch.
+- Right-click an answer and choose **Branch from here** to start a separate conversation with the history up to that answer. **Quote in reply** inserts the message at your cursor.
+- Regular open tabs restore unsent text from the last saved session. Attachments are excluded from drafts. If a chat ends with an unanswered question, choose **Answer last message** after reopening it.
 
 ## Agent mode
 Turn on **Agent** to let the AI use tools: read and change files, run commands, search the web, save memory and load skills. What it may do depends on **Settings → Agent permissions**:

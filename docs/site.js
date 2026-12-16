@@ -18,9 +18,18 @@
   }
   var dl = document.getElementById('dl'), note = document.getElementById('dlnote'), list = document.getElementById('releases'), notes = document.getElementById('newnotes');
   if (!dl && !list) return;
-  if (dl && document.documentElement.classList.contains('android')) {
-    var phoneLink = document.getElementById('apk');
-    if (phoneLink) { dl.before(phoneLink); phoneLink.classList.add('primary'); dl.classList.remove('primary'); }
+  if (dl) {
+    // All formats are always visible. Only change which download is first.
+    const ua = navigator.userAgent;
+    const platform = /Android/i.test(ua) ? 'apk' :
+      /Macintosh/i.test(ua) && navigator.maxTouchPoints < 2 ? 'mac' :
+      /Linux (x86_64|amd64)/i.test(ua) ? 'linux' : 'dl';
+    const preferred = document.getElementById(platform);
+    if (preferred && preferred !== dl) {
+      dl.before(preferred);
+      preferred.classList.add('primary');
+      dl.classList.remove('primary');
+    }
   }
   // Release notes are Markdown from the changelog; rendered with text nodes only (headings, lists, bold, code, https links).
   function inline(parent, text) {
@@ -86,7 +95,8 @@
             check.append(label,hash);note.after(check);
           }
           dl.textContent = 'Download OLLM ' + latest.tag_name.replace(/^v/, '') + ' for Windows';
-          note.textContent = 'Windows 10 and 11, 64-bit · ' + Math.round(exe.size / 1048576) + ' MB installer · free and open source (Apache 2.0) · no account, no telemetry.';
+          const sums = latest.assets.find(a => a.name === 'SHA256SUMS.txt');
+          if (sums) document.getElementById('desktop-sha').href = sums.browser_download_url;
         }
         // Keep the working, versioned fallback for any missing platform.
         for (const [id, pattern] of [['mac', /-arm64\.dmg$/i], ['linux', /-x86_64\.AppImage$/i]]) {

@@ -121,25 +121,26 @@ footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap
       <h1>OLLM</h1>
       <p class="tag">Run open AI models on your phone or computer. Chat offline on Android, or use the desktop workspace for research, coding and automation.</p>
       <div class="actions platforms" aria-label="Download OLLM" role="group">
-        <a class="primary main-download" id="dl" href="https://github.com/brknue/OLLM/releases/download/v1.0.0/OLLM-Setup-1.0.0.exe">Download OLLM 1.0.0 for Windows</a>
-        <a class="main-download" id="apk" href="https://github.com/brknue/OLLM/releases/download/android-v1.0.0/OLLM-Android-1.0.0.apk">Download for Android (APK)</a>
-        <a class="main-download" id="mac" href="https://github.com/brknue/OLLM/releases/download/v1.0.0/OLLM-1.0.0-arm64.dmg">Download for macOS (Apple Silicon)</a>
-        <a class="main-download" id="linux" href="https://github.com/brknue/OLLM/releases/download/v1.0.0/OLLM-1.0.0-x86_64.AppImage">Download for Linux (x64 AppImage)</a>
+        <a class="primary main-download" id="dl" href="https://github.com/brknue/OLLM/releases/download/v1.1.0/OLLM-Setup-1.1.0.exe">Download OLLM 1.1.0 for Windows</a>
+        <a class="main-download" id="apk" href="https://github.com/brknue/OLLM/releases/download/android-v1.1.0/OLLM-Android-1.1.0.apk">Download for Android (APK)</a>
+        <a class="main-download" id="mac" href="https://github.com/brknue/OLLM/releases/download/v1.1.0/OLLM-1.1.0-arm64.dmg">Download for macOS (Apple Silicon)</a>
+        <a class="main-download" id="linux" href="https://github.com/brknue/OLLM/releases/download/v1.1.0/OLLM-1.1.0-x86_64.AppImage">Download for Linux (x64 AppImage)</a>
       </div>
       <div class="resources">
+        <a id="desktop-sha" href="https://github.com/brknue/OLLM/releases/download/v1.1.0/SHA256SUMS.txt">Desktop checksums</a>
         <a href="https://github.com/brknue/OLLM">Source code</a>
         <a href="docs.html">Documentation</a>
       </div>
-      <p class="note" id="dlnote">Windows 10 and 11, 64-bit. Free and open source (Apache 2.0). No account, no telemetry.</p>
+      <p class="note" id="dlnote">Free and open source (Apache 2.0). No account, no telemetry.</p>
       <section id="android" aria-labelledby="android-title">
         <div>
-          <h2 id="android-title">OLLM for Android <span id="apk-version">1.0.0</span></h2>
+          <h2 id="android-title">OLLM for Android <span id="apk-version">1.1.0</span></h2>
           <p>Android 10 or later · <span id="apk-size">29 MB APK</span> · 4 GB RAM recommended</p>
-          <p style="margin-top:8px">Open the APK on your phone to install it. OLLM checks memory and storage to suggest a model. Download it once over Wi-Fi, then chat offline. The smallest model needs about 533 MB.</p>
+          <p style="margin-top:8px">Open the APK on your phone to install it. OLLM checks memory and storage to suggest a model. Download it once over Wi-Fi, then chat offline. Pin a chat by holding its name in the drawer. The smallest model needs about 533 MB.</p>
         </div>
         <div class="links">
           <a href="https://github.com/brknue/OLLM/blob/main/android/README.md">Setup guide</a>
-          <a id="apk-sha" href="https://github.com/brknue/OLLM/releases/download/android-v1.0.0/SHA256SUMS.txt">APK checksum</a>
+          <a id="apk-sha" href="https://github.com/brknue/OLLM/releases/download/android-v1.1.0/SHA256SUMS.txt">APK checksum</a>
         </div>
       </section>
     </section>
@@ -155,7 +156,7 @@ footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap
       <figure><img src="img/new/ai-tools.png" alt="AI tools page with 3D makers and text, data and image models" loading="lazy" width="1264" height="781"><figcaption>3D makers and new text, data and image models</figcaption></figure>
       <figure><img src="img/new/clear.png" alt="Settings section to clear OLLM back to its first start" loading="lazy" width="1264" height="400"><figcaption>Clear OLLM, back to a fresh start</figcaption></figure>
     </div>
-    <div id="newnotes"></div>
+    <div id="newnotes"><p>Version 1.1 restores unsent text in regular open tabs. Use Ctrl+F or Cmd+F to find a message, or right-click a reply to branch into a separate chat.</p></div>
 
     <h2 id="features">Desktop features</h2>
     <div class="grid">
@@ -207,7 +208,7 @@ footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap
     <h2 id="requirements">Desktop requirements and hardware</h2>
     <table>
       <tbody>
-        <tr><th>System</th><td>Windows 10 or 11, 64-bit</td></tr>
+        <tr><th>System</th><td>Windows 10 or 11 x64, macOS on Apple Silicon, or Linux x64</td></tr>
         <tr><th>Memory</th><td>4 GB RAM minimum (tiny models), 16 GB recommended</td></tr>
         <tr><th>Graphics</th><td>Optional. NVIDIA: CUDA 13 (driver 580+, includes RTX 50) or CUDA 12. AMD, Intel Arc and integrated graphics: Vulkan. Otherwise the CPU.</td></tr>
         <tr><th>Disk</th><td>3 GB free minimum; 20 GB+ for several models</td></tr>
@@ -215,7 +216,13 @@ footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap
       </tbody>
     </table>
 
-    <h2 id="install">Windows installation</h2>
+    <h2 id="install">Install on desktop</h2>
+    <p>Check your download against the <a href="#desktop-sha">desktop checksums</a> before opening it.</p>
+    <h3>macOS · Apple Silicon</h3>
+    <p>Open the DMG and drag OLLM to Applications. This build is for M-series Macs. Apple has not notarized it.</p>
+    <h3>Linux · x64</h3>
+    <p>Save the AppImage, open its file properties and allow it to run as a program. Open the AppImage to launch OLLM.</p>
+    <h3>Windows · x64</h3>
     <ol>
       <li>Download <code>OLLM-Setup-&lt;version&gt;.exe</code> from the <a href="https://github.com/brknue/OLLM/releases/latest">latest release</a>. Optionally compare <code>Get-FileHash</code> with <code>SHA256SUMS.txt</code>.</li>
       <li>Run it. Because the installer is not code-signed yet, Windows may warn: <em>More info → Run anyway</em>.</li>
@@ -274,6 +281,6 @@ footer{color:var(--mut);font-size:13px;padding:36px 0 8px;display:flex;flex-wrap
     <a href="https://github.com/brknue/OLLM/blob/main/LICENSE">Apache 2.0</a>
   </footer>
 </div>
-<script src="site.js?v=4"></script>
+<script src="site.js?v=5"></script>
 </body>
 </html>

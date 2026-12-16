@@ -1,6 +1,12 @@
 # Installing OLLM
 
-## Requirements
+Download a build from the [OLLM website](https://brknue.github.io/OLLM/). The desktop release includes a SHA-256 checksum file.
+
+- **macOS on Apple Silicon** — Open the DMG and drag OLLM into Applications. The app is currently unnotarized.
+- **Linux x64** — Save the AppImage and use its file properties to allow execution as a program.
+- **Android 10+** — See [Android setup](android/README.md).
+
+## Windows requirements
 
 | | Minimum | Recommended |
 |---|---|---|
