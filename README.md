@@ -1,12 +1,12 @@
 # OLLM
 
-An open-source, privacy-first AI workspace for Windows. OLLM runs language models on your own computer, picks the right model for each request, and adds agents, web research, coding tools, a terminal, voice input and image generation, all in one desktop app. Online AI services are optional and only used when you choose them.
+An open-source, privacy-first AI workspace for Windows, Linux and macOS. OLLM runs language models on your own computer, picks the right model for each request, and adds agents, web research, coding tools, a terminal, voice input and image generation, all in one desktop app. Online AI services are optional and only used when you choose them.
 
-**Website:** https://brknue.github.io/OLLM/ · **Download:** [latest release](https://github.com/brknue/OLLM/releases/latest) · **License:** Apache 2.0
+**Website:** https://brknue.github.io/OLLM/ · **Download:** [Windows](https://github.com/brknue/OLLM/releases/download/v1.2.1/OLLM-Setup-1.2.1.exe) · [Linux x64](https://github.com/brknue/OLLM/releases/download/v1.2.1/OLLM-1.2.1-x86_64.AppImage) · [macOS Apple Silicon](https://github.com/brknue/OLLM/releases/download/v1.2.1/OLLM-1.2.1-arm64.dmg) · **License:** Apache 2.0
 
 ## OLLM for Android
 
-[Download the Android 1.1.0 APK](https://github.com/brknue/OLLM/releases/download/android-v1.1.0/OLLM-Android-1.1.0.apk) · [Setup and source](android/README.md) · [SHA-256](https://github.com/brknue/OLLM/releases/download/android-v1.1.0/SHA256SUMS.txt)
+[Download the Android 1.2.0 APK](https://github.com/brknue/OLLM/releases/download/android-v1.2.0/OLLM-Android-1.2.0.apk) · [Setup and source](android/README.md) · [SHA-256](https://github.com/brknue/OLLM/releases/download/android-v1.2.0/SHA256SUMS.txt)
 
 Android 10 or later with an up-to-date System WebView. OLLM recommends a model based on memory and available storage. Download it once over Wi-Fi to chat offline. The APK is a separate text chat app. The desktop workspace includes additional tools for coding, research and automation.
 
@@ -15,10 +15,10 @@ Android 10 or later with an up-to-date System WebView. OLLM recommends a model b
 | Area | Desktop features |
 |---|---|
 | Local models | Runs GGUF models with llama.cpp (pinned build, SHA-256 verified). CUDA 13 / CUDA 12 for NVIDIA, Vulkan for AMD, Intel and others, CPU everywhere. Falls back automatically when a GPU engine fails. |
-| Model library | 17 curated, openly licensed models (Apache 2.0 / MIT) for chat, reasoning, code, vision, OCR, translation and embeddings, plus voice and image models. Resumable, verified downloads; import your own GGUF; finds models LM Studio, Ollama, Jan, GPT4All and the Hugging Face cache already downloaded. |
+| Model library | 27 curated, openly licensed models (Apache 2.0 / MIT) for chat, reasoning, code, vision, OCR, translation and embeddings, plus voice and image models. Search by task or hardware fit, resume downloads, verify every catalog part and repair missing files. Import your own GGUF or find models LM Studio, Ollama, Jan, GPT4All and the Hugging Face cache already downloaded. |
 | Hardware tuning | Detects CPU, RAM, GPU and real video memory, picks the engine and a starter model, and offers profiles: Maximum Performance, Balanced, Maximum Quality, Low Resource, Battery Saver, Custom. Leaves a core and video memory free; unloads idle models. |
 | Automatic routing | Classifies each request (chat, code, math, reasoning, vision, translation, research, long context) and picks the best installed model, learning from measured speed and your thumbs up/down. Manual choice is always available. |
-| Chat | Restorable text drafts, Ctrl+F in chat, Ctrl+K across history, quotes and independent branches (edit or regenerate without losing the old answer), attachments, pasted images, screenshots, voice input, read aloud, Incognito chats that are never saved, personas and a prompt library, Markdown export. |
+| Chat | Relevant earlier turns from the active branch, local arithmetic checks, restorable text drafts, Ctrl+F in chat, Ctrl+K across history, quotes and independent branches (edit or regenerate without losing the old answer), attachments, pasted images, screenshots, voice input, read aloud, Incognito chats that are never saved, personas and a prompt library, Markdown export. |
 | Agent | Reads and edits files, runs commands, searches the web and saves memory under a permission system: Read Only, Ask Before Acting, Workspace Access, Full Computer Access (confirmed in a native dialog), Custom. Every file change can be undone; Stop all ends everything. |
 | Research | Web search (DuckDuckGo, Wikipedia, your SearXNG or Brave Search) and a Deep Research mode that plans queries, reads sources and writes a cited report separating confirmed, single-source, conflicting and uncertain findings. |
 | Knowledge and memory | Index folders of documents and code for answers with citations (hybrid keyword + embedding search). Long-term memory you can view, edit, delete, export and import. Optional encryption at rest. |

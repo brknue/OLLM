@@ -4,6 +4,10 @@
 OLLM shows what it found on your computer and recommends a starter set. *Install starter set* downloads the engine, one chat model and a small embedding model; progress is shown in **Models**. You can chat as soon as the chat model is installed.
 
 ## Chatting
+
+Auto recognizes English, German and Turkish requests and uses the previous task for short follow-ups. For images, choose a local vision model or an image-capable online model explicitly. If a conversation grows too long, OLLM prioritizes recent exchanges and earlier turns matching the question on the current branch. Repeat important constraints when precision matters. For simple arithmetic, the app provides a checked result to the model. The model still writes the final answer.
+
+Starting Incognito from a chat with a draft or an attachment opens a separate private tab. Close that tab to return to the original draft. If a response ends unexpectedly, an incomplete label lets you know to use **Redo**.
 - Type in the box and press **Enter** (Shift+Enter for a new line). **Esc** stops an answer.
 - **Model menu:** *Auto* picks the best installed model for each request; the line above each answer shows which one and why. Pick a model to use it for the whole chat. Online models are marked *(online)*.
 - **Attach** files (text, code, images) with the clip, drag and drop, or paste images. **Screenshot** shares one still image of a screen or window you pick. **Microphone** records your voice and turns it into text on your computer (install *Voice input* in Models first).
@@ -37,7 +41,7 @@ Turn on **Deep research** and ask a question. OLLM plans searches, reads sources
 Say "remember that…" in agent mode, or add facts in **Knowledge & memory**. Everything is listed there to edit, delete, export or import. Turn memory off with one switch.
 
 ## Models
-**Models** shows your hardware, the performance profile, the engine and all models. *Verify* checks a file against its published checksum; *Benchmark* measures speed on your PC. *Import GGUF file* adds your own models; *Find models from other apps* reuses files from LM Studio, Ollama, Jan, GPT4All or the Hugging Face cache without copying them.
+**Models** shows your hardware, the performance profile, the engine and all models. Press **Ctrl+F** or **Cmd+F** and search for a model name, task or license. Try `vision fits` or `installed`. Escape clears the filter. *Verify* checks all parts of a catalog model, including its vision file. For a missing part, select *Repair* in the library. Verified files are reused. If a download stalls for two minutes, check your connection and resume to keep the progress already saved. *Benchmark* measures speed on your PC. *Import GGUF file* adds your own models; *Find models from other apps* reuses files from LM Studio, Ollama, Jan, GPT4All or the Hugging Face cache without copying them.
 
 
 **Quick setup** (top of Models) downloads everything recommended for your PC in one go. Choose a level: *Ultra low* (smallest), *Low*, *Mid*, *High*, *Ultra high* or *Maximum usage* (everything that fits, including video, music and 3D). Each level shows its chat model, every item and the total size before anything downloads; items you already have are skipped, and *Stop after this item* pauses the queue.

@@ -71,7 +71,18 @@
     .then(function (r) { return r.ok ? r.json() : []; })
     .then(function (rels) {
       rels = rels.filter(function (r) { return !r.draft; });
-      var stable = rels.filter(function (r) { return !r.prerelease; });
+      // A stale release response must not downgrade the working links shipped with the page.
+      function compareVersions(a, b) {
+        const numbers = tag => tag.replace(/^(android-)?v/, '').split('.').map(Number);
+        const x = numbers(a), y = numbers(b);
+        return (x[0] - y[0]) || (x[1] - y[1]) || (x[2] - y[2]);
+      }
+      var stable = rels.filter(r => {
+        if (r.prerelease || !/^(?:android-)?v\d+\.\d+\.\d+$/.test(r.tag_name)) return false;
+        const link = /^android-/.test(r.tag_name) ? document.getElementById('apk') : dl;
+        const current = link?.href.match(/\/download\/((?:android-)?v\d+\.\d+\.\d+)\//);
+        return !current || compareVersions(r.tag_name, current[1]) >= 0;
+      }).sort((a,b) => compareVersions(b.tag_name,a.tag_name));
       // The newest Android release must never replace a desktop installer.
       var latest = stable.find(function (r) { return /^v\d/.test(r.tag_name) && r.assets?.some(a => /^OLLM-Setup-.*\.exe$/.test(a.name)); });
       var mobile = stable.find(r => /^android-v\d/.test(r.tag_name) && r.assets?.some(a => /^OLLM-Android-.*\.apk$/.test(a.name)));
@@ -82,7 +93,7 @@
         document.getElementById('apk-version').textContent = mobile.tag_name.replace(/^android-v/, '');
         document.getElementById('apk-size').textContent = Math.ceil(file.size / 1000000) + ' MB APK';
         var sums = mobile.assets.find(a => a.name === 'SHA256SUMS.txt');
-        document.getElementById('apk-sha').href = sums ? sums.browser_download_url : mobile.html_url;
+        if (sums || mobile.html_url) document.getElementById('apk-sha').href = sums?.browser_download_url || mobile.html_url;
       }
       if (latest && dl) {
         var exe = (latest.assets || []).filter(function (a) { return /^OLLM-Setup-.*\.exe$/.test(a.name); })[0];
@@ -96,7 +107,7 @@
           }
           dl.textContent = 'Download OLLM ' + latest.tag_name.replace(/^v/, '') + ' for Windows';
           const sums = latest.assets.find(a => a.name === 'SHA256SUMS.txt');
-          if (sums) document.getElementById('desktop-sha').href = sums.browser_download_url;
+          if (sums || latest.html_url) document.getElementById('desktop-sha').href = sums?.browser_download_url || latest.html_url;
         }
         // Keep the working, versioned fallback for any missing platform.
         for (const [id, pattern] of [['mac', /-arm64\.dmg$/i], ['linux', /-x86_64\.AppImage$/i]]) {
@@ -107,7 +118,7 @@
       }
       // What's new: the newest release that has real notes (small fix releases point to the bigger one before them).
       var newVer = document.getElementById('newver');
-      if (latest && notes) {
+      if (latest && notes && latest.body?.trim()) {
         notes.replaceChildren(renderNotes(latest.body));
         if (newVer) newVer.textContent = 'OLLM ' + latest.tag_name.replace(/^v/, '') + ', released ' + new Date(latest.published_at).toLocaleDateString() + '. Older versions are listed under All versions.';
       }
