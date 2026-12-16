@@ -5,24 +5,39 @@
 
 const { readJson, writeJson } = require('./store');
 
+// Word boundaries in JS miss letters such as Ü and ç. Match complete words in all three languages.
+const word = pattern => new RegExp('(?:^|[^\\p{L}\\p{N}_])(?:' + pattern + ')(?![\\p{L}\\p{N}_])', 'iu');
+const translate = word('translate|translation|übersetz(?:e|en|ung)?|çevir(?:i|ir misin|in|ebilir misin)?|tercüme|traduire|traducir');
+const readText = word('text (?:auslesen|erkennen|extrahieren)|lies den text|metni (?:oku|çıkar)|yazıyı oku');
+const language = word('in (?:english|german|french|spanish|italian|turkish|chinese|japanese)|auf (?:deutsch|englisch|türkisch)|türkçesi|almancası|ingilizcesi');
+const math = word('berechne[n]?|rechne|gleichung(?:en)?|wahrscheinlichkeit|ableitung|mathematik|hesapla|denklem(?:i|leri)?|türev|olasılık|matematik');
+const coding = word('fehler beheben|programmiere[n]?|quellcode|hata ayıkla(?:ma)?|kod yaz|kodu düzelt|debug(?:ging)?|write code');
+const research = word('heute|aktuell(?:e|en|er|es)?|neueste[n]?|quellen?|recherchiere|bugün|güncel|kaynaklar?|araştır|son haberler');
+const reason = word('warum|wieso|analysiere[n]?|schritt für schritt|vor- und nachteile|neden|niçin|adım adım|analiz et');
+const followUp = /^(?:and |what about|why\??$|explain (?:that|it)|try again|continue|more details|shorter|make it|fix (?:it|that)|weiter|nochmal|kürzer|und |mach (?:das|es)|devam|peki |tekrar|daha kısa|bunu )/iu;
 const RULES = [
+  { task: 'ocr', test: (t,a) => a.images > 0 && readText.test(t) },
   { task: 'ocr', test: (t, a) => a.images > 0 && /\b(ocr|extract (the |all )?text|read (the |this )?(text|document|receipt|invoice|scan|page)|transcribe (this|the) (image|document|scan|page)|digiti[sz]e|text from (this|the) (image|picture|scan))\b/i.test(t) },
   { task: 'vision', test: (t, a) => a.images > 0 },
+  { task: 'translation', test: (t) => translate.test(t) },
   { task: 'sql', test: (t) => /\b(text[- ]to[- ]sql|write (a |an |the )?(sql|query)|sql (query|statement)|(postgres|mysql|sqlite|sql server|bigquery|snowflake) query|select\s+[\w*,\s]+\s+from\s+\w+|query (the|my|this) (database|table|db))\b/i.test(t) },
   { task: 'cad', test: (t) => /\b(cad|cadquery|build123d|openscad|3d[- ]print(ed|able)?|stl file|step file|parametric (part|model|design)|mechanical (part|design)|(design|model) (a|an) (bracket|gear|enclosure|mount|hinge|flange))\b/i.test(t) },
-  { task: 'code', test: (t) => /```|\b(function|class|def|const|let|var|import|return|async|await|public static)\b|[{};]\s*$|\.(js|ts|py|rs|go|java|cs|cpp|c|rb|php|html|css|sql|sh|ps1)\b|\b(bug|stack ?trace|exception|compile|refactor|regex|unit test|api endpoint|typescript|javascript|python|rust|golang|java|c\+\+|c#|react|node\.?js|sql|powershell|bash|dockerfile|git)\b/im.test(t) },
-  { task: 'math', test: (t) => /\b(solve|integral|derivative|equation|prove|theorem|matrix|probability|calculate|compute)\b|[0-9]\s*[\^*/+=-]\s*[0-9x(]|∫|√|∑/i.test(t) },
-  { task: 'translation', test: (t) => /\b(translate|translation|übersetze|traduire|traducir|in (english|german|french|spanish|italian|turkish|chinese|japanese))\b/i.test(t) },
-  { task: 'research', test: (t) => /\b(research|sources?|cite|citations?|latest|news|today|current(ly)?|compare .* (prices|reviews))\b/i.test(t) },
-  { task: 'reasoning', test: (t) => /\b(why|plan|strategy|step by step|analy[sz]e|trade-?offs?|pros and cons|decide|evaluate|reason)\b/i.test(t) },
+  { task: 'code', test: (t) => /```|\b(function\s+\w+\s*\(|def\s+\w+\s*\(|class\s+\w+\s*[:{(]|(?:let|var|const)\s+[\w$]+\s*(?:=|:)|import\s+[\w.*{}, ]+\s+from\s+|public static)|[{}]\s*$|\.(js|ts|py|rs|go|java|cs|cpp|c|rb|php|html|css|sql|sh|ps1)\b|\b(bug|stack ?trace|exception|compile|refactor|regex|unit test|api endpoint|typescript|javascript|python|rust|golang|java|c\+\+|c#|react|node\.?js|sql|powershell|bash|dockerfile|git)\b/im.test(t) || coding.test(t) },
+  { task: 'math', test: (t) => /\b(solve|integral|derivative|equation|prove|theorem|matrix|probability|calculate|compute)\b|[0-9]\s*[\^*/+=-]\s*[0-9x(]|∫|√|∑|\d\s*[×÷−]\s*\d/i.test(t) || math.test(t) },
+  { task: 'translation', test: (t) => language.test(t) },
+  { task: 'research', test: (t) => /\b(research|sources?|cite|citations?|latest|news|today|current(ly)?|compare .* (prices|reviews))\b/i.test(t) || research.test(t) },
+  { task: 'reasoning', test: (t) => /\b(why|plan|strategy|step by step|analy[sz]e|trade-?offs?|pros and cons|decide|evaluate|reason)\b/i.test(t) || reason.test(t) },
 ];
 
 function classify(text, attachments = {}) {
-  const t = String(text || '');
+  const t = String(text || '').normalize('NFKC').toLowerCase().replace(/i\u0307/g, 'i').trim();
   const a = { images: attachments.images || 0, files: attachments.files || 0 };
   let task = 'chat';
   for (const r of RULES) if (r.test(t, a)) { task = r.task; break; }
   if (task === 'chat' && t.length > 12000) task = 'long-context';
+  if (task === 'chat' && t.length <= 120 && attachments.previousText && followUp.test(t)) {
+    task = classify(attachments.previousText).task;
+  }
   const words = t.split(/\s+/).filter(Boolean).length;
   const complex = words > 120 || a.files > 0 || /\b(detailed|in depth|thorough|comprehensive|architecture|design|implement|full)\b/i.test(t) || ['reasoning', 'math', 'code'].includes(task) && words > 25;
   return { task, complexity: complex ? 'complex' : 'simple' };
@@ -57,7 +72,7 @@ class Router {
       if (pool.length) break;
       want = FALLBACK[want];
     }
-    if (!pool.length) pool = task === 'vision' ? [] : usable;
+    if (!pool.length) pool = ['vision', 'ocr'].includes(task) ? [] : usable;
     if (!pool.length) return null;
     const score = (m) => {
       const s = this.stats[m.id] || {};

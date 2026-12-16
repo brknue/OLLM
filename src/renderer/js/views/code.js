@@ -113,8 +113,17 @@ export function create(tab, app) {
   async function save() {
     const f = s.active;
     if (!f || !view) return;
-    const r = await guard(() => api['ws:write'](f.path, view.state.doc.toString(), f.mtime));
-    if (r) { f.mtime = r.mtime; f.dirty = false; f.original = view.state.doc.toString(); renderFileTabs(); toast('Saved ' + base(f.path)); if (!gitPanel.hidden) refreshGit(); }
+    if (f.saving) return toast('A save is still in progress');
+    const written = view.state.doc.toString();
+    f.saving = true;
+    try {
+      const r = await guard(() => api['ws:write'](f.path, written, f.mtime));
+      if (!r) return;
+      f.mtime = r.mtime; f.original = written;
+      f.dirty = (s.active === f && view ? view.state : f.state).doc.toString() !== written;
+      renderFileTabs(); toast(f.dirty ? 'Newer edits still need saving' : 'Saved ' + base(f.path));
+      if (!gitPanel.hidden) refreshGit();
+    } finally { f.saving = false; }
   }
   async function newFile() {
     if (!s.root) return toast('Open a folder first', 'error');

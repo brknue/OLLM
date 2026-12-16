@@ -2,6 +2,19 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-16
+
+### Better answers
+- Auto understands more German and Turkish requests and uses the previous task for short follow-ups. Explicit translation requests take priority over code keywords. Text-only models no longer accept image requests silently.
+- Long chats keep relevant earlier exchanges from the active branch, including names and decisions. A failed summary can fall back to those exchanges. Simple arithmetic gets an exact local check.
+- Partial answers are marked as incomplete. Empty replies offer a retry. Tool requests with missing or malformed data are rejected.
+
+### Everyday use and recovery
+- Use Ctrl+F or Cmd+F in Models to filter by name, task, license, fits or installed. Escape restores the catalog.
+- Model downloads recover from interruptions and disk errors. Verify checks every catalog part and vision file. Repair restores missing files while reusing verified parts.
+- A damaged chat index can be rebuilt from intact chat files. Encryption stays required when the keychain is locked.
+- Incognito keeps normal drafts and attachments in their own tab. Tab closing, editor saves, model imports and file undo handle overlapping actions more reliably.
+
 ## [1.1.0] - 2026-12-16
 
 ### Keep your place

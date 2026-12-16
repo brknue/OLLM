@@ -52,9 +52,20 @@ class Models {
   _reg() { return readJson(this.regFile, {}); }
   _save(reg) { writeJson(this.regFile, reg); }
 
+  // Existing installs predate the per-file manifest. Reconstruct it only for the same catalog revision.
+  _files(m) {
+    if (m.source !== 'catalog') return [{ path: m.path, sha256: m.sha256 }];
+    if (m.files?.length) return m.files;
+    const c = this.catalogList.find(x => x.id === m.id && x.sha256 === m.sha256);
+    const files = c?.parts?.length ? c.parts.map(p => ({ path: path.join(path.dirname(m.path), path.basename(p.file)), sha256: p.sha256 }))
+      : [{ path: m.path, sha256: m.sha256 }];
+    if (m.mmproj) files.push({ path: m.mmproj, sha256: c?.mmprojSha256 });
+    return files;
+  }
+
   installed() {
     const reg = this._reg();
-    return Object.values(reg).map((m) => ({ ...m, missing: !fs.existsSync(m.path) || (m.mmproj && !fs.existsSync(m.mmproj)) }));
+    return Object.values(reg).map((m) => ({ ...m, missing: this._files(m).some(f => !fs.existsSync(f.path)) }));
   }
 
   get(id) { return this._reg()[id] || null; }
@@ -67,14 +78,23 @@ class Models {
     // Big models come as several GGUF files (model-00001-of-0000N.gguf …); llama.cpp loads the first and finds the rest.
     const files = m.parts && m.parts.length ? m.parts : [{ file: m.file, size: m.size, sha256: m.sha256 }];
     const need = files.reduce((a, f) => a + (f.size || 0), 0) + (m.mmprojSize || 0);
-    const st = await fs.promises.statfs(fs.existsSync(this.dir) ? this.dir : os.homedir());
-    const free = st.bavail * st.bsize;
-    if (need * 1.02 + 512 * 1024 * 1024 > free) throw new Error(`Not enough disk space: ${(need / 1e9).toFixed(1)} GB needed, ${(free / 1e9).toFixed(1)} GB free`);
     const folder = path.join(this.dir, id);
     const jobs = files.map((f, i) => ({ url: hfUrl(m.repo, f.file), dest: path.join(folder, path.basename(f.file)), sha256: f.sha256, size: f.size, label: m.name + (files.length > 1 ? ` (part ${i + 1} of ${files.length})` : '') }));
     if (m.mmproj) jobs.push({ url: hfUrl(m.repo, m.mmproj), dest: path.join(folder, path.basename(m.mmproj)), sha256: m.mmprojSha256, size: m.mmprojSize, label: m.name + ' (vision)' });
+    const pending = [];
+    let remaining = 0;
     for (const j of jobs) {
-      if (fs.existsSync(j.dest)) continue;
+      if (fs.existsSync(j.dest) && fs.statSync(j.dest).size === j.size && j.sha256 &&
+          (await hashFile(j.dest)).digest('hex') === j.sha256) continue;
+      const part = j.dest + '.part';
+      const offset = fs.existsSync(part) ? fs.statSync(part).size : 0;
+      remaining += offset <= j.size ? j.size - offset : j.size;
+      pending.push(j);
+    }
+    const st = await fs.promises.statfs(fs.existsSync(this.dir) ? this.dir : os.homedir());
+    const free = st.bavail * st.bsize;
+    if (remaining && remaining * 1.02 + 512 * 1024 * 1024 > free) throw new Error('Not enough disk space: ' + (remaining / 1e9).toFixed(1) + ' GB left to download, ' + (free / 1e9).toFixed(1) + ' GB free');
+    for (const j of pending) {
       const d = this.downloads.add({ id: 'model:' + id + ':' + path.basename(j.dest), ...j });
       await new Promise((resolve, reject) => {
         const onUpdate = (info) => { if (info.state === 'cancelled') { cleanup(); reject(new Error('Download cancelled')); } };
@@ -88,6 +108,7 @@ class Models {
     const reg = this._reg();
     reg[id] = {
       id, name: m.name, family: m.family, tasks: m.tasks, tier: m.tier, params: m.params, quant: m.quant, license: m.license, openSource: !!m.openSource,
+      files: jobs.map(j => ({ path: j.dest, sha256: j.sha256, size: j.size })),
       path: jobs[0].dest, mmproj: m.mmproj ? jobs[jobs.length - 1].dest : null, size: need, sha256: m.sha256, context: m.context, source: 'catalog', installedAt: new Date().toISOString(),
     };
     this._save(reg);
@@ -184,12 +205,20 @@ class Models {
   async verify(id) {
     const m = this.get(id);
     if (!m) throw new Error('Not installed');
-    if (!fs.existsSync(m.path)) return { ok: false, reason: 'File is missing' };
+    const files = this._files(m);
+    for (const f of files) {
+      if (!fs.existsSync(f.path)) return { ok: false, reason: 'Missing ' + path.basename(f.path) + '. Install again to repair.' };
+      if (f.size && fs.statSync(f.path).size !== f.size) return { ok: false, reason: 'Incomplete ' + path.basename(f.path) };
+    }
     const meta = (() => { try { return readMeta(m.path); } catch (e) { return { error: e.message }; } })();
     if (meta.error) return { ok: false, reason: 'Header unreadable: ' + meta.error };
-    if (!m.sha256) return { ok: true, reason: 'Header is valid (no published checksum for imported files)' };
-    const digest = (await hashFile(m.path)).digest('hex');
-    return digest === m.sha256 ? { ok: true, reason: 'Checksum matches' } : { ok: false, reason: 'Checksum mismatch: the file is corrupted. Remove and download it again.' };
+    let checked = 0;
+    for (const f of files) {
+      if (!f.sha256) continue;
+      if ((await hashFile(f.path)).digest('hex') !== f.sha256) return { ok: false, reason: 'Checksum mismatch for ' + path.basename(f.path) + '. Remove and download the model again.' };
+      checked++;
+    }
+    return { ok: true, reason: checked === files.length ? 'All ' + checked + ' file checksums match' : 'Header is valid. Checksums available for ' + checked + ' of ' + files.length + ' files.' };
   }
 
   // Finds GGUF files other local AI apps already downloaded, so they needn't be downloaded twice.

@@ -299,7 +299,7 @@ function registerIpc() {
   };
   handle('chat:fork', (id, messageId) => chats.fork(str(id, 40), str(messageId, 40)));
   handle('chat:delete', (id) => { requireIdle(id); chats.remove(str(id, 40)); return true; });
-  handle('chat:update', (id, patch) => chats.update(str(id, 40), patch || {}));
+  handle('chat:update', (id, patch) => { requireIdle(id); return chats.update(str(id, 40), patch || {}); });
   handle('chat:search', (q) => chats.search(str(q, 500)));
   handle('chat:export', async (id) => {
     const md = chats.exportMarkdown(str(id, 40));

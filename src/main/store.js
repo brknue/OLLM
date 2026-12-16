@@ -16,6 +16,7 @@ function readJson(file, fallback) {
   try {
     return JSON.parse(fs.readFileSync(file, 'utf8'));
   } catch (e) {
+    if (e.code && e.code !== 'ENOENT') throw e;
     if (e.code !== 'ENOENT' && fs.existsSync(file)) {
       // Keep the unreadable file for inspection instead of silently overwriting it later.
       try { fs.renameSync(file, file + '.corrupt-' + Date.now()); } catch { /* ignore */ }
@@ -25,10 +26,19 @@ function readJson(file, fallback) {
 }
 
 function writeJson(file, data) {
+  atomicWrite(file, JSON.stringify(data, null, 1));
+}
+
+function atomicWrite(file, contents) {
   ensureDir(path.dirname(file));
   const tmp = file + '.' + crypto.randomBytes(4).toString('hex') + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(data, null, 1));
-  fs.renameSync(tmp, file);
+  try {
+    fs.writeFileSync(tmp, contents, { flag: 'wx', mode: 0o600 });
+    fs.renameSync(tmp, file);
+  } catch (e) {
+    if (e.code !== 'EEXIST') { try { fs.rmSync(tmp, { force: true }); } catch { /* report original failure */ } }
+    throw e;
+  }
 }
 
 // Patterns for values that must never be written to logs or shown in error messages.
@@ -84,7 +94,9 @@ const vault = { safe: null, enabled: () => false };
 function configureVault(safeStorage, enabledFn) { vault.safe = safeStorage; vault.enabled = enabledFn; }
 function readSecure(file, fallback) {
   let raw;
-  try { raw = fs.readFileSync(file, 'utf8'); } catch { return typeof fallback === 'function' ? fallback() : fallback; }
+  try { raw = fs.readFileSync(file, 'utf8'); } catch (e) {
+    if (e.code !== 'ENOENT') throw e;
+    return typeof fallback === 'function' ? fallback() : fallback; }
   if (raw.startsWith(ENC)) {
     // Never fall back to empty data here: a later save would overwrite the encrypted file.
     if (!vault.safe) throw new Error('Encrypted data cannot be opened yet');
@@ -99,11 +111,9 @@ function readSecure(file, fallback) {
 }
 function writeSecure(file, data) {
   const json = JSON.stringify(data);
-  const useEnc = vault.enabled() && vault.safe && vault.safe.isEncryptionAvailable();
-  ensureDir(path.dirname(file));
-  const tmp = file + '.' + crypto.randomBytes(4).toString('hex') + '.tmp';
-  fs.writeFileSync(tmp, useEnc ? ENC + vault.safe.encryptString(json).toString('base64') : json);
-  fs.renameSync(tmp, file);
+  const useEnc = vault.enabled();
+  if (useEnc && !vault.safe?.isEncryptionAvailable()) throw new Error('Encryption is unavailable. Unlock the system keychain and try saving again.');
+  atomicWrite(file, useEnc ? ENC + vault.safe.encryptString(json).toString('base64') : json);
 }
 
 module.exports = { ensureDir, readJson, writeJson, redact, ActivityLog, configureVault, readSecure, writeSecure };

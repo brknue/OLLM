@@ -26,7 +26,14 @@ export function create(tab, app) {
   const modelSel = h('select', { 'aria-label': 'Model', title: 'Model: Auto picks the best installed model for each request' });
   const kbSel = h('select', { 'aria-label': 'Knowledge base', title: 'Answer from your documents' });
   const personaSel = h('select', { 'aria-label': 'Persona', title: 'Personality / system prompt' });
-  const chip = (label, key, title) => { const b = h('button.chip' + (s[key] ? '.on' : ''), { type: 'button', title, 'aria-pressed': String(!!s[key]), onclick: () => { if (key === 'isPrivate' && (s.runId || loading)) { toast('Wait for the chat or stop the answer first.'); return; } s[key] = !s[key]; b.classList.toggle('on', s[key]); b.setAttribute('aria-pressed', String(s[key])); if (s[key] && ['agent', 'research', 'team'].includes(key)) for (const [k, c] of [['agent', agentChip], ['research', researchChip], ['team', teamChip]]) if (k !== key) { s[k] = false; c.classList.remove('on'); c.setAttribute('aria-pressed', 'false'); } if (key === 'isPrivate') onPrivate(); } }, label); return b; };
+  const chip = (label, key, title) => { const b = h('button.chip' + (s[key] ? '.on' : ''), { type: 'button', title, 'aria-pressed': String(!!s[key]), onclick: () => { if (key === 'isPrivate' && (s.runId || loading)) { toast('Wait for the chat or stop the answer first.'); return; }
+    if (key === 'isPrivate' && !s.isPrivate && (s.convId || textarea.value || s.attachments.length || s.thread.length)) {
+      stopTalk(); stopReading();
+      app.open('chat', { isPrivate: true, model: s.model.startsWith('local:') ? s.model : 'auto' });
+      toast('Incognito opened in a new tab. Your chat and draft are still in the previous tab.');
+      return;
+    }
+    s[key] = !s[key]; b.classList.toggle('on', s[key]); b.setAttribute('aria-pressed', String(s[key])); if (s[key] && ['agent', 'research', 'team'].includes(key)) for (const [k, c] of [['agent', agentChip], ['research', researchChip], ['team', teamChip]]) if (k !== key) { s[k] = false; c.classList.remove('on'); c.setAttribute('aria-pressed', 'false'); } if (key === 'isPrivate') onPrivate(); } }, label); return b; };
   const agentChip = chip('Agent', 'agent', 'Let the AI use tools: files, commands and the web, under your permission settings');
   const researchChip = chip('Deep research', 'research', 'Search the web in several steps and write a cited report');
   const privateChip = chip('Incognito', 'isPrivate', 'Incognito: nothing is saved on this PC (no history, logs, memory or undo copies) and only local models are used. Forgotten when you close the tab or OLLM, when the PC restarts or crashes, and after 32 hours without use.');
@@ -61,17 +68,24 @@ export function create(tab, app) {
       if (!p.enabled || !(p.models || []).length) continue;
       modelSel.append(h('optgroup', { label: 'Online: ' + id }, p.models.map((m) => h('option', { value: id + ':' + m }, m + ' (online)'))));
     }
-    modelSel.value = [...modelSel.options].some((o) => o.value === s.model) ? s.model : 'auto';
+    if (s.isPrivate && s.model !== 'auto' && !s.model.startsWith('local:')) s.model = 'auto';
+    if (![...modelSel.options].some(o => o.value === s.model)) {
+      modelSel.append(h('option', { value:s.model, disabled:true }, 'Unavailable · ' + s.model.split(':').slice(1).join(':')));
+    }
+    modelSel.value = s.model;
     kbSel.replaceChildren(h('option', { value: '' }, 'No documents'), ...kbs.map((k) => h('option', { value: k.id }, k.name)));
     kbSel.value = s.knowledgeId; kbSel.hidden = !kbs.length;
     personaSel.replaceChildren(h('option', { value: '' }, 'Default'), ...(settings.personas || []).map((p) => h('option', { value: p.name }, p.name)));
     personaSel.value = s.persona; personaSel.hidden = !(settings.personas || []).length;
   }
-  modelSel.addEventListener('change', () => { s.model = modelSel.value; if (!s.model.startsWith('local:') && s.model !== 'auto') toast('This model is online: your messages and attachments in this chat will be sent to that provider.'); app.saveSession(); });
+  modelSel.addEventListener('change', () => { if (s.isPrivate && modelSel.value !== 'auto' && !modelSel.value.startsWith('local:')) {
+    modelSel.value = s.model; toast('Incognito only uses local models.'); return;
+  } s.model = modelSel.value; if (!s.model.startsWith('local:') && s.model !== 'auto') toast('This model is online: your messages and attachments in this chat will be sent to that provider.'); app.saveSession(); });
   kbSel.addEventListener('change', () => { s.knowledgeId = kbSel.value; app.saveSession(); });
   personaSel.addEventListener('change', () => { s.persona = personaSel.value; app.saveSession(); });
   function onPrivate() {
     revision++;
+    stopTalk(); stopReading();
     if (s.isPrivate) tab.state.convId = null;
     if (s.isPrivate && s.convId) { toast('Incognito starts a new chat'); s.convId = null; s.thread = []; messages.replaceChildren(); showHome(); }
     else if (!s.isPrivate) wipeIncognito('Incognito chat deleted'); // leaving Incognito forgets it
@@ -111,7 +125,8 @@ export function create(tab, app) {
     for (const tc of m.toolCalls || []) wrap.append(toolBlock(tc.name, tc.arguments, m._results && m._results[tc.id], tc.id));
     const st = m.stats || {};
     const meta = [st.tps ? st.tps + ' tok/s' : null, st.usage ? `${st.usage.input || 0} in / ${st.usage.output || 0} out tokens` : null, Number.isFinite(st.cost) && st.cost !== null ? '$' + st.cost.toFixed(4) : null].filter(Boolean).join(' · ');
-    if (m.stopped) wrap.append(h('p.muted.small', 'Stopped by you. This is what the model wrote' + (m.reasoning ? ' and thought (open Reasoning)' : '') + ' up to then.'));
+    if (m.interrupted) wrap.append(h('p.muted.small', { role: 'status' }, 'Connection interrupted. This answer is incomplete. Use Redo to try again.'));
+    else if (m.stopped) wrap.append(h('p.muted.small', 'Stopped by you. This is what the model wrote' + (m.reasoning ? ' and thought (open Reasoning)' : '') + ' up to then.'));
     if (!m.toolCalls || m.content || m.stopped) wrap.append(h('div.msg-meta', branchNav(m, siblings), meta ? h('span', meta) : null, h('span.msg-actions',
       iconBtn('copy', 'Copy', () => { navigator.clipboard.writeText(m.content || ''); toast('Copied'); }),
       readBtn(m.content),
@@ -433,7 +448,7 @@ export function create(tab, app) {
         live = null;
         const footer = h('div');
         if (ev.note) footer.append(h('p.muted', ev.note));
-        if (ev.undoRun) footer.append(h('div.row', h('span.muted.small', 'The agent changed files.'), btn('Undo these changes', async (e) => { const n = await guard(() => api['agent:undo'](ev.undoRun)); if (n !== undefined) { toast('Restored ' + n + ' file changes'); e.currentTarget.disabled = true; } }, { small: true, icon: 'undo' })));
+        if (ev.undoRun) footer.append(h('div.row', h('span.muted.small', 'The agent changed files.'), btn('Undo these changes', async (e) => { const button = e.currentTarget; button.disabled = true; const n = await guard(() => api['agent:undo'](ev.undoRun)); if (n != null) toast('Restored ' + n + ' file changes'); else button.disabled = false; }, { small: true, icon: 'undo' })));
         if (footer.childElementCount) messages.append(footer);
         if (s.convId && !s.isPrivate) {
           const token = revision;

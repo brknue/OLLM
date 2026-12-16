@@ -68,7 +68,10 @@ module.exports = async ({ win, models, settings, DATA, engine }) => {
     key(global, 'Enter');
     await wait(() => [...document.querySelectorAll('.msg.found')].some(x => x.innerText.includes('Answer 53')), 'history hit');
     if (field().value !== 'draft to restore') throw Error('lost draft');
-    const priv = app.open('chat', {isPrivate:true});
+    const normal = app.tabs.find(t => t.id === app.active);
+    [...normal.view.el.querySelectorAll('button.chip')].find(b => b.textContent === 'Incognito').click();
+    const priv = app.tabs.find(t => t.id === app.active);
+    if (!priv.view.incognito() || field().value !== '') throw Error('Normal draft crossed into Incognito');
     type(field(), 'secret-canary');
     app.saveSession();
     await new Promise(resolve => setTimeout(resolve, 800));
@@ -128,6 +131,30 @@ module.exports = async ({ win, models, settings, DATA, engine }) => {
     const turn = chats.thread(chats.get(answer.id)).at(-1);
     assert.equal(turn.role, 'assistant');
     assert.match(turn.content, /\b5\b|five/i);
+    // A real model must recover a fact when one intervening answer cannot fit its context.
+    const recall = chats.create({title:'Offline recall'});
+    chats.append(recall,{role:'user',content:'The observatory project is named ORCHID.'});
+    chats.append(recall,{role:'assistant',content:'Understood.'});
+    chats.append(recall,{role:'user',content:'Describe a long walk.'});
+    chats.append(recall,{role:'assistant',content:'A green field, then a tree. '.repeat(4500)});
+    chats.save(recall);
+    await js(async (id, model) => {
+      const app = window.__ollmApp;
+      const tab = app.open('chat', { convId:id, model:'local:' + model });
+      for (let i=0; i<200 && tab.view.el.querySelectorAll('.msg').length < 4; i++) await new Promise(resolve => setTimeout(resolve,50));
+      if (tab.view.el.querySelectorAll('.msg').length < 4) throw Error('Failed to restore long chat');
+      tab.view.setPrompt('What is the observatory project named? Reply with the single name only.');
+      tab.view.el.querySelector('.send').click();
+      for (let i=0; i<1800; i++) {
+        await new Promise(resolve => setTimeout(resolve,100));
+        if (!app.running.has(tab.id)) return;
+      }
+      throw Error('Recall timed out');
+    }, recall.id, model);
+    const last = chats.thread(chats.get(recall.id)).at(-1);
+    assert.equal(last.role,'assistant');
+    assert.match(last.content.slice(0,200),/\borchid\b/i);
+    console.log('OLLM_RECALL_OK', process.platform, process.arch);
     console.log('OLLM_LOCAL_OK', process.platform, process.arch);
   } finally { await engine.stopAll(); }
 };

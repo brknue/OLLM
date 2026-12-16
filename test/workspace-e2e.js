@@ -35,6 +35,31 @@ module.exports = async ({ win, settings }) => {
           const root = tab.view.el;
           for (let i=0; i<100 && !root.querySelector('button, input, textarea, select, canvas, webview, .xterm, h1, h2, h3'); i++) await sleep(60);
           await sleep(450);
+          if (name === 'models') {
+            for (let i=0; i<100 && !root.querySelector('[aria-label="Find models"]'); i++) await sleep(60);
+            root.dispatchEvent(new KeyboardEvent('keydown', { bubbles:true, key:'f', ctrlKey:true, cancelable:true }));
+            const finder = root.querySelector('[aria-label="Find models"]');
+            if (!finder || document.activeElement !== finder) throw Error('Model finder shortcut failed');
+            const matches = text => {
+              finder.value = text; finder.dispatchEvent(new Event('input',{bubbles:true}));
+              return [...finder.closest('.card').querySelectorAll('.list-item')].filter(el => !el.hidden);
+            };
+            const total = matches('').length;
+            if (!total || !matches('qwen').length || matches('zz-nonexistent-98').length) throw Error('Model filtering failed');
+            finder.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,key:'Escape',cancelable:true}));
+            if (finder.value || matches('').length !== total) throw Error('Model list did not reset');
+          }
+          if (name === 'chat') {
+            const input = root.querySelector('textarea');
+            input.value = 'draft before private'; input.dispatchEvent(new Event('input', {bubbles:true}));
+            [...root.querySelectorAll('button.chip')].find(b => b.innerText === 'Incognito').click();
+            const p = app.tabs.find(t => t.id === app.active);
+            if (!p?.view.incognito() || p.view.el.querySelector('textarea').value) throw Error('Leaked draft');
+            await app.closeTab(p.id);
+            app.activate(tab.id);
+            if (input.value !== 'draft before private') throw Error('Lost original draft');
+            input.value = ''; input.dispatchEvent(new Event('input', {bubbles:true}));
+          }
           const bounds = root.getBoundingClientRect();
           const usable = !!root.querySelector('button, input, textarea, select, canvas, webview, .xterm, h1, h2, h3');
           const overflow = document.documentElement.scrollWidth - innerWidth;

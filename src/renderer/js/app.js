@@ -92,10 +92,14 @@ function activate(id) {
 }
 
 async function closeTab(id) {
-  const i = app.tabs.findIndex((t) => t.id === id);
+  const tab = app.tabs.find(t => t.id === id);
+  if (!tab || tab.closing) return;
+  tab.closing = true;
+  try {
+    if (tab.view.canClose && !(await tab.view.canClose())) return;
+  } finally { tab.closing = false; }
+  const i = app.tabs.indexOf(tab);
   if (i < 0) return;
-  const tab = app.tabs[i];
-  if (tab.view.canClose && !(await tab.view.canClose())) return;
   if (tab.view.dispose) tab.view.dispose();
   tab.view.el.remove();
   app.tabs.splice(i, 1);
@@ -110,7 +114,8 @@ async function closeTab(id) {
 }
 
 function restoreClosed() { const c = app.closed.pop(); if (c) open(c.type, c.state, { title: c.title }); }
-function duplicate(id) { const t = app.tabs.find((x) => x.id === id); if (t && !VIEWS[t.type].single) open(t.type, t.view.state ? t.view.state() : t.state, { after: id, title: t.title }); }
+function duplicate(id) { const t = app.tabs.find((x) => x.id === id); if (t?.view.incognito?.()) return open('chat', { isPrivate: true }, { after: id });
+  if (t && !VIEWS[t.type].single) open(t.type, t.view.state ? t.view.state() : t.state, { after: id, title: t.title }); }
 function setTitle(tab, title) { tab.title = String(title || VIEWS[tab.type].title).slice(0, 80); renderTabs(); saveSession(); }
 
 function renderPanes() {
@@ -186,12 +191,12 @@ function newTabMenu(e) {
 function tabMenu(t, e) {
   popMenu(e, [
     { label: t.pinned ? 'Unpin' : 'Pin', icon: 'pin', run: () => { t.pinned = !t.pinned; renderTabs(); saveSession(); } },
-    VIEWS[t.type].single ? null : { label: 'Duplicate', icon: 'copy', run: () => duplicate(t.id) },
+    VIEWS[t.type].single || t.view.incognito?.() ? null : { label: 'Duplicate', icon: 'copy', run: () => duplicate(t.id) },
     t.id !== app.active ? { label: 'Open in split view', icon: 'split', run: () => { app.split = t.id; renderPanes(); renderTabs(); } } : null,
     app.split ? { label: 'Close split view', icon: 'sidebar', run: () => { app.split = null; renderPanes(); renderTabs(); } } : null,
     '-',
     { label: 'Close', icon: 'x', key: 'Ctrl+W', run: () => closeTab(t.id) },
-    { label: 'Close other tabs', run: () => app.tabs.filter((x) => x.id !== t.id && !x.pinned).forEach((x) => closeTab(x.id)) },
+    { label: 'Close other tabs', run: async () => { for (const x of [...app.tabs]) if (x.id !== t.id && !x.pinned) await closeTab(x.id); } },
     { label: 'Reopen closed tab', icon: 'undo', key: 'Ctrl+Shift+T', run: restoreClosed },
   ]);
 }
@@ -303,7 +308,7 @@ const DEFAULT_KEYS = {
   incognito: 'Ctrl+Shift+N', browserTab: 'Ctrl+Shift+B', focusInput: 'Ctrl+L', copyLast: 'Ctrl+Shift+C', redoLast: 'Ctrl+Shift+R', readLast: 'Ctrl+Shift+S',
   workflows: 'Ctrl+Shift+W', aiTools: 'Ctrl+Shift+A', knowledge: 'Ctrl+Shift+K', zoomIn: 'Ctrl+=', zoomOut: 'Ctrl+-', zoomReset: 'Ctrl+0', fullscreen: 'F11', help: 'Ctrl+/',
 };
-export const SHORTCUT_LABELS = { newTab: 'New chat tab', closeTab: 'Close tab', reopenTab: 'Reopen closed tab', nextTab: 'Next tab', prevTab: 'Previous tab', search: 'Search', findChat: 'Find in current chat', sidebar: 'Toggle sidebar', settings: 'Settings', terminal: 'New terminal', split: 'Toggle split view', stop: 'Emergency stop', models: 'Models', panic: 'Panic',
+export const SHORTCUT_LABELS = { newTab: 'New chat tab', closeTab: 'Close tab', reopenTab: 'Reopen closed tab', nextTab: 'Next tab', prevTab: 'Previous tab', search: 'Search', findChat: 'Find in chat or model library', sidebar: 'Toggle sidebar', settings: 'Settings', terminal: 'New terminal', split: 'Toggle split view', stop: 'Emergency stop', models: 'Models', panic: 'Panic',
   incognito: 'New Incognito chat', browserTab: 'New browser tab', focusInput: 'Go to the message box or address bar', copyLast: 'Copy the last answer', redoLast: 'Redo the last answer', readLast: 'Read the last answer aloud (again to stop)',
   workflows: 'Workflows', aiTools: 'AI tools', knowledge: 'Knowledge and memory', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomReset: 'Reset zoom', fullscreen: 'Full screen', help: 'Show keyboard shortcuts' };
 export function shortcuts() { return { ...DEFAULT_KEYS, ...((app.settings && app.settings.shortcuts) || {}) }; }
@@ -331,7 +336,9 @@ function shortcutHelp() {
 function cycle(d) { const i = app.tabs.findIndex((t) => t.id === app.active); const n = app.tabs[(i + d + app.tabs.length) % app.tabs.length]; if (n) activate(n.id); }
 function toggleSidebar() { document.body.classList.toggle('no-sidebar'); localStorage.setItem('sidebar', document.body.classList.contains('no-sidebar') ? 'off' : 'on'); }
 document.addEventListener('keydown', (e) => {
+  if (e.isComposing || e.defaultPrevented) return;
   const combo = comboOf(e);
+  if (document.querySelector('dialog[open]') && combo.toLowerCase() !== shortcuts().panic?.toLowerCase()) return;
   const inTerminal = !!(e.target && e.target.closest && e.target.closest('.xterm'));
   // Ctrl+1..8 go to that tab, Ctrl+9 to the last one.
   if (/^Ctrl\+[1-9]$/.test(combo) && app.tabs.length) { e.preventDefault(); const n = Number(combo.slice(-1)); const t = n === 9 ? app.tabs[app.tabs.length - 1] : app.tabs[n - 1]; if (t) activate(t.id); return; }

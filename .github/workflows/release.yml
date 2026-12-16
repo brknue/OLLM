@@ -61,6 +61,18 @@ jobs:
           fi
           grep -a 'OLLM_HISTORY_OK' "$RUNNER_TEMP/desktop.log"
           grep -a 'OLLM_LOCAL_OK' "$RUNNER_TEMP/desktop.log"
+          grep -a 'OLLM_RECALL_OK' "$RUNNER_TEMP/desktop.log"
+      - name: Check workspace, private drafts and the model finder before packaging
+        shell: bash
+        env: { OLLM_E2E: test/workspace-e2e.js }
+        run: |
+          set -euo pipefail
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run -a ./node_modules/.bin/electron . --no-sandbox 2>&1 | tee "$RUNNER_TEMP/workspace.log"
+          else
+            ./node_modules/.bin/electron . 2>&1 | tee "$RUNNER_TEMP/workspace.log"
+          fi
+          grep -a 'WORKSPACE_OK' "$RUNNER_TEMP/workspace.log"
       - run: npm run ${{ matrix.dist }}
       - name: Self-test the packaged app
         shell: bash

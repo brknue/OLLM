@@ -52,23 +52,43 @@ class KeyStore {
 async function readSSE(body, onEvent, signal) {
   const decoder = new TextDecoder();
   let buf = '', event = 'message', data = [];
-  for await (const chunk of body) {
-    if (signal && signal.aborted) break;
-    buf += decoder.decode(chunk, { stream: true });
-    let i;
-    while ((i = buf.indexOf('\n')) >= 0) {
-      const line = buf.slice(0, i).replace(/\r$/, '');
-      buf = buf.slice(i + 1);
-      if (line === '') { if (data.length) onEvent(event, data.join('\n')); event = 'message'; data = []; continue; }
-      if (line.startsWith(':')) continue;
-      const c = line.indexOf(':');
-      const field = c < 0 ? line : line.slice(0, c);
-      const value = c < 0 ? '' : line.slice(c + 1).replace(/^ /, '');
-      if (field === 'event') event = value;
-      else if (field === 'data') data.push(value);
+  function line(s) {
+    if (!s) {
+      if (data.length) onEvent(event, data.join('\n'));
+      event = 'message'; data = []; return;
     }
+    if (s.startsWith(':')) return;
+    const c = s.indexOf(':');
+    const field = c < 0 ? s : s.slice(0, c);
+    const value = c < 0 ? '' : s.slice(c + 1).replace(/^ /, '');
+    if (field === 'event') event = value;
+    else if (field === 'data') data.push(value);
   }
-  if (data.length) onEvent(event, data.join('\n'));
+  for await (const chunk of body) {
+    signal?.throwIfAborted();
+    buf += decoder.decode(chunk, { stream: true });
+    // CRLF can straddle two chunks. Keep a trailing CR for the next chunk.
+    const tail = buf.endsWith('\r');
+    const lines = (tail ? buf.slice(0,-1) : buf).split(/\r\n|\r|\n/);
+    buf = lines.pop() + (tail ? '\r' : '');
+    if (buf.length > 8 * 1024 * 1024) throw new Error('The provider sent an oversized event.');
+    for (const s of lines) { signal?.throwIfAborted(); line(s); }
+  }
+  signal?.throwIfAborted();
+  const last = (buf + decoder.decode()).replace(/\r$/, '');
+  if (last) line(last);
+  line('');
+}
+
+function checkedCalls(calls, finished) {
+  if (calls.length && !finished) throw new Error('The connection ended before a tool request finished. No action was taken.');
+  for (const c of calls) {
+    try {
+      const args = JSON.parse(c.arguments || '{}');
+      if (!c.name || !args || typeof args !== 'object' || Array.isArray(args)) throw Error();
+    } catch { throw new Error('Invalid tool call arguments. No action was taken.'); }
+  }
+  return calls;
 }
 
 async function failText(res) {
@@ -92,10 +112,14 @@ async function streamOpenAI({ base, key, model, messages, tools, params, signal,
   if (!res.ok) throw new Error(await failText(res));
   const out = { content: '', reasoning: '', toolCalls: [], usage: null, timings: null, cost: null };
   const calls = [];
+  let finished = false, truncated = false;
   await readSSE(res.body, (_e, data) => {
-    if (data === '[DONE]') return;
-    let j; try { j = JSON.parse(data); } catch { return; }
+    if (data.trim() === '[DONE]') { finished = true; return; }
+    if (!data.trim()) return;
+    let j; try { j = JSON.parse(data); } catch { throw new Error('Unreadable response from the model. Try again.'); }
     if (j.error) throw new Error(redact(j.error.message || JSON.stringify(j.error)));
+    const finish = j.choices?.[0]?.finish_reason;
+    if (finish) { finished = true; truncated = !['stop','tool_calls','function_call'].includes(finish); }
     const d = j.choices && j.choices[0] && j.choices[0].delta;
     if (d) {
       if (d.content) { out.content += d.content; onDelta({ content: d.content }); }
@@ -113,7 +137,7 @@ async function streamOpenAI({ base, key, model, messages, tools, params, signal,
     if (j.usage && Number.isFinite(j.usage.cost)) out.cost = j.usage.cost; // OpenRouter reports real cost
     if (j.timings) out.timings = j.timings;
   }, signal);
-  out.toolCalls = calls.filter(Boolean).map((c, i) => ({ id: c.id || 'call_' + i, name: c.name, arguments: c.arguments }));
+  out.toolCalls = checkedCalls(calls.filter(Boolean).map((c, i) => ({ id: c.id || 'call_' + i, name: c.name, arguments: c.arguments })), finished && !truncated);
   return out;
 }
 
@@ -158,8 +182,10 @@ async function streamAnthropic({ base, key, model, messages, tools, params, sign
   if (!res.ok) throw new Error(await failText(res));
   const out = { content: '', reasoning: '', toolCalls: [], usage: { input: 0, output: 0 }, timings: null, cost: null };
   const blocks = [];
+  let finished = false;
   await readSSE(res.body, (event, data) => {
-    let j; try { j = JSON.parse(data); } catch { return; }
+    let j; try { j = JSON.parse(data); } catch { throw new Error('Unreadable response from the model. Try again.'); }
+    if (j.type === 'message_delta' && j.delta?.stop_reason === 'tool_use') finished = true;
     if (event === 'error' || j.type === 'error') throw new Error(redact((j.error && j.error.message) || 'Anthropic error'));
     if (j.type === 'message_start' && j.message && j.message.usage) out.usage.input = j.message.usage.input_tokens || 0;
     if (j.type === 'content_block_start') blocks[j.index] = { ...j.content_block, json: '' };
@@ -171,7 +197,7 @@ async function streamAnthropic({ base, key, model, messages, tools, params, sign
     }
     if (j.type === 'message_delta' && j.usage) out.usage.output = j.usage.output_tokens || 0;
   }, signal);
-  out.toolCalls = blocks.filter((b) => b && b.type === 'tool_use').map((b) => ({ id: b.id, name: b.name, arguments: b.json || '{}' }));
+  out.toolCalls = checkedCalls(blocks.filter((b) => b && b.type === 'tool_use').map((b) => ({ id: b.id, name: b.name, arguments: b.json || JSON.stringify(b.input || {}) })), finished);
   return out;
 }
 

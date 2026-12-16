@@ -13,11 +13,30 @@ const newId = () => crypto.randomBytes(8).toString('hex');
 class Chats {
   constructor(dir) { this.dir = dir; this.indexFile = path.join(dir, 'index.json'); }
   _file(id) { if (!/^[a-f0-9]{16}$/.test(id)) throw new Error('Invalid conversation id'); return path.join(this.dir, id + '.json'); }
-  _index() { return readSecure(this.indexFile, {}); }
+  _index() {
+    const idx = readSecure(this.indexFile, null);
+    if (idx && typeof idx === 'object' && !Array.isArray(idx) &&
+        Object.entries(idx).every(([id,c]) => /^[a-f0-9]{16}$/.test(id) && c?.id === id && typeof c.title === 'string')) return idx;
+    // The sidebar is a cache. Recover only exact live filenames, never backups or symlinks.
+    const rebuilt = {};
+    if (!fs.existsSync(this.dir)) return rebuilt;
+    for (const f of fs.readdirSync(this.dir, { withFileTypes: true })) {
+      if (!f.isFile() || !/^[a-f0-9]{16}\.json$/.test(f.name)) continue;
+      const id = f.name.slice(0,16);
+      const c = readSecure(this._file(id), null);
+      if (c?.id === id && typeof c.title === 'string' && c.messages && typeof c.messages === 'object') rebuilt[id] = this._entry(c);
+    }
+    if (Object.keys(rebuilt).length) writeSecure(this.indexFile, rebuilt);
+    return rebuilt;
+  }
+
+  _entry(c) {
+    const last = this.thread(c).filter((m) => m.role === 'user' || m.role === 'assistant').slice(-1)[0];
+    return { id: c.id, title: c.title, created: c.created, updated: c.updated, pinned: !!c.pinned, project: c.project || null, preview: last ? String(last.content || '').slice(0, 120) : '' };
+  }
   _setIndex(c) {
     const idx = this._index();
-    const last = this.thread(c).filter((m) => m.role === 'user' || m.role === 'assistant').slice(-1)[0];
-    idx[c.id] = { id: c.id, title: c.title, created: c.created, updated: c.updated, pinned: !!c.pinned, project: c.project || null, preview: last ? String(last.content || '').slice(0, 120) : '' };
+    idx[c.id] = this._entry(c);
     writeSecure(this.indexFile, idx);
   }
 

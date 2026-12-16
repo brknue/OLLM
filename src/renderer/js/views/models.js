@@ -10,7 +10,7 @@ export function create(tab, app) {
   const inner = h('div.page-inner');
   el.append(inner);
   const dl = new Map(); // download id -> info
-  let renderQueued = false;
+  let renderQueued = false, filterText = '';
   let quick = null; // running Quick setup: { level, items, index, current, failed }
 
   const offDl = api.on('downloads:update', (info) => { dl.set(info.id, info); updateProgress(info); });
@@ -96,18 +96,36 @@ export function create(tab, app) {
     inner.append(ins);
 
     // Catalog
-    const have = new Set(installed.map((m) => m.id));
-    const cat = h('div.card', h('div.card-head', h('h3', 'Model library')), h('p.muted.small', 'Every model here is openly licensed (Apache 2.0 or MIT), downloaded from Hugging Face and checked against its SHA-256 before use. "Fits" compares its needs with this computer.'));
+    const have = new Set(installed.filter(m => !m.missing).map(m => m.id));
+    const missing = new Set(installed.filter(m => m.missing).map(m => m.id));
+    const filter = h('input.input', { type:'search', value:filterText, placeholder:'Name, task, fits…', 'aria-label':'Find models',
+      title:'Find by name, task, license, fits or installed (Ctrl+F)', style:{width:'45%',maxWidth:'250px'} });
+    const cat = h('div.card', h('div.card-head', h('h3', 'Model library'), filter), h('p.muted.small', 'Every model here is openly licensed (Apache 2.0 or MIT), downloaded from Hugging Face and checked against its SHA-256 before use. "Fits" compares its needs with this computer.'));
+    const rows = [];
     for (const m of catalog) {
       const busy = [...dl.values()].some((d) => d.id.startsWith('model:' + m.id + ':') && ['running', 'queued', 'verifying', 'paused'].includes(d.state));
       cat.append(h('div.list-item', h('div.list-main', h('strong', m.name), ' ', m.recommended ? h('span.badge.ok', 'recommended') : null, ' ', m.fits === false ? h('span.badge.warn', 'too large for this PC') : null, ' ', (m.tasks || []).map((t) => h('span.badge', t)),
         h('div.muted', `${m.params} · ${fmtBytes((m.size || 0) + (m.mmprojSize || 0))} · needs ~${m.minRamGB} GB RAM · `, h('button.linkbtn', { type: 'button', onclick: () => openLink(m.licenseUrl) }, LICENSE[m.license] || m.license), m.openSource ? ' (open source)' : ' (open weights, restrictions)'),
         h('div.muted.small', m.notes), ...dlBar('model:' + m.id + ':')),
-      have.has(m.id) ? h('span.badge.ok', 'installed') : btn(busy ? 'Downloading' : 'Install', async () => {
+      have.has(m.id) ? h('span.badge.ok', 'installed') : btn(busy ? 'Downloading' : missing.has(m.id) ? 'Repair' : 'Install', async () => {
         if (m.fits === false && !(await confirmBox('Model may be too large', `${m.name} needs about ${m.minRamGB} GB of memory. It may run very slowly or fail on this computer. Install anyway?`, 'Install anyway'))) return;
         await guard(() => api['models:install'](m.id)); setTimeout(render, 400);
       }, { small: true, primary: m.recommended, disabled: busy })));
+      const words = [m.id, m.name, m.family, m.quant, m.params, m.license, ...(m.tasks || []), m.fits === true ? 'fits' : '',
+        m.recommended ? 'recommended' : '', have.has(m.id) ? 'installed' : '', missing.has(m.id) ? 'missing' : ''].join(' ').toLowerCase();
+      rows.push({ row:cat.lastElementChild, words });
     }
+    const empty = h('p.muted', { role:'status' }, 'No matching models. Clear the search to see all models.');
+    cat.append(empty);
+    function applyFilter() {
+      filterText = filter.value;
+      const terms = filterText.trim().toLowerCase().split(/\s+/);
+      for (const {row,words} of rows) row.hidden = !terms.every(w => words.includes(w));
+      empty.hidden = rows.some(x => !x.row.hidden);
+    }
+    filter.addEventListener('input', applyFilter);
+    filter.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); filter.value = ''; applyFilter(); } });
+    applyFilter();
     inner.append(cat);
 
     // Voice and images
@@ -220,12 +238,12 @@ export function create(tab, app) {
     const found = await guard(() => api['models:discover']());
     if (!found) return;
     await modal('Models found on this computer', (close) => h('div', found.length ? found.map((f) => h('div.list-item', h('div.list-main', h('strong', f.name), h('div.muted.small', `${f.source} · ${fmtBytes(f.size)} · ${f.path}`)),
-      btn('Add', async (e) => { const m = await guard(() => api['models:addDiscovered'](f.path)); if (m) { e.currentTarget.disabled = true; toast('Added ' + m.name + ' (file stays where it is)'); render(); window.dispatchEvent(new Event('ollm-models')); } }, { small: true })))
+      btn('Add', async (e) => { const button = e.currentTarget; button.disabled = true; const m = await guard(() => api['models:addDiscovered'](f.path)); if (!m) button.disabled = false; if (m) { toast('Added ' + m.name + ' (file stays where it is)'); render(); window.dispatchEvent(new Event('ollm-models')); } }, { small: true })))
       : h('p.muted', 'No GGUF models from LM Studio, Ollama, Jan, GPT4All or the Hugging Face cache were found.')), [{ label: 'Close', value: true }]);
   }
 
   render();
-  return { el, onShow: render, dispose: () => { offDl(); offChanged(); offEngine(); } };
+  return { el, onShow: render, findChat: () => { const f = el.querySelector('input[aria-label="Find models"]'); if (f) { f.focus(); f.select(); } }, dispose: () => { offDl(); offChanged(); offEngine(); } };
 }
 
 function stat(big, small) { return h('div.stat', h('b', big), h('span', small)); }
