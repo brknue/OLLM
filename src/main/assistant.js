@@ -12,7 +12,7 @@ const crypto = require('crypto');
 const { match: skillMatch } = require('./skillmatch');
 const pausegate = require('./pausegate');
 const hardware = require('./hardware');
-const { selectTurns, answerGuide, arithmeticHint } = require('../shared/dialogue.mjs');
+const { selectTurns, answerGuide, arithmeticHint, arithmeticValue } = require('../shared/dialogue.mjs');
 const { sourceLinks } = require('./web-steps');
 const { classify } = require('./router');
 const { ToolRunner, policyFor, toolSchemas, TOOL_DEFS } = require('./tools');
@@ -64,6 +64,12 @@ function looping(text) {
 const answerOnly = /(?:\s+|^)(?:(?:(?:reply|respond|answer)(?:\s+with)?\s+)?(?:the\s+)?(?:single\s+)?(?:answer|number|name|word|result|translation)\s+only|(?:just|only)\s+(?:give me\s+)?(?:the\s+)?(?:answer|result|number|name|translation)|nur\s+(?:(?:das|die)\s+)?(?:ergebnis|antwort|zahl|übersetzung)|sadece\s+(?:cevap|cevabı|sonuç|sonucu|sayı|sayıyı))[\s.!]*$/iu;
 function arithmeticFor(text) {
   return typeof text === 'string' && text.length <= 260 ? arithmeticHint(text.replace(answerOnly, '').trim()) : '';
+}
+function numberOnlyValue(text) {
+  if (typeof text !== 'string' || text.length > 260) return '';
+  const suffix = answerOnly.exec(text);
+  if (!suffix || /name|translation|word|übersetzung/i.test(suffix[0])) return '';
+  return arithmeticValue(text.slice(0,suffix.index).trim());
 }
 function directReply(entry, text) {
   if (typeof text !== 'string' || text.length > 420 || !/^qwen(?:3|4)/i.test(entry?.family || '')) return false;
@@ -553,7 +559,12 @@ class Assistant {
       const relayDelta = (d) => { if (d.content) run.partial.content += d.content; if (d.reasoning) run.partial.reasoning += d.reasoning; emit({ runId, type: 'delta', ...d }); };
       const direct = !tools && !req.knowledgeId && !run.internal.system && !userMsg.attachments?.length &&
         target.provider === 'local' && directReply(target.entry, userMsg.content);
-      try { res = await this.call(target, messages, { tools: schemas, signal, think: direct ? false : undefined, onDelta: relayDelta }); } catch (e) {
+      // A tiny model can ignore the exact value in its prompt. For plain number-only
+      // requests, verify its answer before the first token reaches the UI or history.
+      const exact = !tools && !req.knowledgeId && !run.internal.system && !userMsg.attachments?.length &&
+        !persona && !conv.system && target.provider === 'local' ? numberOnlyValue(userMsg.content) : '';
+      const onDelta = exact ? () => {} : relayDelta;
+      try { res = await this.call(target, messages, { tools: schemas, signal, think: direct ? false : undefined, onDelta }); } catch (e) {
         // A model sometimes writes a tool call that is not valid JSON (usually very long code). Tell it and try again.
         if (tools && !signal.aborted && /parse tool call|tool call arguments|parse error|invalid string|unexpected end/i.test(e.message) && (run.badCalls = (run.badCalls || 0) + 1) <= 2) {
           this.chats.append(conv, { role: 'user', auto: true, content: 'Your last tool call could not be read (its arguments were not valid JSON, most likely because the code was too long). Keep every tool call short: write long code into a file in several smaller write_file calls (or edit_file), then run the file. Continue the task.' });
@@ -574,11 +585,18 @@ class Assistant {
       if (!content.trim() && !res.toolCalls.length && reasoning && target.provider === 'local' && !run.thinkRetry && !signal.aborted) {
         run.thinkRetry = true;
         emit({ runId, type: 'status', text: 'The model thought too long without answering; answering directly' });
-        res = await this.call(target, messages, { tools: schemas, signal, think: false, onDelta: relayDelta });
+        res = await this.call(target, messages, { tools: schemas, signal, think: false, onDelta });
         [content, reasoning] = split(res);
       }
       signal.throwIfAborted();
       if (!content.trim() && !res.toolCalls.length) throw new Error('The model returned an empty reply. Try again or choose another model.');
+      let arithmetic;
+      if (exact && !res.toolCalls.length) {
+        arithmetic = content.trim() === exact ? 'confirmed' : 'corrected';
+        content = exact;
+        reasoning = '';
+        relayDelta({content});
+      }
       const tps = res.timings ? res.timings.predicted_per_second : (res.usage && res.usage.output ? res.usage.output / ((Date.now() - t0) / 1000) : null);
       if (!incog && target.provider === 'local') {
         try { this.router.record(target.model, { tokensPerSecond: tps }); } catch { /* local speed stats are optional */ }
@@ -586,7 +604,7 @@ class Assistant {
       const am = this.chats.append(conv, {
         role: 'assistant', content, reasoning: reasoning || undefined, toolCalls: res.toolCalls.length ? res.toolCalls : undefined,
         model: target.entry ? target.entry.name : target.model, modelId: target.model, provider: target.provider,
-        stats: { tps: tps ? Math.round(tps * 10) / 10 : null, usage: res.usage, cost: res.costEstimate ?? null, ms: Date.now() - t0 }, route: target.reason,
+        stats: { ...(arithmetic ? {arithmetic} : {}), tps: tps ? Math.round(tps * 10) / 10 : null, usage: res.usage, cost: res.costEstimate ?? null, ms: Date.now() - t0 }, route: target.reason,
       });
       run.partial = null; // this step's text is saved; Stop from here on keeps nothing twice
       emit({ runId, type: 'message', message: am });

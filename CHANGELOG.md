@@ -10,6 +10,7 @@ All notable changes are listed here. Versions follow [semantic versioning](https
 - Automatic search uses DuckDuckGo, Mwmbl and Wikipedia, with GDELT for news and additional sources for technical topics. Use Settings to choose a single provider. Brave and SearXNG support multiple result pages.
 - A workflow reader tries other links when pages fail. It can read up to eight pages from sixteen attempts and shows which results came from search snippets. When no page opens, the workflow reports the gap and continues.
 - Deep research separates pages used in the report from additional links. Smaller models get excerpts from multiple publishers. Private chats have a separate search cache.
+- For a number-only request, OLLM now checks basic arithmetic before the answer appears. The check handles parentheses, fractions and decimals locally.
 - Fixed incomplete results after a smaller search, lost links in short answers and retries that sent error messages to search providers.
 
 ## [1.2.1] - 2026-12-16

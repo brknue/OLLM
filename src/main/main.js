@@ -211,6 +211,8 @@ function trusted(event) {
 }
 function handle(channel, fn) {
   ipcMain.handle(channel, async (event, ...args) => {
+    // A final status poll can arrive after the renderer has closed.
+    if (!win || win.isDestroyed() || event.sender.isDestroyed() || !event.senderFrame) return;
     if (!trusted(event)) throw new Error('Blocked IPC from an untrusted page');
     try { return await fn(...args); } catch (e) { throw new Error(String((e && e.message) || e).slice(0, 2000)); }
   });

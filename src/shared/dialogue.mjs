@@ -48,6 +48,11 @@ export const answerGuide = 'Follow the requested language and format. Otherwise 
 // Verify simple arithmetic locally, as an extra fact for the model. Do not execute user input.
 // Exact rational arithmetic, precedence, bounded length and no implicit unit or locale conversions.
 export function arithmeticHint(input) {
+  const exact = arithmeticValue(input);
+  return exact ? '\nVerified arithmetic result for this expression: ' + exact + '.' : '';
+}
+
+export function arithmeticValue(input) {
   if (typeof input !== 'string' || input.length > 180) return '';
   const src = input.trim().replace(/^(?:what is|calculate|compute|wie viel ist|wieviel ist|berechne|hesapla)\s+/iu,'')
     .replace(/[?=]\s*$/,'').replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
@@ -95,6 +100,6 @@ export function arithmeticHint(input) {
       exact = (n<0n?'-':'') + (k ? digits.slice(0,-k)+'.'+digits.slice(-k) : digits);
       break;
     }
-    return '\nVerified arithmetic result for this expression: ' + exact + '.';
+    return exact;
   } catch { return ''; }
 }

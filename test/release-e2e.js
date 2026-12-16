@@ -132,6 +132,7 @@ module.exports = async ({ win, models, settings, DATA, engine }) => {
     const turn = chats.thread(chats.get(answer.id)).at(-1);
     assert.equal(turn.role, 'assistant');
     assert.match(turn.content, /\b5\b|five/i);
+    assert.match(turn.stats?.arithmetic || '', /^(confirmed|corrected)$/);
     console.log('OLLM_SIMPLE_METRICS', JSON.stringify(turn.stats));
     assert.ok(turn.stats?.usage?.output > 0 && turn.stats.usage.output < 80, 'Unexpectedly long number-only answer');
     // A real model must recover a fact when one intervening answer cannot fit its context.

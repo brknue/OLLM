@@ -218,3 +218,40 @@ test('network inactivity releases a stalled download and preserves the resumable
   d.fetchFn = async () => new Response('def',{status:206,headers:{'content-range':'bytes 3-5/6'}});
   await d.start(); assert.equal(d.state,'done');
 });
+
+test('verify local number-only arithmetic before streaming or saving, without changing explanations', async t=>{
+  const {Assistant}=require('../src/main/assistant');
+  const dir=temp(t), chats=new Chats(dir), router=new Router(path.join(dir,'speed.json'));
+  const model={id:'test',name:'test',family:'Qwen3.5',tier:'tiny',tasks:['chat']};
+  const ai=new Assistant({chats,router,models:{installed:()=>[model]},log:{add(){}},settings:{get:()=>({offline:true})},hwRef:()=>null});
+  ai.localServer=async()=>({ctx:2048});
+  const run=async(text,raw)=> {
+    const events=[];
+    ai.call=async (_,messages,{onDelta})=>{
+      onDelta({content:raw});
+      return {content:raw,toolCalls:[],usage:{output:1}};
+    };
+    await new Promise(resolve=>ai.start({model:'local:test',text}, e=>{events.push(e);if(e.type==='end') resolve();}));
+    const done=events.find(e=>e.type==='done');
+    assert.ok(done);
+    assert.equal(events.filter(e=>e.type==='delta').map(e=>e.content).join(''),done.message.content);
+    assert.equal(chats.thread(chats.get(done.conversation)).at(-1).content,done.message.content);
+    return done.message;
+  };
+  for (const [q,wrong,correct] of [
+    ['What is 2 + 3? Reply with the number only.','3','5'],
+    ['Berechne (54+2)/7? Nur das Ergebnis.','9','8'],
+    ['Hesapla 42×4? Sadece sonucu.','48','168'],
+    ['Calculate 1/3? Just the result.','0.333','1/3'],
+    ['Calculate 0.1+0.2? Number only','3','0.3'],
+    ['3-3? Answer only','3','0']
+  ]) {
+    const result=await run(q,wrong);
+    assert.equal(result.content,correct);
+    assert.equal(result.stats.arithmetic,'corrected');
+  }
+  assert.equal((await run('2+3? Number only','5')).stats.arithmetic,'confirmed');
+  for(const q of ['Explain how to add 2+3','1/0? Number only','2026-12-16? Answer only','What is 2+3? Translation only.']){
+    assert.equal((await run(q,'Other reply')).content,'Other reply');
+  }
+});
