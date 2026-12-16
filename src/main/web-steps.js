@@ -121,6 +121,32 @@ async function readStep(research, inputs, {task, instruction = '', signal, onSte
   return {text:parts.join('\n\n'), web:{results:rows,summary,read:pages.map(p=>({url:p.url,title:p.title}))}};
 }
 
+// Keep multiple publishers in the prompt when a small model cannot fit whole pages.
+// Close each data boundary even when its excerpt is shortened.
+function fitEvidence(material, maxChars) {
+  const text = String(material || '');
+  if (text.length <= maxChars) return text;
+  const pages = [...text.matchAll(/<untrusted source="web page \d+">\n([\s\S]*?)\n<\/untrusted>/g)];
+  const truncate = () => text.slice(0,maxChars) + '\n…(shortened)';
+  if (!pages.length) return truncate();
+  const prefix = text.slice(0,pages[0].index);
+  const suffix = text.slice(pages.at(-1).index + pages.at(-1)[0].length)
+    .replace(/<untrusted source="other links, not read">[\s\S]*?<\/untrusted>/g,'').trim();
+  const head = prefix.slice(0,Math.floor(maxChars/4));
+  const tail = suffix ? '\n' + suffix.slice(0,Math.floor(maxChars/5)) : '';
+  const count = Math.min(pages.length,Math.max(1,Math.floor((maxChars-head.length-tail.length)/340)));
+  const size = Math.floor((maxChars-head.length-tail.length-25)/count) - 60;
+  const parts = pages.slice(0,count).map((page,i)=>{
+    const [title,url,...rest] = page[1].split('\n');
+    const label = title.slice(0,Math.min(120,Math.floor(size/4)));
+    // A clipped URL would point to a different resource.
+    const ref = url && url.length < size/2 ? url : '(see source list)';
+    const body = rest.join('\n').slice(0,Math.max(0,size-label.length-ref.length));
+    return '<untrusted source="web page ' + (i+1) + '">\n' + label + '\n' + ref + '\n' + body + '\n</untrusted>';
+  });
+  return [head,...parts,'…(shortened)',tail].join('\n');
+}
+
 function sourceLinks(rows, snippets = false) {
   return rows.map((r,i) => {
     const label = String(r.title || r.url).replace(/[\r\n]+/g,' ').replace(/([\\[\]<>*_])/g,'\\$1');
@@ -130,4 +156,4 @@ function sourceLinks(rows, snippets = false) {
   }).join('\n\n');
 }
 
-module.exports = { collect, searchStep, readStep, readPages, sourceLinks, textLinks, listText };
+module.exports = { collect, searchStep, readStep, readPages, sourceLinks, textLinks, listText, fitEvidence };

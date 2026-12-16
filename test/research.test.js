@@ -4,12 +4,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const {Flows,repair} = require('../src/main/flows');
+const {Flows,repair,fallbackGraph} = require('../src/main/flows');
 const {Automation} = require('../src/main/automation');
 const {Research,parseDuck} = require('../src/main/research');
 const {ToolRunner,wrapUntrusted} = require('../src/main/tools');
 const {cleanResults,planSearch,requestedCount} = require('../src/main/search-plan');
-const {readStep,searchStep,readPages,textLinks} = require('../src/main/web-steps');
+const {readStep,searchStep,readPages,textLinks,fitEvidence} = require('../src/main/web-steps');
 const instructions = "Execute broad web searches for 'James Webb Space Telescope', science keywords 'infrared'/'spectroscopy'. Extract top 50 relevant URLs focusing on news, public archives and journal articles.";
 const task = 'Find public sources about the James Webb Space Telescope.';
 const log = {add(){}};
@@ -264,4 +264,20 @@ test('deep research with no evidence skips report generation and keeps sources e
   assert.equal(calls,1);
   assert.deepEqual(out.sources,[]);
   assert.match(out.report,/No matching links/);
+});
+
+test('fallback workflows open results only online and short contexts give each publisher space',async()=>{
+  const online=repair(fallbackGraph('Explain telescopes',true),{online:true});
+  assert.ok(online.nodes.some(n=>n.type==='fetch'));
+  assert.ok(!fallbackGraph('Explain telescopes',false).nodes.some(n=>n.type==='fetch'));
+  const r={fetchPage:async url=>({url,title:'Telescope',text:'Excerpt '.repeat(1000)})};
+  const read=await readStep(r,[{web:{results:rows(8)}}],{task},wrapUntrusted);
+  const clipped=fitEvidence(read.text,4000);
+  assert.ok(clipped.length<=4000);
+  assert.equal((clipped.match(/<untrusted /g)||[]).length,8);
+  assert.equal((clipped.match(/<\/untrusted>/g)||[]).length,8);
+  assert.match(clipped,/example.org\/7/);
+  assert.match(clipped,/Excerpt/);
+  assert.match(fitEvidence(read.text+'\n### From reviewer\nResolve the discrepancy',4000),/Resolve the discrepancy/);
+  assert.equal(planSearch('Search for 8 sources',{task:'Saturn rings'}).queries[0],'Saturn rings');
 });

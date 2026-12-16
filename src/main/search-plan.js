@@ -23,12 +23,13 @@ function topicOf(raw) {
     .replace(/\s+(?:hakkında\s+)?(?:internette |webde )?(?:araştır|ara|kaynak bul)[.!?]*$/iu,'')
     .replace(/(?:[,;]\s*(?:including|using|with|related|additional|location|other|and|plus)\b.*(?:keywords?|filters?|terms?|hash)\b.*)$/iu,'')
     .replace(/[\s,;?!]+$/,'').replace(/\.$/,'').trim();
-  if (!trimmed || directives.test(trimmed)) return '';
+  if (!trimmed || directives.test(trimmed) ||
+      /^(?:(?:up to |top )?\d+\s+)?(?:(?:relevant|credible|different|reliable|unique|web|search|public|news)\s+)*(?:urls?|links?|sources?|results?|pages?|articles?)(?:\s+(?:for|on|about) (?:the )?(?:task|topic|subject))?$/i.test(trimmed)) return '';
   return trimmed.split(/\s+/).slice(0,22).join(' ').slice(0,220).trim();
 }
 
 function planSearch(instructions, { task = '', count } = {}) {
-  const raw = String(instructions || '').split(/\n\s*Error fixer note\b/i,1)[0].replace(/\{\{\s*task\s*\}\}/gi, () => task).slice(0,4000);
+  const raw = String(instructions || task || '').split(/\n\s*Error fixer note\b/i,1)[0].replace(/\{\{\s*task\s*\}\}/gi, () => task).slice(0,4000);
   const limit = requestedCount(raw, count ?? requestedCount(task,wide.test(raw) ? 20 : 8));
   let main = topicOf(raw);
   const terms = [...raw.matchAll(quoted)].map(m => space(m[1])).filter(t => !directives.test(t));

@@ -2,6 +2,16 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-16
+
+### More reliable web research
+
+- Run an existing workflow again. OLLM turns long search instructions into short queries and can return up to 50 distinct links when requested.
+- Automatic search uses DuckDuckGo, Mwmbl and Wikipedia, with GDELT for news and additional sources for technical topics. Use Settings to choose a single provider. Brave and SearXNG support multiple result pages.
+- A workflow reader tries other links when pages fail. It can read up to eight pages from sixteen attempts and shows which results came from search snippets. When no page opens, the workflow reports the gap and continues.
+- Deep research separates pages used in the report from additional links. Smaller models get excerpts from multiple publishers. Private chats have a separate search cache.
+- Fixed incomplete results after a smaller search, lost links in short answers and retries that sent error messages to search providers.
+
 ## [1.2.1] - 2026-12-16
 
 - Get faster answers to simple arithmetic and short, answer-only questions on small local Qwen models. Detailed requests and tool use keep their usual reasoning settings.

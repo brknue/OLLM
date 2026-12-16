@@ -459,7 +459,7 @@ class Assistant {
     // Incognito: nothing about the chat is written anywhere (no log lines, no memory, no undo copies).
     const incog = !!req.isPrivate;
     const log = incog ? QUIET_LOG : this.log;
-    const research = incog && this.research ? Object.assign(Object.create(this.research), { log: QUIET_LOG }) : this.research;
+    const research = incog && this.research ? Object.assign(Object.create(this.research), { log: QUIET_LOG, cache: new Map() }) : this.research;
     if (req.isPrivate) {
       const key = String(req.privateId || 'default').slice(0, 40);
       conv = this.privateConvs.get(key) || { id: 'private', messages: {}, leaf: null, system: '', title: 'Incognito chat' };
@@ -504,7 +504,8 @@ class Assistant {
     }
 
     if (req.research === 'deep') {
-      const out = await research.deep(userMsg.content, { complete: (m, sg) => this.complete(target, m, sg), onStep: (t) => emit({ runId, type: 'status', text: t }), signal });
+      const out = s.offline ? {report:'Deep research needs web access. Offline mode is on, so no search was sent. Turn off Deep research to keep chatting offline, or change Offline mode in Settings and try again.', sources:[], links:[]} :
+        await research.deep(userMsg.content, { complete: (m, sg) => this.complete(target, m, sg), onStep: (t) => emit({ runId, type: 'status', text: t }), signal });
       const content = out.report + (out.sources.length ? '\n\n### Sources read\n\n' + sourceLinks(out.sources) : '') +
         (out.links?.length ? '\n\n### Additional search results (unverified)\n\n' + sourceLinks(out.links) : '');
       const m = this.chats.append(conv, { role: 'assistant', content, model: target.entry ? target.entry.name : target.model, provider: target.provider, sources: out.sources, kind: 'research' });

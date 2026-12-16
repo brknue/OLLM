@@ -14,7 +14,7 @@ const path = require('path');
 const { readJson, writeJson } = require('./store');
 const pausegate = require('./pausegate');
 const { specialOnly } = require('./router');
-const { searchStep, readStep, sourceLinks } = require('./web-steps');
+const { searchStep, readStep, sourceLinks, fitEvidence } = require('./web-steps');
 const { cleanResults, requestedCount } = require('./search-plan');
 const { wrapUntrusted } = require('./tools');
 const { classify } = require('./router');
@@ -504,10 +504,11 @@ function fallbackGraph(task, online, { loops = 2 } = {}) {
   return { title: 'Research, draft and review', nodes: [
     { id: 'planner', type: 'agent', label: 'Task planner', role: 'Planner', cap: 'reasoning', instructions: 'Break the task into a clear plan with numbered parts, requirements and success criteria.' },
     { id: 'researcher', type: online ? 'search' : 'agent', label: online ? 'Web research' : 'Knowledge expert', role: 'Researcher', cap: 'research', instructions: online ? task.slice(0, 200) : 'List the facts, background knowledge and constraints that matter for this task.' },
+    ...(online ? [{ id: 'pages', type: 'fetch', label: 'Read web sources', instructions: '' }] : []),
     { id: 'specialist', type: 'agent', label: 'Specialist', role: 'Domain specialist', cap: 'reasoning', instructions: 'Do the core work of the task following the plan. Be concrete and complete.' },
     { id: 'critic', type: 'agent', label: 'Critic', role: 'Reviewer', cap: 'reasoning', instructions: 'Check the work for errors, gaps and contradictions. List specific fixes.' },
     { id: 'writer', type: 'agent', label: 'Final writer', role: 'Editor', cap: 'writing', instructions: 'Produce the final deliverable for the user: apply the reviewer\'s fixes, well structured, in Markdown.' },
-  ], edges: [{ from: 'planner', to: 'specialist' }, { from: 'researcher', to: 'specialist' }, { from: 'specialist', to: 'critic' }, { from: 'critic', to: 'writer' }, { from: 'specialist', to: 'writer' }] };
+  ], edges: [{ from: 'planner', to: 'specialist' }, ...(online ? [{ from: 'researcher', to: 'pages' }, { from: 'pages', to: 'specialist' }] : [{ from: 'researcher', to: 'specialist' }]), { from: 'specialist', to: 'critic' }, { from: 'critic', to: 'writer' }, { from: 'specialist', to: 'writer' }] };
 }
 
 class Flows {
@@ -934,7 +935,7 @@ class Flows {
           // Budgets in tokens (about 3 characters each) so prompt + answer fit the level's context.
           const ctxTok = target.provider === 'local' ? (sp.ctx || 8192) : 32000;
           const budget = Math.min(sp.agentTokens, ctxTok - 3000);
-          const fit = (s, tokens) => { const t = String(s || ''); const c = Math.max(1500, Math.floor(tokens * 3)); return t.length > c ? t.slice(0, c) + '\n…(shortened)' : t; };
+          const fit = (s, tokens) => fitEvidence(s, Math.max(1500, Math.floor(tokens * 3)));
           const isFinal = ctx.finalIds.has(n.id);
           const rounds = sp.reflect + (isFinal ? sp.finalReview : 0);
           const progress = (p) => onStep({ node: n.id, state: 'running', progress: p });
