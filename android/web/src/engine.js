@@ -76,7 +76,7 @@ export async function load(m, { nCtx = 4096, gpu = 'auto', onStatus = () => {} }
     onStatus('Loading ' + m.name);
     try { w = await tryLoad(useGpu ? 999 : 0); }
     catch (e) {
-      if (!useGpu) throw e;
+      if (!useGpu || /cancelled|aborted/i.test(e.message)) throw e;
       onStatus('The graphics chip could not run it; using the processor');
       w = await tryLoad(0); // some phone GPUs fail with WebGPU: the CPU always works
     }
@@ -110,18 +110,23 @@ export function split(text) {
 
 const SYSTEM = (date) => `You are OLLM, a helpful assistant running privately on the user's phone, fully offline. Today is ${date}. Answer accurately and concisely; use Markdown. When you are unsure, say so; never invent facts. Think only as much as the question needs: answer simple questions directly; for hard ones, work step by step and check the result once. Never repeat the same thought.`;
 
+import { answerGuide, arithmeticHint } from '../../../src/shared/dialogue.mjs';
 import { planContext } from './context.js';
 
 // Streams an answer. onDelta({ content, reasoning }) gets the whole text so far. Resolves with
 // { content, reasoning, stopped, cut, tps }. The thinking guard cuts runaway thinking and answers from the notes.
 export async function chat(history, { model, think, nCtx, signal, onContext = () => {}, onDelta = () => {} }) {
   if (!w || !loaded) throw new Error('No model is loaded.');
-  const plan = planContext(history, nCtx);
+  signal?.throwIfAborted();
+  const question = history.at(-1)?.content || '';
+  const guide = answerGuide + arithmeticHint(question);
+  const plan = planContext(history, Math.max(768, nCtx - 200));
   onContext({ shortened: plan.shortened, omitted: plan.omitted });
-  const messages = [{ role: 'system', content: SYSTEM(new Date().toDateString()) }, ...plan.messages];
+  const messages = [{ role: 'system', content: SYSTEM(new Date().toDateString()) + '\n' + guide }, ...plan.messages];
   const lastUser = history.filter((m) => m.role === 'user').pop();
   const budget = Math.min(Math.floor(nCtx * 0.45) * 3, lastUser && lastUser.content.length < 300 ? 8000 : 14000);
   const run = async (msgs, thinking, extra = '') => {
+    signal?.throwIfAborted();
     const inner = new AbortController();
     const relay = () => inner.abort();
     if (signal) signal.addEventListener('abort', relay, { once: true });
@@ -129,6 +134,7 @@ export async function chat(history, { model, think, nCtx, signal, onContext = ()
     try {
       const it = await w.createChatCompletion({ messages: msgs, stream: true, abortSignal: inner.signal, max_tokens: Math.floor(nCtx * 0.4), chat_template_kwargs: { enable_thinking: !!thinking }, ...sampling(model, thinking) });
       for await (const chunk of it) {
+        if (signal?.aborted) break;
         const d = chunk.choices && chunk.choices[0] && chunk.choices[0].delta;
         if (!d) continue;
         // Thinking arrives either inside <think> tags in the text or as a separate reasoning field.

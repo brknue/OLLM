@@ -1,3 +1,5 @@
+import { selectTurns } from '../../../src/shared/dialogue.mjs';
+
 // Estimate a conservative prompt budget while leaving room for the system prompt and reply.
 // Never start with an orphaned answer or silently drop a long question's instructions.
 export function planContext(history, nCtx) {
@@ -13,10 +15,10 @@ export function planContext(history, nCtx) {
   let shortened = false, included = 0;
   // English prose usually needs fewer tokens per character than CJK or emoji.
   const cost = text => Math.ceil((text.length + 2 * (text.match(/[^\x00-\x7f]/g) || []).length) / 3);
-  for (let i = turns.length - 1; i >= 0; --i) {
+  const measure = turn => turn.reduce((sum, m) => sum + 12 + cost(m.content), 0);
+  for (const i of selectTurns(turns, remaining, measure, m => m.content)) {
     const turn = turns[i];
-    if (i !== turns.length - 1 && turn.length !== 2) continue;
-    const size = turn.reduce((sum, m) => sum + 12 + cost(m.content), 0);
+    const size = measure(turn);
     if (size > remaining) {
       if (messages.length) break;
       const chars = Array.from(turn[0].content);
@@ -30,7 +32,7 @@ export function planContext(history, nCtx) {
       shortened = true; included++; break;
     }
     remaining -= size;
-    messages.unshift(...turn);
+    messages.push(...turn);
     included++;
   }
   return { messages, shortened, omitted: turns.length - included };

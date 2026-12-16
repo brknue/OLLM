@@ -1,5 +1,12 @@
 # OLLM for Android changelog
 
+## [1.2.0] - 2026-12-16
+
+- Recover relevant earlier exchanges when a long reply fills the context window. Keep follow-ups in the language you ask for and check simple arithmetic on the device.
+- Keep partial text on errors and offer a retry when a model returns an empty answer. Prevent conflicting model operations and accidental deletion during generation.
+- Recover from invalid settings, warn when preferences cannot be saved and keep chats available after failed edits.
+- Test recall after an offline restart on Android.
+
 ## [1.1.0] - 2026-12-16
 
 - Edit or redo a saved conversation without losing the original. Long-press an answer to branch from that point.

@@ -4,7 +4,7 @@ name: Android
 on:
   push:
     branches: [main]
-    paths: ['android/**', '.github/workflows/android.yml']
+    paths: ['android/**', 'src/shared/dialogue.mjs', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: read

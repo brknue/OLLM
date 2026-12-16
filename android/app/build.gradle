@@ -5,7 +5,7 @@ def ref = System.getenv('GITHUB_REF_NAME') ?: ''
 def tagged = System.getenv('GITHUB_REF_TYPE') == 'tag' && ref.startsWith('android-v')
 if (tagged && !(ref ==~ /android-v[0-9]+\.[0-9]+\.[0-9]+/)) throw new GradleException('Expected android-vX.Y.Z')
 if (tagged && !System.getenv('OLLM_KEYSTORE')) throw new GradleException('Android releases require the release keystore')
-def ver = tagged ? ref.substring('android-v'.length()) : '1.1.0'
+def ver = tagged ? ref.substring('android-v'.length()) : '1.2.0'
 def parts = ver.tokenize('.').collect { it.toInteger() }
 
 android {

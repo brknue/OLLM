@@ -29,3 +29,18 @@ for (const symbol of ['x', '字', '🌍']) {
 }
 assert.deepEqual(planContext(ending, 2048), { messages: ending, shortened: false, omitted: 0 });
 console.log('Android context checks passed');
+
+const { arithmeticHint } = require('../../src/shared/dialogue.mjs');
+const fact = [user('The observatory project is named ORCHID.'), answer('Understood.')];
+const follow = user('What is the observatory project named?');
+const gap = [user('Long story'), answer('notes '.repeat(2050))];
+assert.deepEqual(planContext([...fact, ...gap, follow], 2048).messages, [...fact, follow]);
+assert.deepEqual(planContext([...gap, follow], 2048).messages, [follow]);
+const noise = Array.from({length: 8}, (_,i) => [user('other ' + i), answer('note '.repeat(180))]).flat();
+assert.deepEqual(planContext([...fact, ...noise, follow],2048).messages.slice(0,2), fact);
+assert.equal(planContext([...fact, ...noise, follow],2048).messages.at(-2).content, noise.at(-1).content);
+for (const [q, value] of [['0.1+0.2','0.3'], ['Calculate (2-5)*4/9','-4/3'], ['Hesapla 4×5+1','21'], ['Berechne 1÷8','0.125']])
+  assert.ok(arithmeticHint(q).endsWith(' ' + value + '.'));
+for (const q of ['1/0','1+2 words','2+2; exit()','2026-12-16','4+','(2*3','1'.repeat(200)+'+2'])
+  assert.equal(arithmeticHint(q), '');
+console.log('Android recall and arithmetic checks passed');

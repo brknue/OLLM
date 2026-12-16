@@ -40,6 +40,7 @@ function toast(msg, err) { const t = h('div.toast' + (err ? '.err' : ''), { role
 const errText = (e) => String((e && e.message) || e || 'Something went wrong').replace(/^Error:\s*/, '');
 
 // ---------- state ----------
+window.addEventListener('ollm-settings-unsaved', () => toast('Storage is unavailable. These settings will last until you close the app.', true));
 let S = settings();
 let mem = native.memory(), space = Infinity;
 const suggested = () => recommend(mem.total, mem.avail, mem.low, space);
@@ -68,6 +69,7 @@ function sheet(...content) {
   closeOverlay();
   const scrim = h('div.scrim.over', { onclick: closeOverlay });
   const box = h('div.sheet', { role: 'dialog', 'aria-modal': 'true' }, ...content);
+  box.setAttribute('aria-label', box.querySelector('h2')?.textContent || 'Options');
   document.body.append(scrim, box);
   state.overlay = [scrim, box];
   return box;
@@ -128,7 +130,8 @@ function renderBar() {
 async function openDrawer() {
   closeOverlay();
   flushDraft();
-  try { state.chats = await listChats(); }
+  const ticket = state.drawerTicket = {};
+  try { state.chats = await listChats(); if (state.drawerTicket !== ticket || state.overlay || state.screen !== 'chat') return; }
   catch { toast('Could not open saved chats. Please try again.', true); return; }
   const list = h('div.chatlist');
   const search = h('input.search', { type: 'search', placeholder: 'Search chats', 'aria-label': 'Search chats', oninput: () => fill(search.value) });
@@ -147,7 +150,7 @@ async function openDrawer() {
       let timer = null;
       const b = h('button.chatitem' + (state.chat && state.chat.id === c.id ? '.active' : ''), {
         type: 'button', onclick: () => { if (b.dataset.long) { delete b.dataset.long; return; } openChat(c, match); },
-        ontouchstart: () => { timer = setTimeout(() => { b.dataset.long = '1'; native.vibrate(15); chatMenu(c); }, 500); }, ontouchend: () => clearTimeout(timer), ontouchmove: () => clearTimeout(timer),
+        ontouchstart: () => { timer = setTimeout(() => { b.dataset.long = '1'; native.vibrate(15); chatMenu(c); }, 500); }, ontouchend: () => clearTimeout(timer), ontouchcancel: () => clearTimeout(timer), ontouchmove: () => clearTimeout(timer),
         oncontextmenu: (e) => { e.preventDefault(); chatMenu(c); },
       }, c.messages.length ? c.title : 'Draft', match >= 0 ? h('span.preview', snippet(c.messages[match].content, ql))
         : c.draft ? h('span.preview', (c.messages.length ? 'Draft · ' : '') + c.draft.slice(0, 100)) : null);
@@ -177,8 +180,10 @@ function renameChat(c) {
   const input = h('input.search', { value: c.title, 'aria-label': 'Chat name', style: { margin: '8px 20px', width: 'calc(100% - 40px)' } });
   const done = async () => { const t = input.value.trim(); if (t) {
     const target = state.chat?.id === c.id ? state.chat : c;
-    target.title = t.slice(0, 80);
-    await saveChat(target);
+    const prev = target.title;
+    target.title = [...t].slice(0, 80).join('');
+    try { await saveChat(target); }
+    catch { target.title = prev; toast('Could not rename this chat. Check available storage.', true); return; }
   } closeOverlay(); renderBar(); };
   sheet(h('h2', 'Rename chat'), input, h('div.actions', h('button.btn', { type: 'button', onclick: closeOverlay }, 'Cancel'), h('button.btn.primary', { type: 'button', onclick: done }, 'Save')));
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') done(); });
@@ -187,7 +192,7 @@ function renameChat(c) {
 async function removeChat(c) {
   if (!(await confirmSheet(c.incognito ? 'Delete this Incognito chat?' : 'Delete this chat?', 'It is removed from this phone and cannot be restored.', 'Delete', true))) return;
   const current = state.chat?.id === c.id;
-  if (current) { clearTimeout(draftTimer); stop(); state.chat = null; }
+  if (current) { clearTimeout(draftTimer); draftTimer = null; stop(); state.chat = null; }
   try { if (!c.incognito) await deleteChat(c.id); }
   catch { if (current) openChat(c); toast('Could not delete the chat.', true); return; }
   if (current) newChat(false);
@@ -259,6 +264,7 @@ function findMessages() {
 }
 window.addEventListener('pagehide', flushDraft);
 function leaveChat() {
+  state.drawerTicket = null;
   flushDraft();
   stop();
   if (state.reading) { native.stopSpeaking(); endRead(); }
@@ -318,12 +324,13 @@ function renderMsg(m) {
   }
   const el = h('div.msg.ai');
   if (m.reasoning) el.append(h('details.reason', h('summary', m.content ? 'Reasoning' : 'Reasoning (no answer yet)'), h('div', m.reasoning)));
-  if (m.error) el.append(h('div.error', m.error));
-  else el.append(h('div.md', { html: markdown(m.content || '') }));
+  if (m.error) el.append(h('div.error', { role: 'alert' }, m.error));
+  if (m.content) el.append(h('div.md', { html: markdown(m.content || '') }));
   if (m.context?.shortened) el.append(h('p.note', 'The model saw the start and end of your message. The middle did not fit.'));
   if (m.context?.omitted) el.append(h('p.note', 'Older turns outside the model’s memory: ' + m.context.omitted));
   if (m.error) el.append(h('button.btn', { type: 'button', onclick: () => redo(m) }, 'Try again'));
-  if (m.stopped) el.append(h('p.note', 'Stopped by you. This is what the model wrote' + (m.reasoning ? ' and thought (open Reasoning)' : '') + ' up to then.'));
+  if (m.stopped && !m.content && !m.reasoning) el.append(h('p.note', 'Stopped before the first word.'));
+  else if (m.stopped) el.append(h('p.note', 'Stopped by you. This is what the model wrote' + (m.reasoning ? ' and thought (open Reasoning)' : '') + ' up to then.'));
   const readBtn = iconBtn('volume', 'Read aloud', () => read(m, readBtn));
   if (state.reading && state.reading.id === m.id) { readBtn.classList.add('on'); state.reading.btn = readBtn; }
   if (!m.error) el.append(h('div.meta', iconBtn('copy', 'Copy', () => { native.copy(m.content || ''); toast('Copied'); }), readBtn, iconBtn('share', 'Share', () => native.share(m.content || '')), iconBtn('redo', 'Redo', () => redo(m)), h('span.stat', [m.model, m.tps ? m.tps.toFixed(1) + ' tok/s' : ''].filter(Boolean).join(' · '))));
@@ -365,7 +372,9 @@ window.addEventListener('ollm-no-voice', () => { endRead(); toast('Install an of
 async function send(text) {
   const c = state.chat;
   const q = (text ?? chatEl.input.value).trim();
-  if (!q || state.running) return;
+  if (!q || !c) return;
+  if (state.running) return toast('Wait for the current answer to finish stopping.');
+  if (state.removing) return toast('Wait for the model list to refresh.');
   const m = currentModel();
   if (!m || !state.have.has(urlOf(m))) { toast(m ? m.name + ' is not downloaded yet' : 'Choose and download a model first'); show('models'); return; }
   if (text == null) { clearTimeout(draftTimer); draftTimer = null; delete c.draft; chatEl.input.value = ''; autosize(); }
@@ -374,7 +383,9 @@ async function send(text) {
   await answer();
 }
 async function answer() {
+  if (state.running || state.removing || !state.chat) return;
   const c = state.chat, m = currentModel();
+  const { nCtx, gpu, think, keepAwake } = S;
   c.updated = c.lastUsed = Date.now();
   // Save the question before loading the model, even if Android later kills the app.
   if (!c.incognito) saveChat(c).catch(() => toast('Could not save the question.', true));
@@ -390,19 +401,20 @@ async function answer() {
   const ac = new AbortController();
   state.running = ac;
   chatEl.send.replaceChildren(svg('stop')); chatEl.send.setAttribute('aria-label', 'Stop');
-  if (S.keepAwake) native.keepAwake(true);
+  if (keepAwake) native.keepAwake(true);
   let partial = { content: '', reasoning: '' }, raf = 0;
   const paint = () => { raf = 0; if (partial.reasoning) { reason.hidden = false; reason.lastChild.textContent = partial.reasoning; } body.innerHTML = markdown(partial.content); if (partial.content || partial.reasoning) status.lastChild.textContent = partial.content ? 'Writing' : 'Thinking'; scrollDown(); };
   let msg, context;
   try {
-    await engine.load(m, { nCtx: S.nCtx, gpu: S.gpu, onStatus: (t) => { status.lastChild.textContent = t; } });
+    await engine.load(m, { nCtx, gpu, onStatus: (t) => { status.lastChild.textContent = t; } });
     if (ac.signal.aborted) throw new DOMException('Stopped', 'AbortError');
     status.lastChild.textContent = 'Reading your message';
-    const r = await engine.chat(c.messages.filter((x) => !x.error), { model: m, think: S.think, nCtx: S.nCtx, signal: ac.signal, onContext: info => { context = info; }, onDelta: (d) => { partial = d; if (!raf) raf = requestAnimationFrame(paint); } });
-    msg = { id: newId(), role: 'assistant', content: r.content, reasoning: r.reasoning || undefined, stopped: !!r.stopped, model: m.name, tps: r.tps, time: Date.now() };
+    const r = await engine.chat(c.messages.filter((x) => !x.error), { model: m, think, nCtx, signal: ac.signal, onContext: info => { context = info; }, onDelta: (d) => { partial = d; if (!raf) raf = requestAnimationFrame(paint); } });
+    if (!r.stopped && !ac.signal.aborted && !r.content?.trim()) throw new Error('The model returned no answer. Retry or select a different model.');
+    msg = { id: newId(), role: 'assistant', content: r.content || '', reasoning: r.reasoning || undefined, stopped: !!r.stopped || ac.signal.aborted, model: m.name, tps: r.tps, time: Date.now() };
   } catch (e) {
     msg = ac.signal.aborted ? { id: newId(), role: 'assistant', content: partial.content, reasoning: partial.reasoning || undefined, stopped: true, model: m.name, time: Date.now() }
-      : { id: newId(), role: 'assistant', content: '', error: 'Something went wrong: ' + errText(e), model: m.name, time: Date.now() };
+      : { id: newId(), role: 'assistant', content: partial.content || '', error: (partial.content ? 'Reply interrupted. ' : 'Could not answer. ') + errText(e), model: m.name, time: Date.now() };
   } finally {
     if (raf) cancelAnimationFrame(raf);
     state.running = null;
@@ -417,7 +429,12 @@ async function answer() {
   if (!c.incognito) saveChat(c).catch((e) => toast('Could not save the chat: ' + errText(e), true));
   scrollDown();
 }
-function stop() { if (state.running) state.running.abort(); }
+function stop() {
+  if (!state.running || state.running.signal.aborted) return;
+  state.running.abort();
+  chatEl.send.setAttribute('aria-label', 'Stopping');
+  toast('Stopping the answer…');
+}
 // A regular edit or retry creates an independent conversation. The old path stays searchable.
 function branchAt(end) {
   const c = state.chat;
@@ -471,7 +488,7 @@ function renderModels() {
   const recId = suggested();
   const page = h('div.page');
   const facts = h('div.facts', h('div', h('b', gb(mem.total)), h('span.muted.small', 'RAM')), h('div', h('b', native.cores() + ' cores'), h('span.muted.small', 'processor')), h('div', h('b', '...'), h('span.muted.small', 'free for models')), h('div', h('b', navigator.gpu ? 'Yes' : 'No'), h('span.muted.small', 'graphics chip (WebGPU)')));
-  navigator.storage.estimate().then((e) => { facts.children[2].firstChild.textContent = e && e.quota ? gb(e.quota - e.usage) : 'unknown'; }).catch(() => {});
+  navigator.storage?.estimate?.().then((e) => { facts.children[2].firstChild.textContent = e && e.quota ? gb(e.quota - e.usage) : 'unknown'; }).catch(() => {});
   page.append(h('div.card', h('h3', 'This phone'), facts, h('p.muted.small', { style: { marginTop: '10px' } }, 'Models are downloaded once (Wi-Fi recommended) and then work without internet. Bigger models are smarter but slower and use more battery.')));
   const ordered = [modelById(recId), ...MODELS.filter((m) => m.id !== recId &&
     (m.size < 2 ** 32 || (self.crossOriginIsolated && native.cores() >= 4)))];
@@ -496,7 +513,8 @@ function modelCard(m, rec) {
   return card;
 }
 async function startDownload(m) {
-  if (state.downloads.has(m.id)) return;
+  if (state.downloads.has(m.id) || state.removing) return;
+  if (state.downloads.size) return toast('Let the current model finish downloading or cancel it first.');
   if (!fits(m, mem.total) && !(await confirmSheet(m.name + ' may be too big', `It needs about ${m.minRam} GB of RAM and this phone has ${gb(mem.total)}. It may crash or be very slow. A smaller model is recommended.`, 'Download anyway'))) return;
   const ac = new AbortController();
   const dl = { ac, pct: 0, text: 'Starting download', bar: null, label: null };
@@ -505,7 +523,7 @@ async function startDownload(m) {
   const t0 = Date.now();
   try {
     await engine.download(m, { signal: ac.signal, onProgress: (l, t, verifying) => {
-      dl.pct = Math.min(100, (l / t) * 100);
+      dl.pct = Math.min(100, (l / (t || m.size)) * 100);
       const speed = l / Math.max(1, (Date.now() - t0) / 1000);
       dl.text = verifying ? `Checking model · ${Math.round(dl.pct)}%` : `${gb(l)} of ${gb(t)} · ${(speed / 1e6).toFixed(1)} MB/s` + (speed > 0 ? ` · about ${Math.max(1, Math.round((t - l) / speed / 60))} min left` : '');
       if (dl.bar) dl.bar.firstChild.style.width = dl.pct + '%';
@@ -525,10 +543,34 @@ async function startDownload(m) {
   }
 }
 async function removeModel(m) {
-  if (state.running) return toast('Stop the answer before deleting a model.');
+  if (!canRemoveModels()) return;
   if (!(await confirmSheet('Delete ' + m.name + '?', `This frees ${gb(m.size)}. You can download it again later.`, 'Delete', true))) return;
+  state.removing = true;
   try { await engine.remove(m); await refreshHave(); chooseInstalled(); await refreshPhone(); toast(m.name + ' deleted'); } catch (e) { toast('Could not delete: ' + errText(e), true); }
-  renderModels(); renderBar();
+  finally { state.removing = false; }
+  if (state.screen === 'models') renderModels();
+  renderBar();
+}
+function canRemoveModels() {
+  if (state.running || state.downloads.size || state.removing) {
+    toast('Finish or stop the active answer or download before deleting models.');
+    return false;
+  }
+  return true;
+}
+async function clearModels() {
+  if (!canRemoveModels() || !await confirmSheet('Delete all downloaded models?', 'This frees their space. You can download them again.', 'Delete all', true)) return;
+  state.removing = true;
+  try {
+    await engine.removeAll();
+    await refreshHave(); chooseInstalled(); await refreshPhone();
+    toast('All models deleted');
+  } catch (e) {
+    await refreshHave().catch(() => {});
+    chooseInstalled(); toast('Could not delete all models. ' + errText(e), true);
+  } finally { state.removing = false; }
+  if (state.screen === 'settings') renderSettings();
+  renderBar();
 }
 
 // ---------- settings screen ----------
@@ -550,9 +592,10 @@ function renderSettings() {
       setting('Keep the screen on while answering', null, toggle(S.keepAwake, (v) => { S = setSettings({ keepAwake: v }); }, 'Keep the screen on while answering'))),
     h('div.card', h('h3', 'Privacy'),
       h('p.muted.small', 'Everything runs on this phone. Chats are stored only in this app and are never uploaded. The internet is used only to download models from Hugging Face. There are no accounts, ads or tracking.'),
-      setting('Delete all chats', null, h('button.btn.danger', { type: 'button', onclick: async () => { if (await confirmSheet('Delete all chats?', 'Every saved chat is removed from this phone.', 'Delete all', true)) { stop(); clearTimeout(draftTimer); draftTimer = null; state.chat = null; newChat(false);
-        try { await clearChats(); state.chats = []; } catch { toast('Could not delete all chats.', true); return; } show('settings'); toast('All chats deleted'); } } }, 'Delete')),
-      setting('Delete all models', null, h('button.btn.danger', { type: 'button', onclick: async () => { if (await confirmSheet('Delete all downloaded models?', 'This frees their space. You can download them again.', 'Delete all', true)) { await engine.removeAll(); await refreshHave(); chooseInstalled(); await refreshPhone(); renderSettings(); renderBar(); toast('All models deleted'); } } }, 'Delete'))),
+      setting('Delete all chats', null, h('button.btn.danger', { type: 'button', onclick: async () => { if (state.running) return toast('Stop the active answer first.'); if (await confirmSheet('Delete all chats?', 'Every saved chat is removed from this phone.', 'Delete all', true)) { flushDraft();
+        try { await clearChats(); state.chats = []; } catch { toast('Could not delete all chats.', true); return; }
+        if (!state.chat?.incognito) { state.chat = null; newChat(false); show('settings'); } toast('All chats deleted'); } } }, 'Delete')),
+      setting('Delete all models', null, h('button.btn.danger', { type: 'button', onclick: clearModels }, 'Delete'))),
     h('div.card', h('h3', 'About'),
       h('p.muted.small', `OLLM for Android ${native.version()} · engine: wllama (llama.cpp) · ${info.isolated ? 'multi-thread capable' : 'single thread'}${navigator.gpu ? ' · WebGPU available' : ''}`),
       h('p.muted.small', 'Open source under the Apache License 2.0. Made by the OLLM project; OLLM for Windows, macOS and Linux is on the website.'),
@@ -597,6 +640,18 @@ async function selftest() {
     out.threads = engine.info().threads;
     const r = await engine.chat([{ role: 'user', content: 'What is 2 + 3? Reply with the number only.' }], { model: m, think: false, nCtx: 2048 });
     out.answer = r.content.slice(0, 80); out.tps = Math.round(r.tps * 10) / 10; out.ok = /\b5\b/.test(r.content);
+    if (out.ok && out.cached) {
+      out.stage = 'recall';
+      const history = [
+        { role: 'user', content: 'The observatory project is named ORCHID.' },
+        { role: 'assistant', content: 'Understood.' },
+        { role: 'user', content: 'Describe a long walk.' },
+        { role: 'assistant', content: 'A green field, then a tree. '.repeat(350) },
+        { role: 'user', content: 'What is the observatory project named? Reply with the single name only.' }
+      ];
+      const recall = await engine.chat(history, { model: m, think: false, nCtx: 2048 });
+      out.recalled = /\borchid\b/i.test(recall.content); out.ok = out.recalled;
+    }
   } catch (e) { out.ok = false; out.error = errText(e); }
   console.log('OLLM_SELFTEST ' + JSON.stringify(out));
   document.body.dataset.selftest = out.ok ? 'ok' : 'fail';
