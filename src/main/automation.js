@@ -9,6 +9,7 @@
 const crypto = require('crypto');
 const path = require('path');
 const { readJson, writeJson } = require('./store');
+const { searchStep, readStep } = require('./web-steps');
 const { wrapUntrusted } = require('./tools');
 
 const TYPES = ['input', 'llm', 'search', 'fetch', 'skill', 'agent', 'output'];
@@ -96,6 +97,7 @@ class Automation {
     if (!wf) throw new Error('Workflow not found');
     const { levels, deps } = order(wf);
     const out = { input: String(input || '') };
+    const evidence = new Map();
     const byId = new Map(wf.nodes.map((n) => [n.id, n]));
     this.log.add('automation', `Running workflow "${wf.name}"`);
     for (const level of levels) {
@@ -110,8 +112,15 @@ class Automation {
           switch (n.type) {
             case 'input': result = n.config.text ? fill(n.config.text, out) : out.input; break;
             case 'llm': result = await this._llm(n.config.model, n.config.text ? text : joined, signal); break;
-            case 'search': result = wrapUntrusted('web search', (await this.research.search(text.slice(0, 300), { signal })).map((r, i) => `[${i + 1}] ${r.title}\n${r.url}\n${r.snippet}`).join('\n\n')); break;
-            case 'fetch': { const url = (text.match(/https?:\/\/\S+/) || [])[0]; if (!url) throw new Error('No link to open'); const p = await this.research.fetchPage(url, { signal }); result = wrapUntrusted('web page ' + p.url, p.text.slice(0, 20000)); break; }
+            case 'search':
+            case 'fetch': {
+              const opts = {signal, task:out.input, onStep:progress=>onStep({node:nid,state:'running',progress})};
+              const inputs = [...deps.get(nid)].map(d=>({text:out[d],web:evidence.get(d)}));
+              const step = n.type === 'search' ? await searchStep(this.research,text,opts,wrapUntrusted) :
+                await readStep(this.research,inputs,{...opts,instruction:n.config.text || ''},wrapUntrusted);
+              result = step.text; evidence.set(nid,step.web);
+              break;
+            }
             case 'skill': result = this.extensions.getSkill(String(n.config.text).trim().toLowerCase()); break;
             case 'agent': result = await this._agent(text, n.config.model, signal); break;
             case 'output': result = text; break;
@@ -139,7 +148,10 @@ class Automation {
       const who = `${p.role} (worker ${i + 1})`;
       onStep({ role: who, state: 'running' });
       let context = '';
-      if (web) { try { const r = await this.research.search(p.task.slice(0, 200), { signal }); context = '\n\nWeb results:\n' + wrapUntrusted('web search', r.map((x, j) => `[${j + 1}] ${x.title} ${x.url}\n${x.snippet}`).join('\n')); } catch { /* offline or blocked: work without */ } }
+      if (web) {
+        const step = await searchStep(this.research,p.task,{signal,count:8},wrapUntrusted);
+        context = '\n\nWeb results:\n' + step.text;
+      }
       const answer = await this._llm(model, `You are the ${p.role} in a team. Overall goal: ${task}\n\nYour part: ${p.task}${context}\n\nDeliver your part thoroughly and concretely.`, signal);
       onStep({ role: who, state: 'done', result: answer.slice(0, 3000) });
       return `## ${p.role}\n${answer}`;

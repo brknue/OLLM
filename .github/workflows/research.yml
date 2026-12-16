@@ -1,0 +1,29 @@
+name: Public web research check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - src/main/research.js
+      - src/main/search-plan.js
+      - src/main/web-steps.js
+      - test/research-live.js
+      - .github/workflows/research.yml
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Search and read public astronomy sources
+        run: node test/research-live.js

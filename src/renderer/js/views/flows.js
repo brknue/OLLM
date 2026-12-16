@@ -487,6 +487,7 @@ export function create(tab, app) {
       parts.push(h('div.row', btn('Delete step', deleteSelected, { danger: true, small: true }), btn('Duplicate', () => duplicate(n), { small: true })));
     }
     if (s && s.state !== 'waiting') parts.push(h('h4', s.state === 'error' ? 'Error' : s.state === 'running' ? 'Working…' : s.state === 'skipped' ? 'Skipped (its branch was not taken)' : 'Result' + (s.model ? ' · ' + s.model : '') + (s.ms != null ? ' · ' + (s.ms / 1000).toFixed(1) + ' s' : '') + (s.round > 1 ? ' · round ' + s.round : '')),
+      s.state === 'running' && s.progress ? h('p.muted.small', s.progress) : null,
       s.choice ? h('p', h('strong', 'Answer: ' + s.choice), s.note ? ' (' + s.note + ')' : '') : null, s.error ? h('p.badge.bad', s.error) : s.warning ? h('p.badge.warn', 'Skipped after an error: ' + s.warning) : s.result ? markdown(s.result) : null);
     side.replaceChildren(...parts.filter(Boolean));
   }
@@ -553,7 +554,8 @@ export function create(tab, app) {
     const t0 = Date.now();
     const timer = setInterval(() => { if (!st.busy) return clearInterval(timer); const run = Object.values(st.nodes).filter((x) => x.state === 'running').map((x) => (cur.nodes.find((n) => n.id === x.node) || {}).label).filter(Boolean); st.phase = `Running ${Math.round((Date.now() - t0) / 1000)} s${run.length ? ' · ' + run.join(', ') : ''}`; if (cur && cur.id === id) drawStatus(); }, 1000);
     try {
-      await api['flows:run'](id, cur.prompt);
+      const response = await api['flows:run'](id, cur.prompt);
+      if (response?.result) st.nodes.answer = { ...st.nodes.answer, node: 'answer', state: 'done', result: response.result, error: null };
       st.done = `Done in ${Math.round((Date.now() - t0) / 1000)} s. The answer is on the right.`;
       if (cur && cur.id === id) { selected = null; drawSide(); }
     } catch (e) { st.error = cleanErr(e); toast(st.error, 'error'); }

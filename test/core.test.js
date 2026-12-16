@@ -611,6 +611,7 @@ test('scheduler runs due tasks and stores the result as a conversation', async (
 test('keyless search merges sources, pauses DuckDuckGo after a bot check, and caches', async () => {
   const { Research } = require('../src/main/research');
   const r = new Research({ settings: () => ({ searchProvider: 'duckduckgo' }), keys: {}, log: fakeLog });
+  r._mwmbl = async () => [];
   let ddgCalls = 0;
   r._ddg = async () => { ddgCalls++; throw new Error('DuckDuckGo asked for a human check'); };
   r._wikipedia = async () => [{ title: 'W1', url: 'https://w/1', snippet: '' }, { title: 'W2', url: 'https://w/2', snippet: '' }];
@@ -798,6 +799,7 @@ test('error fixer retries a failed agent with a fix and saves the lesson; unfixa
 test('web search with sources that answer but find nothing returns no results instead of an error', async () => {
   const { Research } = require('../src/main/research');
   const r = new Research({ settings: () => ({ searchProvider: 'duckduckgo' }), keys: { get: () => null }, log: { add() {} } });
+  r._mwmbl = async () => { throw new Error('down'); };
   r._ddg = async () => { throw new Error('bot check'); }; r._wikipedia = async () => [];
   assert.deepEqual(await r._keyless('obscure company xyz', 5), []);
   r._wikipedia = async () => { throw new Error('down'); };

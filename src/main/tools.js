@@ -11,6 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { searchStep } = require('./web-steps');
 const { spawn, execFile } = require('child_process');
 
 const MODES = {
@@ -64,7 +65,7 @@ const TOOL_DEFS = [
   { name: 'edit_file', kind: 'fs_write', description: 'Replace one exact occurrence of old_text with new_text in a file.', parameters: { path: { type: 'string' }, old_text: { type: 'string' }, new_text: { type: 'string' } }, required: ['path', 'old_text', 'new_text'] },
   { name: 'make_dir', kind: 'fs_write', description: 'Create a folder (and its parents).', parameters: { path: { type: 'string' } }, required: ['path'] },
   { name: 'run_command', kind: 'command', description: 'Run a shell command (PowerShell on Windows, bash elsewhere) and return its output. Times out after 120 seconds.', parameters: { command: { type: 'string' }, cwd: { type: 'string', description: 'Working directory, default the workspace' } }, required: ['command'] },
-  { name: 'web_search', kind: 'web', description: 'Search the web. Returns titles, URLs and snippets.', parameters: { query: { type: 'string' } }, required: ['query'] },
+  { name: 'web_search', kind: 'web', description: 'Search public web indexes using a short topic query. Returns candidate URLs and snippets, not verified pages. Optional count up to 50.', parameters: { query: { type: 'string' }, count: { type:'integer', minimum:1, maximum:50 } }, required: ['query'] },
   { name: 'fetch_url', kind: 'web', description: 'Fetch a web page and return its readable text.', parameters: { url: { type: 'string' } }, required: ['url'] },
   { name: 'hash_file', kind: 'fs_read', description: 'Compute SHA-256, SHA-1 and MD5 of a file (to verify downloads).', parameters: { path: { type: 'string' } }, required: ['path'] },
   { name: 'dns_lookup', kind: 'web', description: 'Read the public DNS records (A, AAAA, MX, TXT, NS, CNAME, SOA, CAA) of a domain.', parameters: { host: { type: 'string' } }, required: ['host'] },
@@ -353,10 +354,10 @@ class ToolRunner {
     });
   }
 
-  async _web_search({ query }) {
-    const results = await this.ctx.research.search(String(query), { signal: this.ctx.signal });
+  async _web_search({ query, count }) {
+    const step = await searchStep(this.ctx.research, String(query || ''), { signal:this.ctx.signal, count }, wrapUntrusted);
     this.tainted = true;
-    return wrapUntrusted('web search', results.map((r, i) => `[${i + 1}] ${r.title}\n${r.url}\n${r.snippet}`).join('\n\n') || 'No results');
+    return step.text;
   }
 
   async _fetch_url({ url }) {

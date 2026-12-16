@@ -13,6 +13,7 @@ const { match: skillMatch } = require('./skillmatch');
 const pausegate = require('./pausegate');
 const hardware = require('./hardware');
 const { selectTurns, answerGuide, arithmeticHint } = require('../shared/dialogue.mjs');
+const { sourceLinks } = require('./web-steps');
 const { classify } = require('./router');
 const { ToolRunner, policyFor, toolSchemas, TOOL_DEFS } = require('./tools');
 const { streamOpenAI, streamAnthropic, PRESETS } = require('./providers');
@@ -504,7 +505,8 @@ class Assistant {
 
     if (req.research === 'deep') {
       const out = await research.deep(userMsg.content, { complete: (m, sg) => this.complete(target, m, sg), onStep: (t) => emit({ runId, type: 'status', text: t }), signal });
-      const content = out.report + '\n\n' + out.sources.map((x) => `[${x.id}] [${x.title}](${x.url})`).join('\n');
+      const content = out.report + (out.sources.length ? '\n\n### Sources read\n\n' + sourceLinks(out.sources) : '') +
+        (out.links?.length ? '\n\n### Additional search results (unverified)\n\n' + sourceLinks(out.links) : '');
       const m = this.chats.append(conv, { role: 'assistant', content, model: target.entry ? target.entry.name : target.model, provider: target.provider, sources: out.sources, kind: 'research' });
       if (!req.isPrivate) this.chats.save(conv);
       emit({ runId, type: 'done', message: m, conversation: conv.id });
