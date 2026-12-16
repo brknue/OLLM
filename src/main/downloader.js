@@ -30,12 +30,13 @@ function hashFile(file, signal) {
 }
 
 class Download extends EventEmitter {
-  constructor({ id, url, dest, sha256, size, label, fetchFn = fetch }) {
+  constructor({ id, url, dest, sha256, size, label, fetchFn = fetch, idleMs = 120000 }) {
     super();
     if (!hostAllowed(url)) throw new Error('Download host is not allowed: ' + url);
     if (sha256 && !/^[a-f0-9]{64}$/.test(sha256)) throw new Error('Invalid SHA-256 for ' + label);
     Object.assign(this, { id, url, dest, sha256, size: size || 0, label: label || path.basename(dest), fetchFn });
     this.part = dest + '.part';
+    this.idleMs = idleMs;
     this.received = 0;
     this.state = 'queued'; // queued | running | paused | verifying | done | error | cancelled
     this.error = null;
@@ -74,7 +75,9 @@ class Download extends EventEmitter {
     if (!['queued','paused','error'].includes(this.state)) return;
     this.controller = new AbortController();
     this.state = 'running';
+    this.timedOut = false;
     this.active = Promise.resolve().then(() => this._transfer()).finally(() => {
+      clearTimeout(this.idleTimer); this.idleTimer = null;
       if (this.state === 'cancelled') this._cleanup();
       this.active = null;
     });
@@ -97,7 +100,10 @@ class Download extends EventEmitter {
       let hash = offset ? await hashFile(this.part, signal) : crypto.createHash('sha256');
       signal.throwIfAborted();
       if (!this.size || offset !== this.size) {
+        // Time only network inactivity, never rehashing a large partial file.
+        this.idleTimer = setTimeout(() => { this.timedOut = true; this.controller.abort(); }, this.idleMs);
         const res = await this._get(offset);
+        this.idleTimer.refresh();
         signal.throwIfAborted();
         if (!res.ok) {
           if (res.status === 416 && offset) this._cleanup();
@@ -142,7 +148,7 @@ class Download extends EventEmitter {
       if (this.state === 'paused') { this.emit('update', this.info()); return; }
       if (this.state === 'cancelled') { this._cleanup(); return; }
       this.state = 'error';
-      this.error = e && e.name === 'AbortError' ? 'Download interrupted' : String(e.message || e);
+      this.error = this.timedOut ? 'No data received. Check your connection and resume the download.' : e && e.name === 'AbortError' ? 'Download interrupted' : String(e.message || e);
       this.emit('update', this.info());
       this.emit('failed', this.error);
     }
@@ -174,6 +180,8 @@ class Download extends EventEmitter {
     try {
       for await (const chunk of body) {
         if (this.state !== 'running') break;
+        this.controller.signal.throwIfAborted();
+        this.idleTimer?.refresh();
         if (this.size && this.received + chunk.length > this.size) throw new Error('Download exceeds expected size for ' + this.label);
         await out.writeFile(chunk);
         hash.update(chunk);

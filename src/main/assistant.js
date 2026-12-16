@@ -58,6 +58,21 @@ function looping(text) {
   const doubts = (t.match(/\bwait\b|\bhold on\b|\bactually,/gi) || []).length;
   return decided >= 4 && doubts >= 6;
 }
+// An explicit short response or verified elementary calculation doesn't need a long
+// thinking pass on a small hybrid model. Preserve normal reasoning for complex work.
+const answerOnly = /(?:\s+|^)(?:(?:(?:reply|respond|answer)(?:\s+with)?\s+)?(?:the\s+)?(?:single\s+)?(?:answer|number|name|word|result|translation)\s+only|(?:just|only)\s+(?:give me\s+)?(?:the\s+)?(?:answer|result|number|name|translation)|nur\s+(?:(?:das|die)\s+)?(?:ergebnis|antwort|zahl|übersetzung)|sadece\s+(?:cevap|cevabı|sonuç|sonucu|sayı|sayıyı))[\s.!]*$/iu;
+function arithmeticFor(text) {
+  return typeof text === 'string' && text.length <= 260 ? arithmeticHint(text.replace(answerOnly, '').trim()) : '';
+}
+function directReply(entry, text) {
+  if (typeof text !== 'string' || text.length > 420 || !/^qwen(?:3|4)/i.test(entry?.family || '')) return false;
+  if (arithmeticFor(text)) return true;
+  if (!['tiny','small'].includes(entry.tier)) return false;
+  if (/^(?:hello|hi|hey|thanks|thank you|hallo|danke|guten tag|merhaba|selam|teşekkürler)[\s.!?]*$/iu.test(text)) return true;
+  if (!answerOnly.test(text) || /(?:prove|derive|step by step|beweise|adım adım|ispat|explain|erkläre|açıkla)/iu.test(text)) return false;
+  const kind = classify(text);
+  return kind.complexity === 'simple' && ['chat','translation'].includes(kind.task);
+}
 const CONTEXT_ERROR = /context size|exceeds? the (available )?context|context length|n_ctx|too many tokens/i;
 // Conservative token estimate (code and JSON run about 2.7 characters per token), tool schemas included.
 const textOf = (c) => (typeof c === 'string' ? c : Array.isArray(c) ? c.map((p) => (p.type === 'text' ? p.text : '')).join('') : '');
@@ -297,7 +312,7 @@ class Assistant {
     const lastUser = [...thread].reverse().find((m) => m.role === 'user');
     const query = lastUser ? partsToText(lastUser.content) : '';
     system += '\n' + answerGuide;
-    if (!lastUser?.auto && !lastUser?.attachments?.length) system += arithmeticHint(query);
+    if (!lastUser?.auto && !lastUser?.attachments?.length) system += arithmeticFor(query);
     const embed = this.embedder();
     if (s.memoryEnabled && !isPrivate) {
       try {
@@ -533,7 +548,9 @@ class Assistant {
       let res;
       run.partial = { content: '', reasoning: '', target }; // kept if the user presses Stop
       const relayDelta = (d) => { if (d.content) run.partial.content += d.content; if (d.reasoning) run.partial.reasoning += d.reasoning; emit({ runId, type: 'delta', ...d }); };
-      try { res = await this.call(target, messages, { tools: schemas, signal, onDelta: relayDelta }); } catch (e) {
+      const direct = !tools && !req.knowledgeId && !run.internal.system && !userMsg.attachments?.length &&
+        target.provider === 'local' && directReply(target.entry, userMsg.content);
+      try { res = await this.call(target, messages, { tools: schemas, signal, think: direct ? false : undefined, onDelta: relayDelta }); } catch (e) {
         // A model sometimes writes a tool call that is not valid JSON (usually very long code). Tell it and try again.
         if (tools && !signal.aborted && /parse tool call|tool call arguments|parse error|invalid string|unexpected end/i.test(e.message) && (run.badCalls = (run.badCalls || 0) + 1) <= 2) {
           this.chats.append(conv, { role: 'user', auto: true, content: 'Your last tool call could not be read (its arguments were not valid JSON, most likely because the code was too long). Keep every tool call short: write long code into a file in several smaller write_file calls (or edit_file), then run the file. Continue the task.' });
@@ -644,4 +661,4 @@ class Assistant {
   }
 }
 
-module.exports = { promptTokens, shrinkMessages, samplingFor, looping, Assistant, BASE_PROMPT };
+module.exports = { directReply, promptTokens, shrinkMessages, samplingFor, looping, Assistant, BASE_PROMPT };

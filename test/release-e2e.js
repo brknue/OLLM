@@ -6,6 +6,7 @@ const { once } = require('node:events');
 const { Chats } = require('../src/main/chats');
 module.exports = async ({ win, models, settings, DATA, engine }) => {
   const wc = win.webContents;
+  wc.setBackgroundThrottling(false);
   const js = (fn, ...args) => wc.executeJavaScript('(' + fn.toString() + ')(...' + JSON.stringify(args) + ')');
   const reload = async () => {
     const done = once(wc, 'did-finish-load');
@@ -131,6 +132,8 @@ module.exports = async ({ win, models, settings, DATA, engine }) => {
     const turn = chats.thread(chats.get(answer.id)).at(-1);
     assert.equal(turn.role, 'assistant');
     assert.match(turn.content, /\b5\b|five/i);
+    console.log('OLLM_SIMPLE_METRICS', JSON.stringify(turn.stats));
+    assert.ok(turn.stats?.usage?.output > 0 && turn.stats.usage.output < 80, 'Unexpectedly long number-only answer');
     // A real model must recover a fact when one intervening answer cannot fit its context.
     const recall = chats.create({title:'Offline recall'});
     chats.append(recall,{role:'user',content:'The observatory project is named ORCHID.'});
@@ -154,6 +157,7 @@ module.exports = async ({ win, models, settings, DATA, engine }) => {
     const last = chats.thread(chats.get(recall.id)).at(-1);
     assert.equal(last.role,'assistant');
     assert.match(last.content.slice(0,200),/\borchid\b/i);
+    console.log('OLLM_RECALL_METRICS', JSON.stringify(last.stats));
     console.log('OLLM_RECALL_OK', process.platform, process.arch);
     console.log('OLLM_LOCAL_OK', process.platform, process.arch);
   } finally { await engine.stopAll(); }

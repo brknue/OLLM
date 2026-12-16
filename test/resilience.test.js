@@ -149,3 +149,72 @@ test('arithmetic is exact and bounded and old context remains in complete pairs'
   const turns = [['observatory','ORCHID'],['very long', 'x'.repeat(1000)],['recent','latest'],['which observatory?']];
   assert.deepEqual(selectTurns(turns,80,t => t.join('').length, m=>m),[0,2,3]);
 });
+
+test('small local models answer simple requests directly and retain complex reasoning', () => {
+  const { directReply } = require('../src/main/assistant');
+  const small = { family:'Qwen3.5', tier:'tiny' };
+  for (const q of ['Hello!', 'What is 2 + 3? Reply with the number only.', 'Which airport did we choose? Just the name.',
+    'Berechne (54+2)/7? Nur das Ergebnis.', 'Hesapla 42×4? Sadece sonucu.', 'Translate to German. Translation only.'])
+    assert.equal(directReply(small,q), true, q);
+  for (const q of ['Prove this theorem. Answer only.', 'Write a Python program', 'Calculate the integral of sin(x)', 'Explain how you got that result.', 'Plan a month of travel.'])
+    assert.equal(directReply(small,q), false, q);
+  assert.equal(directReply({family:'Other',tier:'tiny'},'2+3'),false);
+});
+
+test('failed summary keeps the right branch and a disconnected model leaves a recoverable answer', async t => {
+  const { Assistant } = require('../src/main/assistant');
+  const dir = temp(t), chats = new Chats(dir), router = new Router(path.join(dir,'speed.json'));
+  const model = {id:'test',name:'test',family:'Qwen3.5',tier:'tiny',tasks:['chat']};
+  const ai = new Assistant({chats,router,models:{installed:()=>[model]},log:{add(){}},settings:{get:()=>({offline:true})},hwRef:()=>null});
+  ai.localServer = async () => ({ctx:2048});
+  ai.complete = async () => { throw Error('unavailable'); };
+  const chat = chats.create({});
+  chats.append(chat,{role:'user',content:'long exchange'});
+  chats.append(chat,{role:'assistant',content:'z'.repeat(14000)});
+  chats.append(chat,{role:'user',content:'trip location'});
+  const head = chat.leaf;
+  chats.append(chat,{role:'assistant',content:'wrong branch'});
+  chats.append(chat,{role:'assistant',content:'Berlin'},head);
+  chats.append(chat,{role:'user',content:'what was our trip location?'});
+  const result = await ai.buildMessages(chat,{provider:'local',ctxHint:2048},{isPrivate:true});
+  assert.ok(result.messages.some(m=>m.content==='Berlin'));
+  assert.ok(!result.messages.some(m=>m.content==='wrong branch'));
+  const run = req => new Promise(resolve => {
+    const events = [];
+    ai.start({model:'local:test',text:'What is 2 + 3? Reply with the number only.',...req}, e => {
+      events.push(e);
+      if (e.type==='end') resolve(events.at(-2));
+    });
+  });
+  let prompt, thinking;
+  ai.call = async (target,msgs,options) => {
+    prompt = msgs[0].content; thinking = options.think;
+    return {content:'5',toolCalls:[],usage:{output:1}};
+  };
+  const snapshot = () => fs.readdirSync(dir).sort().map(f => [f,fs.readFileSync(path.join(dir,f),'utf8')]);
+  const before = snapshot();
+  assert.equal((await run({isPrivate:true,privateId:'test'})).type,'done');
+  assert.match(prompt,/result for this expression: 5/);
+  assert.equal(thinking,false);
+  assert.deepEqual(snapshot(),before);
+  ai.call = async () => ({content:' ',toolCalls:[]});
+  assert.match((await run({})).error,/empty reply/);
+  ai.call = async (target,messages,{onDelta}) => { onDelta({content:'first paragraph'}); throw Error('connection lost'); };
+  const part = await run({text:'continue'});
+  assert.equal(part.message.interrupted,true);
+  assert.equal(chats.thread(chats.get(part.conversation)).at(-1).content,'first paragraph');
+});
+
+test('network inactivity releases a stalled download and preserves the resumable prefix',async t => {
+  const d = download(t, async (_, {signal}) => new Promise((resolve,reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason), {once:true});
+  }));
+  fs.writeFileSync(d.part,'abc');
+  d.idleMs = 25;
+  await d.start();
+  assert.equal(d.state,'error'); assert.match(d.error,/resume/);
+  assert.equal(fs.readFileSync(d.part,'utf8'),'abc');
+  d.idleMs = 5000;
+  d.fetchFn = async () => new Response('def',{status:206,headers:{'content-range':'bytes 3-5/6'}});
+  await d.start(); assert.equal(d.state,'done');
+});

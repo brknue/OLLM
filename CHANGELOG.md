@@ -2,6 +2,12 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [1.2.1] - 2026-12-16
+
+- Get faster answers to simple arithmetic and short, answer-only questions on small local Qwen models. Detailed requests and tool use keep their usual reasoning settings.
+- A stalled download now offers a resume after two minutes without data. OLLM keeps the partial file.
+- This update includes the 1.2 improvements to multilingual Auto routing, long-chat recall, history recovery and model verification. In Models, press Ctrl+F or Cmd+F to search by task, license or hardware fit.
+
 ## [1.2.0] - 2026-12-16
 
 ### Better answers
