@@ -1,0 +1,34 @@
+name: Workspace UI
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['src/renderer/**', 'test/workspace-e2e.js', '.github/workflows/workspace.yml']
+permissions:
+  contents: read
+jobs:
+  views:
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - name: Check light and dark workspaces with isolated app data
+        shell: bash
+        env: { OLLM_E2E: test/workspace-e2e.js }
+        run: |
+          set -euo pipefail
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run -a ./node_modules/.bin/electron . --no-sandbox 2>&1 | tee "$RUNNER_TEMP/workspace.log"
+          else
+            ./node_modules/.bin/electron . 2>&1 | tee "$RUNNER_TEMP/workspace.log"
+          fi
+          grep -a 'WORKSPACE_OK' "$RUNNER_TEMP/workspace.log"
