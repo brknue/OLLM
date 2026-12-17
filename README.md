@@ -2,7 +2,7 @@
 
 An open-source, privacy-first AI workspace for Windows, Linux and macOS. OLLM runs language models on your own computer, picks the right model for each request, and adds agents, web research, coding tools, a terminal, voice input and image generation, all in one desktop app. Online AI services are optional and only used when you choose them.
 
-**Website:** https://brknue.github.io/OLLM/ · **Download:** [Windows](https://github.com/brknue/OLLM/releases/download/v1.2.1/OLLM-Setup-1.2.1.exe) · [Linux x64](https://github.com/brknue/OLLM/releases/download/v1.2.1/OLLM-1.2.1-x86_64.AppImage) · [macOS Apple Silicon](https://github.com/brknue/OLLM/releases/download/v1.2.1/OLLM-1.2.1-arm64.dmg) · **License:** Apache 2.0
+**Website:** https://brknue.github.io/OLLM/ · **Download:** [Windows](https://github.com/brknue/OLLM/releases/download/v1.3.0/OLLM-Setup-1.3.0.exe) · [Linux x64](https://github.com/brknue/OLLM/releases/download/v1.3.0/OLLM-1.3.0-x86_64.AppImage) · [macOS Apple Silicon](https://github.com/brknue/OLLM/releases/download/v1.3.0/OLLM-1.3.0-arm64.dmg) · **License:** Apache 2.0
 
 ## OLLM for Android
 
@@ -20,7 +20,7 @@ Android 10 or later with an up-to-date System WebView. OLLM recommends a model b
 | Automatic routing | Classifies each request (chat, code, math, reasoning, vision, translation, research, long context) and picks the best installed model, learning from measured speed and your thumbs up/down. Manual choice is always available. |
 | Chat | Relevant earlier turns from the active branch, local arithmetic checks, restorable text drafts, Ctrl+F in chat, Ctrl+K across history, quotes and independent branches (edit or regenerate without losing the old answer), attachments, pasted images, screenshots, voice input, read aloud, Incognito chats that are never saved, personas and a prompt library, Markdown export. |
 | Agent | Reads and edits files, runs commands, searches the web and saves memory under a permission system: Read Only, Ask Before Acting, Workspace Access, Full Computer Access (confirmed in a native dialog), Custom. Every file change can be undone; Stop all ends everything. |
-| Research | Web search (DuckDuckGo, Wikipedia, your SearXNG or Brave Search) and a Deep Research mode that plans queries, reads sources and writes a cited report separating confirmed, single-source, conflicting and uncertain findings. |
+| Research | Turn a question into focused searches. Automatic search uses DuckDuckGo, Mwmbl, Wikipedia and topic-specific sources. Choose Brave, SearXNG or Wikipedia in Settings to use one provider. Deep research separates cited sources from unread links. |
 | Knowledge and memory | Index folders of documents and code for answers with citations (hybrid keyword + embedding search). Long-term memory you can view, edit, delete, export and import. Optional encryption at rest. |
 | Code and terminal | CodeMirror editor with explorer, git status, diff and commit, AI review and commit messages. Real terminal (ConPTY) with PowerShell, Command Prompt, Git Bash and WSL, plus "explain output" and "suggest command". |
 | Browser | Isolated browser tabs with tracker and ad blocking, HTTPS-only, third-party cookie stripping (from CrbHub), bookmarks and "Ask about this page". A Panic button stops everything and wipes browser data. |

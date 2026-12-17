@@ -32,7 +32,11 @@ Approval dialogs show exactly what will happen. After a run that changed files, 
 Add workspace folders in Settings or with **Open folder** in the Code tab.
 
 ## Deep research
-Turn on **Deep research** and ask a question. OLLM plans searches, reads sources and writes a report with numbered citations, separating confirmed facts, single-source claims, conflicts and open questions. Choose the search provider in Settings (DuckDuckGo needs no key but may be rate-limited; SearXNG or Brave are more reliable).
+Turn on **Deep research** in chat and ask a question. OLLM searches for the topic, opens pages, extracts notes and checks for gaps. The report lists sources it used separately from extra results. If the final summary fails, OLLM shows the source notes it could extract. Check important claims against the linked pages.
+
+In **Settings → Web search**, choose **Automatic** to search without a key. Queries can go to DuckDuckGo, Mwmbl and Wikipedia. Depending on the topic, OLLM can also use GDELT for news, arXiv for papers, Stack Overflow for programming and GitHub for repositories. Keep private information out of online queries, including in Incognito chats. Select **Wikipedia only**, a **SearXNG** instance you trust or **Brave Search** with your own API key to limit the online search provider. Large requests and follow-up queries can use several API calls.
+
+For an existing workflow, enable **Online** and run it again. A search step works best with a short topic such as *James Webb Space Telescope infrared spectroscopy*. Ask for a specific number of links, up to 50. Connect a reader to the search step to open pages. OLLM tries up to 16 links to read up to eight pages per reader. Select the step to see the progress and results. The number of useful results depends on indexing, access and provider limits.
 
 ## Your documents
 **Knowledge & memory → Add folders** indexes text, Markdown, code and HTML files. Pick the knowledge base in the chat's documents menu to answer from them with [doc N] citations. *Reindex* picks up changes.
@@ -99,7 +103,7 @@ The **Connections** card finds other free programs: install the private **Python
 OLLM picks the best installed model for each request: images with "read the text" go to PaddleOCR-VL, SQL questions to Arctic Text2SQL, CAD requests to FutureCAD (and, with CadQuery installed, the part is built into STEP and STL files), code to a coding model, and so on. Knowledge bases re-rank their results with Qwen3 Reranker and index code folders with CodeRankEmbed when those are installed. In the code editor, **Next edit** (Alt+]) asks Sweep Next-Edit to predict your next change. Models load when needed and unload after a few idle minutes. GLM-5.2 and DeepSeek V4 Pro are listed for future hardware (256 GB and 384 GB of RAM).
 
 ## Offline knowledge
-**Knowledge & memory → Offline knowledge** downloads compressed Wikipedia packs (from 0.3 GB for the top articles to 53 GB for all of English Wikipedia). With Offline mode on, or when the internet is down, web search, research and workflows answer from these packs.
+**Knowledge & memory → Offline knowledge** downloads compressed Wikipedia packs (from 0.3 GB for the top articles to 53 GB for all of English Wikipedia). Search can use installed packs without an internet connection. Deep research and online workflow steps require web access.
 
 ## Clear OLLM
 Settings > Clear OLLM resets OLLM to how it was the first time you opened it. It asks twice. In the first question you can tick "Keep downloaded models and AI tools" so you do not have to download them again. Files in your own folders, and in Documents\OLLM, are kept. Ultra panic, in contrast, deletes everything including Documents\OLLM and uninstalls OLLM.
@@ -128,5 +132,6 @@ The **Websites** button lists all CRB sites; **GitHub** opens the GitHub profile
 ## Troubleshooting
 - *Not enough memory to load this model:* choose a smaller model, the Low Resource profile or a shorter context (Custom profile).
 - *The GPU engine failed:* OLLM falls back to Vulkan or CPU automatically; update your graphics driver for best speed.
-- *Search asked for a human check:* wait a minute or switch to SearXNG/Brave in Settings.
+- **No matching links** means the available sources returned no useful links. Try a short, specific topic or choose another provider in Settings. A failed search does not show that the information is absent from the web.
+- **No pages could be read** means the reader could not get page text. Check the original links yourself before relying on snippets. Automatic search pauses DuckDuckGo for ten minutes after a human check and tries other sources.
 - Everything OLLM did is in **Activity → Activity log**.
