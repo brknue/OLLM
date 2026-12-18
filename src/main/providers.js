@@ -137,6 +137,8 @@ async function streamOpenAI({ base, key, model, messages, tools, params, signal,
     if (j.usage && Number.isFinite(j.usage.cost)) out.cost = j.usage.cost; // OpenRouter reports real cost
     if (j.timings) out.timings = j.timings;
   }, signal);
+  // A tool request cut off by the answer length limit is not a broken connection: say so, so callers can retry with more room.
+  if (truncated && calls.filter(Boolean).length) throw new Error('The answer ran out of room before a tool request finished. No action was taken.');
   out.toolCalls = checkedCalls(calls.filter(Boolean).map((c, i) => ({ id: c.id || 'call_' + i, name: c.name, arguments: c.arguments })), finished && !truncated);
   return out;
 }

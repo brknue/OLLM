@@ -82,6 +82,8 @@ test('truncated, malformed or invalid tool requests never reach execution', asyn
   await assert.rejects(read(),/Invalid tool call/);
   data = 'data: {';
   await assert.rejects(read(),/Unreadable/);
+  data = make('{"pa') + 'data: ' + JSON.stringify({choices:[{delta:{},finish_reason:'length'}]}) + '\n\ndata: [DONE]';
+  await assert.rejects(read(),/ran out of room/);
   data = make('{}') + 'data: [DONE]';
   assert.equal((await read()).toolCalls[0].name,'example');
 });
@@ -254,4 +256,16 @@ test('verify local number-only arithmetic before streaming or saving, without ch
   for(const q of ['Explain how to add 2+3','1/0? Number only','2026-12-16? Answer only','What is 2+3? Translation only.']){
     assert.equal((await run(q,'Other reply')).content,'Other reply');
   }
+});
+
+test('long agent runs fit the model memory: old steps are dropped whole, the task and recent steps stay', () => {
+  const { fitMessages, promptTokens } = require('../src/main/assistant');
+  const msgs = [{ role: 'system', content: 'rules' }, { role: 'user', content: 'the task' }];
+  for (let i = 0; i < 40; i++) msgs.push({ role: 'assistant', content: '', tool_calls: [{ id: 'c' + i, function: { name: 'web_search', arguments: '{"q":"x"}' } }] }, { role: 'tool', tool_call_id: 'c' + i, content: 'result ' + i + ' '.repeat(300) });
+  const out = fitMessages(msgs, 1500);
+  assert.ok(promptTokens(out) <= 1500);
+  assert.equal(out[1].content, 'the task');
+  assert.match(out[2].content, /left out/);
+  assert.equal(out[out.length - 1].tool_call_id, 'c39');
+  for (let i = 3; i < out.length; i++) if (out[i].role === 'tool') assert.equal(out[i - 1].role === 'assistant' || out[i - 1].role === 'tool', true); // no orphaned results
 });

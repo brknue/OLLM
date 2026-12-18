@@ -89,6 +89,22 @@ function promptTokens(msgs, tools) {
   for (const m of msgs) { chars += textOf(m.content).length + (m.tool_calls ? JSON.stringify(m.tool_calls).length : 0) + 16; images += imageCount(m.content); }
   return Math.ceil(chars / 2.7) + images * 1100;
 }
+// Shortens long messages; when that is not enough (agent runs with many short tool steps), drops the
+// oldest middle steps whole (an assistant tool request together with its results) and says so.
+function fitMessages(msgs, targetTok, tools) {
+  let out = shrinkMessages(msgs, targetTok, tools);
+  const head = out.findIndex((m) => m.role === 'user') + 1; // system prompt and the task stay
+  if (head < 1) return out;
+  let dropped = false;
+  while (promptTokens(out, tools) > targetTok && out.length - head > 2) {
+    let end = head + 1;
+    while (end < out.length - 2 && out[end].role === 'tool') end++; // tool results go with their request
+    out = [...out.slice(0, head), ...out.slice(end)];
+    dropped = true;
+  }
+  if (dropped) out.splice(head, 0, { role: 'user', content: '(Earlier steps were left out to fit the model\'s memory.)' });
+  return out;
+}
 // Shortens the longest messages (keeping their start and end) until the prompt fits targetTok; system prompt last.
 function shrinkMessages(msgs, targetTok, tools) {
   const out = msgs.map((m) => ({ ...m, content: Array.isArray(m.content) ? m.content.map((p) => ({ ...p })) : m.content }));
@@ -245,9 +261,11 @@ class Assistant {
         let msgs = messages;
         for (let attempt = 0; ; attempt++) {
           signal?.throwIfAborted();
-          const promptTok = promptTokens(msgs, tools);
-          if (promptTok > ctxTok * 0.7 && attempt < 4) { msgs = shrinkMessages(msgs, Math.floor(ctxTok * 0.6), tools); this.log.add('engine', 'Shortened a prompt to fit the model\'s context'); }
-          const room = Math.max(256, ctxTok - promptTokens(msgs, tools) - 64);
+          // inst.tokFactor: real tokens per estimated token, learned from the engine's own counts.
+          const f = inst.tokFactor || 1;
+          const promptTok = promptTokens(msgs, tools) * f;
+          if (promptTok > ctxTok * 0.7 && attempt < 4) { msgs = fitMessages(msgs, Math.floor(ctxTok * 0.6 / f), tools); this.log.add('engine', 'Shortened a prompt to fit the model\'s context'); }
+          const room = Math.max(256, Math.floor(ctxTok - promptTokens(msgs, tools) * f - 64));
           const p = { ...params, max_tokens: Math.min(params.max_tokens || room, room) };
           // Loop guard: thinking that repeats itself or uses more than half the room is cut off, and the
           // model answers again without thinking (the user sees why in the reasoning).
@@ -285,7 +303,9 @@ class Assistant {
               return res;
             }
             if (attempt >= 3 || (signal && signal.aborted) || !CONTEXT_ERROR.test(e.message)) throw e;
-            msgs = shrinkMessages(msgs, Math.floor(promptTokens(msgs, tools) * 0.6), tools);
+            const real = Number((/\((\d+) tokens\)/.exec(e.message) || [])[1]);
+            if (real) inst.tokFactor = Math.min(4, Math.max(inst.tokFactor || 1, real / Math.max(1, promptTokens(msgs, tools))));
+            msgs = fitMessages(msgs, Math.floor(ctxTok * 0.55 / (inst.tokFactor || 1.6)), tools);
           } finally { if (signal) signal.removeEventListener('abort', relay); }
         }
       } finally { inst.busy = false; inst.lastUsed = Date.now(); }
@@ -564,7 +584,17 @@ class Assistant {
       const exact = !tools && !req.knowledgeId && !run.internal.system && !userMsg.attachments?.length &&
         !persona && !conv.system && target.provider === 'local' ? numberOnlyValue(userMsg.content) : '';
       const onDelta = exact ? () => {} : relayDelta;
-      try { res = await this.call(target, messages, { tools: schemas, signal, think: direct ? false : undefined, onDelta }); } catch (e) {
+      let rescued = false; // the answer-without-thinking rescue may run once per agent step, not once per run
+      try {
+        try { res = await this.call(target, messages, { tools: schemas, signal, think: direct ? false : undefined, onDelta }); }
+        catch (e) {
+          // Thinking used the whole answer room and cut a tool request off: ask again without thinking.
+          if (target.provider !== 'local' || signal.aborted || !/ran out of room/.test(e.message)) throw e;
+          rescued = true;
+          emit({ runId, type: 'status', text: 'The model thought too long; answering directly' });
+          res = await this.call(target, messages, { tools: schemas, signal, think: false, onDelta });
+        }
+      } catch (e) {
         // A model sometimes writes a tool call that is not valid JSON (usually very long code). Tell it and try again.
         if (tools && !signal.aborted && /parse tool call|tool call arguments|parse error|invalid string|unexpected end/i.test(e.message) && (run.badCalls = (run.badCalls || 0) + 1) <= 2) {
           this.chats.append(conv, { role: 'user', auto: true, content: 'Your last tool call could not be read (its arguments were not valid JSON, most likely because the code was too long). Keep every tool call short: write long code into a file in several smaller write_file calls (or edit_file), then run the file. Continue the task.' });
@@ -582,8 +612,8 @@ class Assistant {
       };
       let [content, reasoning] = split(res);
       // A thinking model can use all its room for hidden thinking and never answer: answer again without thinking.
-      if (!content.trim() && !res.toolCalls.length && reasoning && target.provider === 'local' && !run.thinkRetry && !signal.aborted) {
-        run.thinkRetry = true;
+      if (!content.trim() && !res.toolCalls.length && reasoning && target.provider === 'local' && !rescued && !signal.aborted) {
+        rescued = true;
         emit({ runId, type: 'status', text: 'The model thought too long without answering; answering directly' });
         res = await this.call(target, messages, { tools: schemas, signal, think: false, onDelta });
         [content, reasoning] = split(res);
@@ -682,4 +712,4 @@ class Assistant {
   }
 }
 
-module.exports = { directReply, promptTokens, shrinkMessages, samplingFor, looping, Assistant, BASE_PROMPT };
+module.exports = { directReply, promptTokens, shrinkMessages, fitMessages, samplingFor, looping, Assistant, BASE_PROMPT };

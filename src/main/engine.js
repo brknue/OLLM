@@ -137,9 +137,10 @@ class Engine extends EventEmitter {
     const apiKey = crypto.randomBytes(24).toString('hex');
     const slots = Math.max(1, Math.min(4, Number(opts.parallel) || 1));
     const args = ['--host', '127.0.0.1', '--port', String(port), '-m', opts.modelPath, '--no-webui',
-      // Several slots share one KV cache (-kvu), so independent requests (parallel workflow agents) run at the same time.
+      // Each slot gets its own fixed share of the context (no -kvu): with a shared cache, two large parallel
+      // workflow agents could starve each other and fail with "Context size has been exceeded".
       '-c', String((opts.ctx || 4096) * slots), '-t', String(opts.threads || 4), '-b', String(opts.batch || 512),
-      '-ngl', String(opts.gpuLayers || 'auto'), '--fit-target', String(opts.fitTargetMiB || 1024), '-np', String(slots), ...(slots > 1 ? ['-kvu'] : [])];
+      '-ngl', String(opts.gpuLayers || 'auto'), '--fit-target', String(opts.fitTargetMiB || 1024), '-np', String(slots)];
     if (opts.mmprojPath) args.push('--mmproj', opts.mmprojPath);
     if (opts.embedding) args.push('--embeddings', '--pooling', opts.pooling || 'mean');
     if (opts.rerank) args.push('--reranking');

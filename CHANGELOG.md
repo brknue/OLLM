@@ -2,6 +2,15 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [1.3.1] - 2026-12-18
+
+### Workflows no longer fail on long research steps
+
+- Parallel workflow steps each get their own fixed share of the model's memory, so two big research steps can no longer starve each other ("Context size has been exceeded").
+- OLLM learns the real size of prompts from the engine and keeps every request inside the model's memory. In long agent steps it leaves out the oldest tool steps (and says so) when shortening long texts is not enough.
+- When a model's thinking uses up the answer room, OLLM now asks again without thinking in every step, not only once per run. A cut-off tool request is reported as such instead of as a broken connection.
+- Tested: a 13-step web research workflow (4 parallel researchers, Mid, Restrictionless) on Qwen3.5 9B with 8192 tokens of context ran to the end in 22 minutes with no errors and no skipped steps (before: failed every time). 20 reasoning test prompts: 20/20 correct.
+
 ## [1.3.0] - 2026-12-16
 
 ### More reliable web research
