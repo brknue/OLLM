@@ -2,6 +2,13 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [1.4.0] - 2026-12-19
+
+### Ask your Obsidian vault, checked skills
+
+- Knowledge → "Ask my Obsidian vault" finds your Obsidian vaults and indexes one, so a local model answers from your own notes.
+- Installing a skill from the library now checks it right away and reports problems (and notes, such as reference files the library does not ship).
+
 ## [1.3.1] - 2026-12-18
 
 ### Workflows no longer fail on long research steps
