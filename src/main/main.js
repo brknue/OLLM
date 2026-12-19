@@ -361,6 +361,31 @@ function registerIpc() {
     indexKb(id);
     return id;
   });
+  // "Ask my vault": find Obsidian vaults (folders with .obsidian) and index one as a knowledge base.
+  handle('kb:obsidian', async () => {
+    const home = os.homedir(), roots = [home, path.join(home, 'Documents'), ...fs.readdirSync(home).filter((d) => /^OneDrive/i.test(d)).map((d) => path.join(home, d))];
+    const vaults = new Set();
+    const look = (dir, depth) => {
+      let list; try { list = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+      if (list.some((e) => e.isDirectory() && e.name === '.obsidian')) { vaults.add(dir); return; }
+      if (depth < 3) for (const e of list) if (e.isDirectory() && !/^(\.|node_modules$|AppData$)/.test(e.name)) look(path.join(dir, e.name), depth + 1);
+    };
+    for (const r of roots) look(r, 0);
+    let pick = [...vaults].slice(0, 6);
+    if (!pick.length) {
+      const r = await dialog.showOpenDialog(win, { title: 'No vault found — choose your Obsidian vault folder', properties: ['openDirectory'] });
+      if (r.canceled || !r.filePaths.length) return null;
+      pick = [r.filePaths[0]];
+    } else if (pick.length > 1) {
+      const r = await dialog.showMessageBox(win, { type: 'question', message: 'Which Obsidian vault should OLLM answer from?', buttons: [...pick.map((v) => path.basename(v)), 'Cancel'], cancelId: pick.length, noLink: true });
+      if (r.response >= pick.length) return null;
+      pick = [pick[r.response]];
+    }
+    const existing = kb.list().find((k) => k.folders.length === 1 && path.resolve(k.folders[0]) === path.resolve(pick[0]));
+    const id = existing ? existing.id : kb.create('Obsidian: ' + path.basename(pick[0]), pick);
+    indexKb(id);
+    return id;
+  });
   handle('kb:index', (id) => { indexKb(str(id, 20)); return true; });
   handle('kb:remove', (id) => kb.remove(str(id, 20)));
 

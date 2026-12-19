@@ -54,7 +54,7 @@ export function create(tab, app) {
   async function browseLibrary(library) {
     const cats = [...new Set(library.map((x) => x.category))];
     await modal('Skill library', (close) => h('div', ...cats.map((c) => h('div', h('h3', c), ...library.filter((x) => x.category === c).map((x) => h('div.list-item', h('div.list-main', h('strong', x.name), ' ', x.installed ? h('span.badge.ok', 'installed') : null, h('div.muted.small', x.description), h('button.linkbtn', { type: 'button', onclick: () => openLink(x.source) }, 'source')),
-      x.installed ? null : btn('Install', async (e) => { e.currentTarget.disabled = true; await guard(() => api['skills:installLibrary']({ names: [x.name] })); x.installed = true; toast('Installed ' + x.name); render(); }, { small: true })))))), [{ label: 'Close', value: true }]);
+      x.installed ? null : btn('Install', async (e) => { e.currentTarget.disabled = true; const r = await guard(() => api['skills:installLibrary']({ names: [x.name] })); x.installed = true; const c = r && r.checks && r.checks[x.name]; toast(c ? (c.ok ? 'Installed and tested ' + x.name + ' ✓ (' + c.words + ' words of guidance' + (c.notes.length ? '; ' + c.notes.length + ' linked file(s) not included' : '') + ')' : 'Installed ' + x.name + ', but: ' + c.problems.join('; ')) : 'Installed ' + x.name); render(); }, { small: true })))))), [{ label: 'Close', value: true }]);
   }
 
   render();

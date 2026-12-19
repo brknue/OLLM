@@ -270,7 +270,25 @@ class Extensions {
       added++;
     }
     if (added) this.log.add('extensions', `Installed ${added} skills from the library`);
-    return { added, total: this.listSkills().length };
+    // one-click install from the library also tests the skill it installed
+    const checks = names && names.length === 1 ? { [names[0]]: this.checkSkill(names[0]) } : undefined;
+    return { added, total: this.listSkills().length, checks };
+  }
+  // Checks an installed skill the way OLLM will use it: SKILL.md parses, has a name and a description,
+  // real guidance text, sane size, and its [links](file) to other files in the folder exist.
+  checkSkill(id) {
+    const s = this._skillDirs().find((x) => x.folder === id) || this.listSkills().find((x) => x.id === id);
+    if (!s) return { ok: false, problems: ['Not installed'], notes: [], words: 0 };
+    const text = fs.readFileSync(path.join(s.dir, 'SKILL.md'), 'utf8'), p = parseSkill(text), problems = [], notes = [];
+    if (!/^---\r?\n[\s\S]*?\r?\n---/.test(text)) problems.push('no front matter (--- name / description ---)');
+    if (!p.name) problems.push('no name');
+    if (!p.description || p.description.length < 20) problems.push('description missing or too short to be picked automatically');
+    const words = p.body.split(/\s+/).filter(Boolean).length;
+    if (words < 30) problems.push('only ' + words + ' words of guidance');
+    if (text.length > 200000) problems.push('very large (' + Math.round(text.length / 1024) + ' KB); small models will only see the start');
+    // library skills ship as a single SKILL.md, so links to extra files are a note, not a failure
+    for (const m of p.body.matchAll(/\]\((?!https?:|#|mailto:)([^)\s]+)\)/g)) if (!fs.existsSync(path.join(s.dir, m[1]))) notes.push('links to ' + m[1] + ', which is not included');
+    return { ok: !problems.length, problems, notes, words };
   }
   // The guidance text of an enabled skill, shortened for small models.
   skillGuidance(id, maxChars = 2500) {
