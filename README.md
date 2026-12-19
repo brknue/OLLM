@@ -2,7 +2,7 @@
 
 An open-source, privacy-first AI workspace for Windows, Linux and macOS. OLLM runs language models on your own computer, picks the right model for each request, and adds agents, web research, coding tools, a terminal, voice input and image generation, all in one desktop app. Online AI services are optional and only used when you choose them.
 
-**Website:** https://brknue.github.io/OLLM/ · **Download:** [Windows](https://github.com/brknue/OLLM/releases/download/v1.3.1/OLLM-Setup-1.3.1.exe) · [Linux x64](https://github.com/brknue/OLLM/releases/download/v1.3.1/OLLM-1.3.1-x86_64.AppImage) · [macOS Apple Silicon](https://github.com/brknue/OLLM/releases/download/v1.3.1/OLLM-1.3.1-arm64.dmg) · **License:** Apache 2.0
+**Website:** https://brknue.github.io/OLLM/ · **Download:** [Windows](https://github.com/brknue/OLLM/releases/download/v1.4.0/OLLM-Setup-1.4.0.exe) · [Linux x64](https://github.com/brknue/OLLM/releases/download/v1.4.0/OLLM-1.4.0-x86_64.AppImage) · [macOS Apple Silicon](https://github.com/brknue/OLLM/releases/download/v1.4.0/OLLM-1.4.0-arm64.dmg) · **License:** Apache 2.0
 
 ## OLLM for Android
 
