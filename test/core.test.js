@@ -443,6 +443,18 @@ test('MCP client: start, list tools, call, errors, permissions and env isolation
   ext.stopAll();
   delete process.env.OLLM_SECRET_TEST;
 });
+test('skills: one-click library install tests the skill it installed', () => {
+  const lib = tmp(), dir = tmp();
+  const write = (name, text) => { fs.mkdirSync(path.join(lib, name)); fs.writeFileSync(path.join(lib, name, 'SKILL.md'), text); };
+  write('good', '---\nname: good\ndescription: Use this when reviewing pull requests for bugs\n---\n' + 'Check each change carefully. '.repeat(12) + 'See [ref](references/x.md).');
+  write('thin', '---\nname: thin\n---\nShort.');
+  const ext = new Extensions({ dir, libraryDir: lib, libraryIndex: { skills: [{ name: 'good', rank: 1 }, { name: 'thin', rank: 2 }] }, log: { add() {} } });
+  const g = ext.installLibrary({ names: ['good'] }).checks.good;
+  assert.equal(g.ok, true); assert.equal(g.notes.length, 1); assert.ok(g.words > 30);
+  const t = ext.installLibrary({ names: ['thin'] }).checks.thin;
+  assert.equal(t.ok, false); assert.ok(t.problems.some((x) => /description/.test(x)) && t.problems.some((x) => /words/.test(x)));
+  assert.equal(ext.installLibrary({ count: 2 }).checks, undefined);
+});
 test('skills: parse, list built-ins, load via tool, install copies text only', async () => {
   assert.deepEqual(parseSkill('---\nname: a\ndescription: "b c"\n---\nBody'), { name: 'a', description: 'b c', body: 'Body' });
   const dir = tmp();
