@@ -13,7 +13,7 @@ const channels = [
   'chat:list', 'chat:get', 'chat:delete', 'chat:fork', 'chat:update', 'chat:search', 'chat:export', 'chat:switch', 'chat:siblings', 'chat:send', 'chat:stop', 'chat:stopAll', 'chat:compare', 'chat:forgetPrivate',
   'agent:confirm-reply', 'agent:undo',
   'memory:list', 'memory:add', 'memory:update', 'memory:remove', 'memory:clear', 'memory:export', 'memory:import',
-  'kb:list', 'kb:create', 'kb:obsidian', 'kb:index', 'kb:remove',
+  'kb:list', 'kb:create', 'kb:obsidian', 'kb:week', 'kb:index', 'kb:remove',
   'providers:presets', 'providers:keys', 'providers:setKey', 'providers:removeKey', 'providers:test', 'providers:models', 'usage:report', 'usage:setPrice',
   'research:search',
   'terminal:available', 'terminal:open', 'terminal:write', 'terminal:resize', 'terminal:close',

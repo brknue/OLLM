@@ -24,7 +24,8 @@ export function create(tab, app) {
     }
 
     const kbCard = h('div.card', h('div.card-head', h('h3', 'Document folders'), btn('Add folders', async () => { const name = await promptText('New knowledge base', 'Name', 'My documents'); if (name !== null) { const id = await guard(() => api['kb:create'](name)); if (id) render(); } }, { small: true, primary: true }),
-      btn('Ask my Obsidian vault', async () => { const id = await guard(() => api['kb:obsidian']()); if (id) { toast('Indexing your vault. Then press Ask.'); render(); } }, { small: true })),
+      btn('Ask my Obsidian vault', async () => { const id = await guard(() => api['kb:obsidian']()); if (id) { toast('Indexing your vault. Then press Ask.'); render(); } }, { small: true }),
+      btn('Summarise my week', async () => { toast('Reading this week\'s daily notes…'); const r = await guard(() => api['kb:week']()); if (r) toast(`Summary of ${r.days} daily notes written to ${r.week}`); }, { small: true })),
       h('p.muted.small', 'Text, Markdown, code and HTML files are indexed on this computer. Pick a knowledge base in a chat to answer from it, with citations. Search combines keywords with meaning when an embedding model is installed.'));
     if (!kbs.length) kbCard.append(h('p.empty-note', 'No document folders yet.'));
     for (const k of kbs) kbCard.append(h('div.list-item', h('div.list-main', h('strong', k.name), h('div.muted', `${k.files} files · ${k.chunks} passages · ${k.indexedAt ? 'indexed ' + fmtTime(k.indexedAt) : 'not indexed yet'}`), h('div.muted.small', k.folders.join(', ')), h('div.muted.small', { dataset: { kb: k.id } })),
