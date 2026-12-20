@@ -9,6 +9,7 @@ const os = require('os');
 const crypto = require('crypto');
 
 const { ensureDir, readJson, writeJson, ActivityLog, configureVault, readSecure, writeSecure } = require('./store');
+const weekly = require('./weekly');
 const hardware = require('./hardware');
 const { Engine } = require('./engine');
 const { DownloadManager } = require('./downloader');
@@ -361,8 +362,10 @@ function registerIpc() {
     indexKb(id);
     return id;
   });
-  // "Ask my vault": find Obsidian vaults (folders with .obsidian) and index one as a knowledge base.
-  handle('kb:obsidian', async () => {
+  // Find Obsidian vaults (folders with .obsidian) and let the user pick one; reuses the vault already indexed.
+  async function pickVault() {
+    const known = kb.list().find((k) => /^Obsidian: /.test(k.name) && k.folders.length === 1 && fs.existsSync(path.join(k.folders[0], '.obsidian')));
+    if (known) return known.folders[0];
     const home = os.homedir(), roots = [home, path.join(home, 'Documents'), ...fs.readdirSync(home).filter((d) => /^OneDrive/i.test(d)).map((d) => path.join(home, d))];
     const vaults = new Set();
     const look = (dir, depth) => {
@@ -377,14 +380,33 @@ function registerIpc() {
       if (r.canceled || !r.filePaths.length) return null;
       pick = [r.filePaths[0]];
     } else if (pick.length > 1) {
-      const r = await dialog.showMessageBox(win, { type: 'question', message: 'Which Obsidian vault should OLLM answer from?', buttons: [...pick.map((v) => path.basename(v)), 'Cancel'], cancelId: pick.length, noLink: true });
+      const r = await dialog.showMessageBox(win, { type: 'question', message: 'Which Obsidian vault should OLLM use?', buttons: [...pick.map((v) => path.basename(v)), 'Cancel'], cancelId: pick.length, noLink: true });
       if (r.response >= pick.length) return null;
       pick = [pick[r.response]];
     }
-    const existing = kb.list().find((k) => k.folders.length === 1 && path.resolve(k.folders[0]) === path.resolve(pick[0]));
-    const id = existing ? existing.id : kb.create('Obsidian: ' + path.basename(pick[0]), pick);
+    return pick[0];
+  }
+  // "Ask my vault": index the vault as a knowledge base.
+  handle('kb:obsidian', async () => {
+    const vault = await pickVault();
+    if (!vault) return null;
+    const existing = kb.list().find((k) => k.folders.length === 1 && path.resolve(k.folders[0]) === path.resolve(vault));
+    const id = existing ? existing.id : kb.create('Obsidian: ' + path.basename(vault), [vault]);
     indexKb(id);
     return id;
+  });
+  // "Summarise my week": this week's daily notes -> summary in the week note, with a local model only.
+  handle('kb:week', async () => {
+    const vault = await pickVault();
+    if (!vault) return null;
+    const c = weekly.collect(vault, new Date());
+    if (!c.daily.length) throw new Error('No daily notes (YYYY-MM-DD.md) for ' + c.label + ' in ' + path.basename(vault));
+    const msgs = weekly.messages(c);
+    const target = assistant.resolveTarget('auto', msgs[1].content, { private: true });
+    const summary = await assistant.complete(target, msgs);
+    const file = weekly.write(vault, c, summary);
+    log.add('knowledge', 'Weekly summary written to ' + path.basename(file));
+    return { file, week: c.label, days: c.daily.length };
   });
   handle('kb:index', (id) => { indexKb(str(id, 20)); return true; });
   handle('kb:remove', (id) => kb.remove(str(id, 20)));

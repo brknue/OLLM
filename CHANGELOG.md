@@ -2,6 +2,12 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Summarise my week
+
+- Knowledge → "Summarise my week" reads this week's daily notes (YYYY-MM-DD.md) from your Obsidian vault and writes a summary (done, lessons, open tasks, patterns) into the week note (YYYY-Www.md, created in 06 Journal/Weekly if missing). Uses a local model only; running it again replaces the summary.
+
 ## [1.4.0] - 2026-12-19
 
 ### Ask your Obsidian vault, checked skills

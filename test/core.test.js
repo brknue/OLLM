@@ -1442,3 +1442,30 @@ test('right-click menus: text fields, selections, links, images, spelling and br
   assert.deepEqual(labels(menu({}, { browser: true, canBack: true })), ['Back', 'Forward', 'Reload']);
   assert.deepEqual(labels(menu({})), []);
 });
+
+// ---------- weekly summary ----------
+const weekly = require('../src/main/weekly');
+test('isoWeek follows ISO 8601 (Monday start, week of the Thursday)', () => {
+  assert.equal(weekly.isoWeek(new Date(2026, 11, 20)).label, '2026-W51');
+  assert.equal(weekly.isoWeek(new Date(2026, 11, 14)).days[0], '2026-12-14');
+  assert.equal(weekly.isoWeek(new Date(2021, 0, 3)).label, '2020-W53');
+  assert.equal(weekly.isoWeek(new Date(2024, 11, 30)).label, '2025-W01');
+});
+test('weekly summary reads the week\'s daily notes and updates the week note in place', () => {
+  const v = tmp();
+  fs.mkdirSync(path.join(v, '06 Journal', 'Daily'), { recursive: true });
+  fs.mkdirSync(path.join(v, '_Templates'));
+  fs.writeFileSync(path.join(v, '06 Journal', 'Daily', '2026-12-15.md'), '- [x] shipped');
+  fs.writeFileSync(path.join(v, '06 Journal', 'Daily', '2026-12-22.md'), 'next week');
+  fs.writeFileSync(path.join(v, '_Templates', '2026-12-16.md'), 'template');
+  let c = weekly.collect(v, new Date(2026, 11, 20));
+  assert.deepEqual(c.daily.map((d) => d.date), ['2026-12-15']);
+  assert.match(weekly.messages(c)[1].content, /shipped/);
+  const f = weekly.write(v, c, '**Done**\n- shipped');
+  assert.equal(path.basename(f), '2026-W51.md');
+  c = weekly.collect(v, new Date(2026, 11, 20));
+  weekly.write(v, c, '**Done**\n- shipped twice');
+  const t = fs.readFileSync(f, 'utf8');
+  assert.equal(t.match(/## Summary \(OLLM\)/g).length, 1);
+  assert.match(t, /shipped twice/); assert.match(t, /## Wins/);
+});
