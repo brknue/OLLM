@@ -98,7 +98,7 @@
     }
   },
   "dependencies": {
-    "@lydell/node-pty": "^1.2.0-beta.18",
+    "@lydell/node-pty": "^1.2.0-beta.19",
     "dompurify": "^3.5.1",
     "electron-updater": "^6.8.11",
     "marked": "^18.4.1",
