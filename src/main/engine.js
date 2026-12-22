@@ -11,12 +11,18 @@ const crypto = require('crypto');
 const { spawn, execFile } = require('child_process');
 const { EventEmitter } = require('events');
 const MANIFEST = require('../../catalog/engines.json');
+const { readMeta } = require('./gguf');
 
 const EXE = process.platform === 'win32' ? 'llama-server.exe' : 'llama-server';
 
 function platformKey() { return process.platform + '-' + process.arch; }
 
 function backendsForPlatform() { return Object.keys(MANIFEST.builds[platformKey()] || {}); }
+
+// Some models carry an extra layer that guesses the next words. llama.cpp checks every guess, so answers stay as good and appear about 1.7 times as fast.
+function draftArgs(modelPath) {
+  try { return readMeta(modelPath).draftLayers ? ['--spec-type', 'draft-mtp', '--spec-draft-n-max', '3'] : []; } catch { return []; } // an unreadable file is reported when the engine loads it
+}
 
 function findFile(dir, name, depth = 4) {
   if (depth < 0 || !fs.existsSync(dir)) return null;
@@ -146,6 +152,7 @@ class Engine extends EventEmitter {
     if (opts.rerank) args.push('--reranking');
     // LoRA: load without applying, then set scales over HTTP (FNAME:SCALE is ambiguous with C:\ paths).
     const loras = (opts.loras || []).filter((l) => fs.existsSync(l.path) && !l.path.includes(','));
+    if (!loras.length && !opts.embedding && !opts.rerank) args.push(...draftArgs(opts.modelPath));
     if (loras.length) args.push('--lora', loras.map((l) => l.path).join(','), '--lora-init-without-apply');
     // The key goes through the environment, not argv, so it doesn't show in process listings.
     const env = { ...process.env, LLAMA_API_KEY: apiKey, LLAMA_ARG_API_KEY: apiKey };
@@ -227,4 +234,4 @@ class Engine extends EventEmitter {
   }
 }
 
-module.exports = { Engine, MANIFEST, platformKey, backendsForPlatform, freePort, _test: { findFile } };
+module.exports = { Engine, MANIFEST, platformKey, backendsForPlatform, freePort, _test: { findFile, draftArgs } };

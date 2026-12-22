@@ -4,6 +4,12 @@ All notable changes are listed here. Versions follow [semantic versioning](https
 
 ## [Unreleased]
 
+### Arachne, a researcher you can download
+
+- Models → Model library has two new models tagged `researcher`: Arachne 4B (3.2 GB, also reads photos) and Arachne 9B (5.9 GB, better at questions that need several steps). Both are Qwen3.5 with built-in research instructions: answer first, cite every source, say what is missing.
+- Research requests now go to a model tagged `researcher` when one is installed.
+- Models with an extra layer that guesses the next words, such as Arachne, write faster. Measured on an RTX 5060: 182 instead of 103 tokens per second with Arachne 4B, 118 instead of 70 with Arachne 9B.
+
 ### Summarise my week
 
 - Knowledge → "Summarise my week" reads this week's daily notes (YYYY-MM-DD.md) from your Obsidian vault and writes a summary (done, lessons, open tasks, patterns) into the week note (YYYY-Www.md, created in 06 Journal/Weekly if missing). Uses a local model only; running it again replaces the summary.

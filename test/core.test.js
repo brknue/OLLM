@@ -137,6 +137,16 @@ test('GGUF reader rejects non-GGUF and truncated files', () => {
   assert.throws(() => readMeta(path.join(d, 'b.gguf')), /end of file/);
 });
 
+test('models with a layer that guesses the next words start with it switched on, others and unreadable files do not', () => {
+  const { draftArgs } = require('../src/main/engine')._test;
+  const d = tmp(), fast = path.join(d, 'fast.gguf'), plain = path.join(d, 'plain.gguf');
+  writeGguf(fast, { 'general.architecture': 'qwen35', 'qwen35.nextn_predict_layers': 1 });
+  writeGguf(plain, { 'general.architecture': 'qwen35' });
+  assert.deepEqual(draftArgs(fast).slice(0, 2), ['--spec-type', 'draft-mtp']);
+  assert.deepEqual(draftArgs(plain), []);
+  assert.deepEqual(draftArgs(path.join(d, 'missing.gguf')), []);
+});
+
 // ---------- router ----------
 const { Router, classify } = require('../src/main/router');
 test('task classification', () => {
@@ -158,6 +168,15 @@ test('router prefers specialists, falls back, and never picks an embedding model
   assert.equal(r.pick({ task: 'translation', complexity: 'simple' }, models).model.tasks.includes('chat'), true);
   assert.equal(r.pick({ task: 'vision', complexity: 'simple' }, models), null);
   assert.equal(r.pick({ task: 'chat', complexity: 'simple' }, [models[2]]), null);
+});
+test('research requests go to a model tagged researcher, or to a chat model when there is none', () => {
+  const r = new Router(path.join(tmp(), 'stats.json'));
+  const chat = { id: 'chat', name: 'Chat', tasks: ['chat'], tier: 'medium', size: 5e9 }, arachne = { id: 'arachne-9b', name: 'Arachne 9B', tasks: ['researcher', 'tools'], tier: 'medium', size: 5.8e9 };
+  const task = classify('Research the latest news about solar power and cite your sources');
+  assert.equal(task.task, 'research');
+  assert.equal(r.pick(task, [chat, arachne]).model.id, 'arachne-9b');
+  assert.equal(r.pick(task, [chat]).model.id, 'chat');
+  assert.equal(r.pick({ task: 'chat', complexity: 'simple' }, [chat, arachne]).model.id, 'chat');
 });
 
 // ---------- tools / permissions ----------
@@ -722,6 +741,8 @@ test('workflow requirements list missing models that fit this PC', () => {
   assert.ok(none.missing.length >= 1);
   for (const m of none.missing) { const c = catalog.find((x) => x.id === m.id); assert.ok(c.minRamGB <= 34.4, m.id); }
   const general = catalog.find((m) => m.id === 'qwen3.5-9b');
+  const researcher = flowsMod.requirements('Research the latest news about solar power', { installed: [general, { id: 'a', name: 'Arachne', tasks: ['researcher', 'tools'], tier: 'medium' }], catalog, ramGB: 33.9, vramGB: 8 });
+  assert.equal(researcher.have.research, 'Arachne');
   const some = flowsMod.requirements('Plan a trip to Rome', { installed: [general], catalog, ramGB: 33.9, vramGB: 8 });
   assert.equal(some.missing.length, 0, 'a strong general model covers chat and reasoning');
   assert.deepEqual(flowsMod.splitItems('Intro\n1. one\n2. two\n- three'), ['one', 'two', 'three']);
@@ -1249,6 +1270,23 @@ test('split models download every part and register the first one', async () => 
   const e = await m.install('big');
   assert.equal(got.length, 3);
   assert.match(e.path, /big-00001-of-00002\.gguf$/); assert.match(e.mmproj, /mm\.gguf$/); assert.equal(e.size, 35);
+});
+test('Arachne models are tagged researcher and come from a GitHub release in parts GitHub accepts', () => {
+  const { sourceUrl } = require('../src/main/models');
+  const cat = require('../catalog/models.json');
+  for (const id of ['arachne-4b', 'arachne-9b']) {
+    const m = cat.find((x) => x.id === id);
+    assert.equal(m.tasks[0], 'researcher'); assert.equal(m.license, 'apache-2.0');
+    assert.equal(m.parts.reduce((a, p) => a + p.size, 0), m.size); assert.equal(m.parts[0].file, m.file); assert.equal(m.parts[0].sha256, m.sha256);
+    for (const p of m.parts) {
+      assert.match(p.sha256, /^[0-9a-f]{64}$/); assert.ok(p.size < 2 ** 31, 'GitHub takes files under 2 GiB');
+      const url = sourceUrl(m, p.file);
+      assert.equal(url, `https://github.com/brknue/OLLM/releases/download/${m.release}/${p.file}`); assert.ok(hostAllowed(url));
+    }
+    assert.ok(!m.release.startsWith('v'), 'a tag starting with v would start an app release');
+  }
+  assert.equal(sourceUrl({ repo: 'a/b' }, 'Q/x y.gguf'), 'https://huggingface.co/a/b/resolve/main/Q/x%20y.gguf');
+  assert.throws(() => sourceUrl({ repo: 'a/b', release: '../x' }, 'm.gguf'), /Invalid/);
 });
 test('knowledge search re-ranks candidates with the reranker when one is installed', async () => {
   const { KnowledgeBase } = require('../src/main/knowledge');

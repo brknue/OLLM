@@ -24,6 +24,13 @@ function hfUrl(repo, file) {
   return 'https://huggingface.co/' + repo + '/resolve/main/' + file.split('/').map(encodeURIComponent).join('/');
 }
 
+// Catalog models live on Hugging Face, or on a GitHub release of their repo when the entry names one.
+function sourceUrl({ repo, release }, file) {
+  if (!release) return hfUrl(repo, file);
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !/^[\w.-]+$/.test(release) || !/^[\w.-]+$/.test(file)) throw new Error('Invalid model source');
+  return `https://github.com/${repo}/releases/download/${release}/${file}`;
+}
+
 // Guess what an imported model is good at from its name and metadata.
 function inferTasks(name, meta) {
   const n = (name + ' ' + (meta && meta.name || '')).toLowerCase();
@@ -79,8 +86,8 @@ class Models {
     const files = m.parts && m.parts.length ? m.parts : [{ file: m.file, size: m.size, sha256: m.sha256 }];
     const need = files.reduce((a, f) => a + (f.size || 0), 0) + (m.mmprojSize || 0);
     const folder = path.join(this.dir, id);
-    const jobs = files.map((f, i) => ({ url: hfUrl(m.repo, f.file), dest: path.join(folder, path.basename(f.file)), sha256: f.sha256, size: f.size, label: m.name + (files.length > 1 ? ` (part ${i + 1} of ${files.length})` : '') }));
-    if (m.mmproj) jobs.push({ url: hfUrl(m.repo, m.mmproj), dest: path.join(folder, path.basename(m.mmproj)), sha256: m.mmprojSha256, size: m.mmprojSize, label: m.name + ' (vision)' });
+    const jobs = files.map((f, i) => ({ url: sourceUrl(m, f.file), dest: path.join(folder, path.basename(f.file)), sha256: f.sha256, size: f.size, label: m.name + (files.length > 1 ? ` (part ${i + 1} of ${files.length})` : '') }));
+    if (m.mmproj) jobs.push({ url: sourceUrl(m, m.mmproj), dest: path.join(folder, path.basename(m.mmproj)), sha256: m.mmprojSha256, size: m.mmprojSize, label: m.name + ' (vision)' });
     const pending = [];
     let remaining = 0;
     for (const j of jobs) {
@@ -289,4 +296,4 @@ class Models {
   }
 }
 
-module.exports = { Models, loadCatalog, inferTasks, hfUrl, TIERS };
+module.exports = { Models, loadCatalog, inferTasks, hfUrl, sourceUrl, TIERS };

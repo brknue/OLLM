@@ -7,7 +7,7 @@ const fs = require('fs');
 
 const T = { U8: 0, I8: 1, U16: 2, I16: 3, U32: 4, I32: 5, F32: 6, BOOL: 7, STR: 8, ARR: 9, U64: 10, I64: 11, F64: 12 };
 const FIXED = { 0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8 };
-const WANT = /^(general\.(architecture|name|size_label|license|file_type|basename|quantized_by|type)|adapter\.(type|lora\.alpha)|[a-z0-9_]+\.(context_length|block_count|embedding_length|expert_count)|tokenizer\.chat_template)$/;
+const WANT = /^(general\.(architecture|name|size_label|license|file_type|basename|quantized_by|type)|adapter\.(type|lora\.alpha)|[a-z0-9_]+\.(context_length|block_count|embedding_length|expert_count|nextn_predict_layers)|tokenizer\.chat_template)$/;
 
 class Reader {
   constructor(fd) { this.fd = fd; this.buf = Buffer.alloc(1 << 20); this.start = 0; this.len = 0; this.pos = 0; }
@@ -90,6 +90,7 @@ function readMeta(file) {
       license: kv['general.license'] || null,
       contextLength: kv[arch + '.context_length'] || null,
       layers: kv[arch + '.block_count'] || null,
+      draftLayers: kv[arch + '.nextn_predict_layers'] || 0,
       embeddingLength: kv[arch + '.embedding_length'] || null,
       experts: kv[arch + '.expert_count'] || null,
       hasChatTemplate: typeof kv['tokenizer.chat_template'] === 'string',

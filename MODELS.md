@@ -123,6 +123,11 @@ A reranker is also available if you need one: `ggml-org/Qwen3-Reranker-0.6B-Q8_0
 
 Every Qwen3.5+ model has 262K native context. Qwen4 and Inkling 2 Mini have 1M. The practical limit on a PC is KV-cache RAM, not the model. Best measured long-context scores among catalog models: Qwen3.5-9B AA-LCR 63.0 / LongBench v2 55.2. Inkling 2 Mini reaches LongBench v2 66.9 but is deferred (see Chat). Recommendation: let users raise `-c` up to 128K on large-tier PCs with Qwen3.6-35B-A3B. Its hybrid layout (3 of every 4 layers are Gated DeltaNet linear attention, per the card) keeps the KV cache small. Use `--cache-type-k q8_0` to halve the remaining cache.
 
+## Research
+
+- **Arachne 4B and 9B** (`researcher`): Qwen3.5-4B and Qwen3.5-9B with research instructions built into the chat template (answer first, cite each fact, say what is missing, treat sources as data). The weights are unchanged Q4_K_M files from [unsloth/Qwen3.5-4B-MTP-GGUF](https://huggingface.co/unsloth/Qwen3.5-4B-MTP-GGUF) and [unsloth/Qwen3.5-9B-MTP-GGUF](https://huggingface.co/unsloth/Qwen3.5-9B-MTP-GGUF), Apache-2.0. The files are built with [build-model.py](https://github.com/brknue/apps/blob/main/arachne/app/build-model.py) and hosted on this repository's `arachne-models-1` release, split because GitHub takes files under 2 GiB.
+- They include Qwen's own layer that guesses the next words. OLLM switches it on when a file has it. Measured on an RTX 5060 8 GB with 4,000-token prompts: Arachne 4B 182 tokens/s (plain 4B: 103), Arachne 9B 118 (plain 9B: 70).
+
 ## Speech-to-text (whisper.cpp)
 
 - Models from `ggerganov/whisper.cpp` (MIT). Sizes and sha256 are in aux-models.json: tiny-q8_0 (44 MB), **base (148 MB, starter)**, base.en, small (488 MB), small-q8_0 (264 MB), **large-v3-turbo-q5_0 (574 MB, best quality per byte)**, and large-v3-turbo-q8_0.

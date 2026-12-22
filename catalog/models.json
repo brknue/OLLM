@@ -298,6 +298,90 @@
     "starter": true
   },
   {
+    "id": "arachne-4b",
+    "name": "Arachne 4B",
+    "family": "Arachne",
+    "tasks": [
+      "researcher",
+      "vision",
+      "tools"
+    ],
+    "tier": "small",
+    "params": "4B",
+    "repo": "brknue/OLLM",
+    "release": "arachne-models-1",
+    "file": "Arachne-4B-Q4_K_M-00001-of-00002.gguf",
+    "parts": [
+      {
+        "file": "Arachne-4B-Q4_K_M-00001-of-00002.gguf",
+        "size": 1898367552,
+        "sha256": "5b28e9024af5627e21a03b647aabb47b24ab9895c811df48f3589859a051ff4e"
+      },
+      {
+        "file": "Arachne-4B-Q4_K_M-00002-of-00002.gguf",
+        "size": 936608864,
+        "sha256": "c2d5c00846e41ef1c99325029a69c474959a2cfb72bacb0c23e78de2d61c2853"
+      }
+    ],
+    "mmproj": "mmproj-Arachne-4B-Q8_0.gguf",
+    "size": 2834976416,
+    "sha256": "5b28e9024af5627e21a03b647aabb47b24ab9895c811df48f3589859a051ff4e",
+    "mmprojSize": 366894560,
+    "mmprojSha256": "5a5ba634d46f9888599963bfc52194eadf099e1efdbee46d71957d911cf62654",
+    "quant": "Q4_K_M",
+    "context": 16384,
+    "minRamGB": 8,
+    "recVramGB": 4,
+    "license": "apache-2.0",
+    "licenseUrl": "https://huggingface.co/Qwen/Qwen3.5-4B/blob/main/LICENSE",
+    "openSource": true,
+    "notes": "Qwen3.5 4B with built-in research instructions: leads with the answer, cites its sources and says what is missing. An extra layer that guesses the next words makes it write about 1.7 times as fast as the plain 4B on a graphics card. The quick model of the Arachne research app."
+  },
+  {
+    "id": "arachne-9b",
+    "name": "Arachne 9B",
+    "family": "Arachne",
+    "tasks": [
+      "researcher",
+      "tools"
+    ],
+    "tier": "medium",
+    "params": "9B",
+    "repo": "brknue/OLLM",
+    "release": "arachne-models-1",
+    "file": "Arachne-9B-Q4_K_M-00001-of-00003.gguf",
+    "parts": [
+      {
+        "file": "Arachne-9B-Q4_K_M-00001-of-00003.gguf",
+        "size": 2049007392,
+        "sha256": "633c7f3bde76610d6fc46798f58d34a295b27da04f081bed37b6f8f261eb332b"
+      },
+      {
+        "file": "Arachne-9B-Q4_K_M-00002-of-00003.gguf",
+        "size": 2037314784,
+        "sha256": "5d017306f9c122effc0948c4cd8d1ce131c448cb8d33d20b5023436332fec4cd"
+      },
+      {
+        "file": "Arachne-9B-Q4_K_M-00003-of-00003.gguf",
+        "size": 1782506336,
+        "sha256": "151690310c3f92937869f1821704f099525377da349d5000f0a61fd517c0f6ad"
+      }
+    ],
+    "mmproj": null,
+    "size": 5868828512,
+    "sha256": "633c7f3bde76610d6fc46798f58d34a295b27da04f081bed37b6f8f261eb332b",
+    "mmprojSize": 0,
+    "mmprojSha256": null,
+    "quant": "Q4_K_M",
+    "context": 32768,
+    "minRamGB": 16,
+    "recVramGB": 8,
+    "license": "apache-2.0",
+    "licenseUrl": "https://huggingface.co/Qwen/Qwen3.5-9B/blob/main/LICENSE",
+    "openSource": true,
+    "notes": "Qwen3.5 9B with built-in research instructions, for questions that need several steps. An extra layer that guesses the next words makes it write about 1.7 times as fast as the plain 9B on a graphics card. The Deep and Deepest model of the Arachne research app. Reads text only."
+  },
+  {
     "id": "gemma-4-12b",
     "name": "Gemma 4 12B",
     "family": "Gemma 4",

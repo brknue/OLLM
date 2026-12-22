@@ -49,7 +49,7 @@ const specialOnly = (m) => (m.tasks || []).length > 0 && m.tasks.every((t) => SP
 
 const TIER_RANK = { tiny: 0, small: 1, medium: 2, large: 3 };
 // Tasks that a general chat model can stand in for when no specialist is installed.
-const FALLBACK = { ocr: 'vision', sql: 'code', cad: 'code', code: 'chat', math: 'reasoning', reasoning: 'chat', translation: 'chat', research: 'chat', 'long-context': 'chat', vision: null, embedding: null, chat: null };
+const FALLBACK = { ocr: 'vision', sql: 'code', cad: 'code', code: 'chat', math: 'reasoning', reasoning: 'chat', translation: 'chat', researcher: 'chat', 'long-context': 'chat', vision: null, embedding: null, chat: null };
 
 class Router {
   constructor(statsFile) { this.statsFile = statsFile; this.stats = readJson(statsFile, {}); }
@@ -66,7 +66,8 @@ class Router {
   // models: installed local models (missing ones excluded). Returns { model, reason } or null.
   pick({ task, complexity }, models, { fitsGpu = () => true } = {}) {
     const usable = models.filter((m) => !m.missing && !specialOnly(m));
-    let want = task, pool = [];
+    const tag = task === 'research' ? 'researcher' : task; // research requests go to models tagged researcher
+    let want = tag, pool = [];
     while (want) {
       pool = usable.filter((m) => (m.tasks || []).includes(want));
       if (pool.length) break;
@@ -79,13 +80,13 @@ class Router {
       const size = TIER_RANK[m.tier] ?? (m.size > 12e9 ? 3 : m.size > 5e9 ? 2 : m.size > 1.5e9 ? 1 : 0);
       // Simple requests favour small fast models; complex ones the biggest that fits the GPU.
       let v = complexity === 'simple' ? 3 - Math.abs(size - 1) : size * 2 + (fitsGpu(m) ? 2 : -3);
-      if ((m.tasks || []).includes(task)) v += 3;
+      if ((m.tasks || []).includes(tag)) v += 3;
       v += Math.min(2, ((s.up || 0) - (s.down || 0)) * 0.25);
       if (s.tps) v += Math.min(1, s.tps / 60);
       return v;
     };
     const best = pool.slice().sort((a, b) => score(b) - score(a))[0];
-    const why = want === task ? `${task} task` : `${task} task, no ${task} model installed so a ${want} model stands in`;
+    const why = want === tag ? `${task} task` : `${task} task, no ${task} model installed so a ${want} model stands in`;
     return { model: best, reason: `${best.name}: ${why}, ${complexity} request` };
   }
 }

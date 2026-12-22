@@ -100,7 +100,7 @@ export function create(tab, app) {
     const missing = new Set(installed.filter(m => m.missing).map(m => m.id));
     const filter = h('input.input', { type:'search', value:filterText, placeholder:'Name, task, fits…', 'aria-label':'Find models',
       title:'Find by name, task, license, fits or installed (Ctrl+F)', style:{width:'45%',maxWidth:'250px'} });
-    const cat = h('div.card', h('div.card-head', h('h3', 'Model library'), filter), h('p.muted.small', 'Every model here is openly licensed (Apache 2.0 or MIT), downloaded from Hugging Face and checked against its SHA-256 before use. "Fits" compares its needs with this computer.'));
+    const cat = h('div.card', h('div.card-head', h('h3', 'Model library'), filter), h('p.muted.small', 'Every model here is openly licensed (Apache 2.0 or MIT), downloaded from Hugging Face or GitHub and checked against its SHA-256 before use. "Fits" compares its needs with this computer.'));
     const rows = [];
     for (const m of catalog) {
       const busy = [...dl.values()].some((d) => d.id.startsWith('model:' + m.id + ':') && ['running', 'queued', 'verifying', 'paused'].includes(d.state));

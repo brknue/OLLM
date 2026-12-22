@@ -93,7 +93,7 @@ function requirements(prompt, { installed, catalog, ramGB, vramGB }) {
   const strongGeneral = usable.find((m) => (m.tasks || []).includes('chat') && ['medium', 'large'].includes(m.tier));
   for (const cap of caps) {
     const task = CAP_TASK[cap];
-    const own = usable.find((m) => (m.tasks || []).includes(task)) || (['reasoning', 'math', 'writing', 'research'].includes(cap) && strongGeneral);
+    const own = (cap === 'research' && usable.find((m) => (m.tasks || []).includes('researcher'))) || usable.find((m) => (m.tasks || []).includes(task)) || (['reasoning', 'math', 'writing', 'research'].includes(cap) && strongGeneral);
     if (own) { have[cap] = own.name; continue; }
     if (['writing', 'research', 'translation', 'math'].includes(cap) && usable.some((m) => (m.tasks || []).includes('chat'))) { have[cap] = usable.find((m) => (m.tasks || []).includes('chat')).name + ' (stands in)'; continue; }
     const pick = catalog.filter((m) => (m.tasks || []).includes(task) && fits(m) && !specialOnly(m) && !isFim(m))
