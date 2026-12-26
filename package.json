@@ -106,7 +106,7 @@
     "pptxgenjs": "4.0.1",
     "sherpa-onnx-node": "^2.0.4",
     "vis-data": "^8.0.6",
-    "vis-network": "^10.1.7"
+    "vis-network": "^10.3.7"
   },
   "devDependencies": {
     "@codemirror/lang-css": "^6.3.1",
