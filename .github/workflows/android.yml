@@ -47,7 +47,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: apk, path: out }
       - name: Enable KVM for the emulator
         run: |
